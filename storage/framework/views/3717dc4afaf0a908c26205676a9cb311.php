@@ -1,0 +1,49 @@
+<?php $__env->startSection('title'); ?>
+    City Schools
+<?php $__env->stopSection(); ?>
+<?php $__env->startSection('mainContent'); ?>
+    <section class="sms-breadcrumb mb-20">
+        <div class="container-fluid">
+            <div class="row">
+                <div class="col-lg-6"><h1>City schools</h1></div>
+                <div class="col-lg-6 text-right mt-10">
+                    <a href="<?php echo e(route('city.dashboard')); ?>" class="primary-btn small fix-gr-bg">Dashboard</a>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section class="admin-visitor-area">
+        <div class="container-fluid p-0">
+            <div class="white-box">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Domain</th>
+                                <th>Organization</th>
+                                <th>Email</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php $__empty_1 = true; $__currentLoopData = $schools; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $school): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
+                                <tr>
+                                    <td><?php echo e($school->school_name); ?></td>
+                                    <td><?php echo e($school->domain); ?></td>
+                                    <td><?php echo e(optional($school->organization)->name); ?></td>
+                                    <td><?php echo e($school->email); ?></td>
+                                    <td><?php echo e($school->active_status == 1 ? 'Active' : 'Inactive'); ?></td>
+                                </tr>
+                            <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
+                                <tr><td colspan="5">No schools assigned to your organization yet.</td></tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+<?php $__env->stopSection(); ?>
+
+<?php echo $__env->make('backEnd.master', \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path']))->render(); ?><?php /**PATH C:\xampp\htdocs\school\resources\views/backEnd/city/schools.blade.php ENDPATH**/ ?>

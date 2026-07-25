@@ -7,6 +7,7 @@ use App\SmStudent;
 use App\SmSubject;
 use App\SmCurrency;
 use App\Models\Theme;
+use App\Scopes\SchoolScope;
 use App\SmClassSection;
 use App\SmAssignSubject;
 use App\Models\StudentRecord;
@@ -47,6 +48,14 @@ if (!function_exists('userColorThemeActive')) {
             }
             if (!$theme) {
                 $theme = Theme::with('colors')->first();
+            }
+            if (!$theme) {
+                // A tenant without its own theme must still render: fall back to
+                // the platform default rather than blowing up every page.
+                $theme = Theme::withoutGlobalScope(SchoolScope::class)
+                    ->with('colors')
+                    ->orderByDesc('is_default')
+                    ->first();
             }
             return $theme;
         });

@@ -123,6 +123,16 @@ Route::group(['middleware' => ['XSS', 'subscriptionAccessUrl']], function  (){
 
         Route::get('admin-dashboard', 'HomeController@index')->name('admin-dashboard');
 
+        // City Education Office
+        Route::group(['prefix' => 'city', 'middleware' => ['cityOffice']], function () {
+            Route::get('dashboard', 'Admin\City\CityDashboardController@index')->name('city.dashboard');
+            Route::get('schools', 'Admin\City\CityDashboardController@schools')->name('city.schools');
+            Route::get('export', 'Admin\City\CityDashboardController@export')->name('city.export');
+            Route::get('audit', 'Admin\City\CityDashboardController@auditLog')->name('city.audit');
+            Route::post('enter-school/{schoolId}', 'Admin\City\CityDashboardController@enterSchool')->name('city.enter-school');
+            Route::get('exit-school', 'Admin\City\CityDashboardController@exitSchool')->name('city.exit-school');
+        });
+
 
         //Role Setup
         Route::get('role', ['as' => 'role', 'uses' => 'Admin\RolePermission\RoleController@index']);

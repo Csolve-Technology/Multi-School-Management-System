@@ -4,9 +4,11 @@ Options -MultiViews
 </IfModule>
 
 RewriteEngine On
+RewriteBase /school/
 
-# Redirect Trailing Slashes...
-RewriteRule ^(.*)/$ /$1 [L,R=301]
+# Redirect Trailing Slashes (keep /school prefix)
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.*)/$ $1 [L,R=301]
 
 # Handle Front Controller...
 RewriteCond %{HTTP:Authorization} ^(.*)

@@ -45,7 +45,8 @@ class Kernel extends HttpKernel
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
             \App\Http\Middleware\HttpsProtocol::class,
             \App\Http\Middleware\Localization::class,
-            CheckMaintenanceMode::class
+            CheckMaintenanceMode::class,
+            \App\Http\Middleware\CityReadOnlyMiddleware::class,
         ],
 
         'api' => [
@@ -90,7 +91,9 @@ class Kernel extends HttpKernel
         'testExam' => \Modules\OnlineExam\Http\Middleware\TestExamMiddleware::class,
         '2fa' => \App\Http\Middleware\TwoFactorMiddleware::class,
         'fees_due_check' => \App\Http\Middleware\FeesDueCheckMiddleware::class,
-        'ThemeCheckMiddleware'=> ThemeCheckMiddleware::class
+        'ThemeCheckMiddleware'=> ThemeCheckMiddleware::class,
+        'cityOffice' => \App\Http\Middleware\CityOfficeMiddleware::class,
+        'cityReadOnly' => \App\Http\Middleware\CityReadOnlyMiddleware::class,
 
     ];
 }

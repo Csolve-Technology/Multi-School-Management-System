@@ -53,6 +53,18 @@
 
                                     </a>
                     </li>
+                    @if(function_exists('isCityOfficer') && isCityOfficer())
+                    <li>
+                        <a href="{{ route('city.dashboard') }}" id="city-dashboard">
+                            <div class="nav_icon_small">
+                                <span class="fas fa-city"></span>
+                            </div>
+                            <div class="nav_title">
+                                <span>City Education Office</span>
+                            </div>
+                        </a>
+                    </li>
+                    @endif
                 @endif
             @endif
             @foreach ($sidebars as $item)

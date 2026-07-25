@@ -31,7 +31,14 @@ class Kernel extends ConsoleKernel
      */
 
     protected $commands = [
-        Commands\DemoCron::class
+        Commands\DemoCron::class,
+        Commands\CityCheckSaas::class,
+        Commands\CityConfigureSaas::class,
+        Commands\CityAggregateMetrics::class,
+        Commands\CityOnboardSchool::class,
+        Commands\CitySyncPermissions::class,
+        Commands\CitySetupOffice::class,
+        Commands\CitySyncDefaults::class,
     ];
 
 
@@ -57,6 +64,7 @@ class Kernel extends ConsoleKernel
         }else{
             $schedule->command('absent_notification:sms')->everyMinute();
             $schedule->command('queue:work')->everyMinute()->withoutOverlapping();
+            $schedule->command('city:aggregate-metrics')->dailyAt('01:15')->withoutOverlapping();
             if (moduleStatusCheck("Lead") == true) {
                 $schedule->command('lead:reminder')->everyTenMinutes()->withoutOverlapping();
             }

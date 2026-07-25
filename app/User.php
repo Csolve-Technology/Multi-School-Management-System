@@ -63,6 +63,37 @@ class User extends Authenticatable
         return $this->full_name;
     }
 
+    /**
+     * During an audited break-glass session the officer operates inside the
+     * target school, so the whole application must read that school as their
+     * tenant. The stored attribute is untouched, so saving the user is safe.
+     */
+    public function getSchoolIdAttribute($value)
+    {
+        if (self::$resolvingBreakGlass || !Auth::check() || Auth::id() !== $this->getKey()) {
+            return $value === null ? $value : (int) $value;
+        }
+
+        self::$resolvingBreakGlass = true;
+        try {
+            $log = activeBreakGlass($this);
+        } finally {
+            self::$resolvingBreakGlass = false;
+        }
+
+        return $log ? (int) $log->school_id : ($value === null ? $value : (int) $value);
+    }
+
+    /** Guards against the accessor re-entering itself while it resolves. */
+    private static $resolvingBreakGlass = false;
+
+    /** The tenant this account actually belongs to, ignoring break-glass. */
+    public function getHomeSchoolIdAttribute()
+    {
+        $value = $this->getAttributeFromArray('school_id');
+        return $value === null ? $value : (int) $value;
+    }
+
     public function apiKey()
     {
         if (moduleStatusCheck('Zoom') == true) {
@@ -135,6 +166,13 @@ class User extends Authenticatable
     public function school()
     {
         return $this->belongsTo('App\SmSchool', 'school_id', 'id');
+    }
+
+    public function organizations()
+    {
+        return $this->belongsToMany(\App\Models\Organization::class, 'organization_user', 'user_id', 'organization_id')
+            ->withPivot('access_level')
+            ->withTimestamps();
     }
 
     public function roles()

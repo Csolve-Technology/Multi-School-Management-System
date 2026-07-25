@@ -45,13 +45,37 @@
                 Session::get('isSchoolAdmin') == false &&
                 Auth::user()->role_id == 1): ?>
                 <?php echo $__env->make('saas::menu.Saas', \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path']))->render(); ?>
-
+                <?php if(function_exists('isCityOfficer') && isCityOfficer()): ?>
+                    <li>
+                        <a href="<?php echo e(route('city.dashboard')); ?>">
+                            <div class="nav_icon_small"><span class="fas fa-city"></span></div>
+                            <div class="nav_title"><span>City Education Office</span></div>
+                        </a>
+                    </li>
+                <?php endif; ?>
             <?php elseif(moduleStatusCheck('Saas') == true &&
                 Auth::user()->is_administrator == 'yes' &&
                 Session::get('isSchoolAdmin') == false &&
                 moduleStatusCheck('SaasHr') == true): ?>
                 <?php echo $__env->make('saas::menu.Saas', \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path']))->render(); ?>
+                <?php if(function_exists('isCityOfficer') && isCityOfficer()): ?>
+                    <li>
+                        <a href="<?php echo e(route('city.dashboard')); ?>">
+                            <div class="nav_icon_small"><span class="fas fa-city"></span></div>
+                            <div class="nav_title"><span>City Education Office</span></div>
+                        </a>
+                    </li>
+                <?php endif; ?>
             <?php else: ?>
+
+                <?php if(function_exists('isCityOfficer') && isCityOfficer()): ?>
+                    <li>
+                        <a href="<?php echo e(route('city.dashboard')); ?>">
+                            <div class="nav_icon_small"><span class="fas fa-city"></span></div>
+                            <div class="nav_title"><span>City Education Office</span></div>
+                        </a>
+                    </li>
+                <?php endif; ?>
 
                 <?php if(auth()->user()->role_id != 3 && auth()->user()->role_id != App\GlobalVariable::isAlumni()): ?>
 

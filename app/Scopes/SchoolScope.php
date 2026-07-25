@@ -13,8 +13,15 @@ class SchoolScope implements Scope
     {
         $table=$model->getTable();
         if (Auth::check()) {
-            if(request('school_id')){
-                $builder->where($table.'.school_id', request('school_id'));
+            // Audited city break-glass: force tenant to the elevated school
+            if (Session::has('break_glass_school_id') && Session::get('break_glass_log_id')) {
+                $builder->where($table.'.school_id', (int) Session::get('break_glass_school_id'));
+                return;
+            }
+            // Honour an explicit school_id filter only for users entitled to that tenant,
+            // otherwise a plain ?school_id= query string would read across schools.
+            if (request('school_id') && cityCanViewSchool(request('school_id'))) {
+                $builder->where($table.'.school_id', (int) request('school_id'));
             }
             elseif (app()->bound('school')) {
                 if (moduleStatusCheck('Saas') == true && auth()->user()->is_administrator == "yes" && Session::get('isSchoolAdmin') == false && auth()->user()->role_id == 1) {

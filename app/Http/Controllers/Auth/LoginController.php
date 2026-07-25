@@ -293,8 +293,17 @@ class LoginController extends Controller
                             }
                         }
 
-                        session()->put('sessionId', $session->id);
-                        session()->put('session', $session);
+                        if (!$session) {
+                            $session = SmAcademicYear::withoutGlobalScopes()
+                                ->where('school_id', Auth::user()->school_id)
+                                ->orderByDesc('active_status')
+                                ->first();
+                        }
+
+                        if ($session) {
+                            session()->put('sessionId', $session->id);
+                            session()->put('session', $session);
+                        }
                     }
 
 
@@ -342,18 +351,22 @@ class LoginController extends Controller
         $users = User::where('email', $request->email)->get(['id','email','password','role_id','school_id']);
 
         #Single User
-        if (count($users) > 0 && count($users) == 1) {
+        // The Saas subdomain hop only applies when every school has its own host.
+        // On a shared city host we fall through to the common login path below.
+        if (citySubdomainRoutingEnabled() && count($users) > 0 && count($users) == 1) {
             $user = $users->first();
             $school = $user->school_id;
-            if ($user && $user->school_id && $user->school_id != 1) {
+            if ($user && $user->school_id && $user->school_id != cityPlatformSchoolId()) {
                 if (!$user->school->active_status) {
                     $this->guard()->logout();
                     Toastr::error('Your Institution is not Approved, Please contact with administrator.', 'Failed');
                     return redirect()->route('login');
                 }
 
-                if (Hash::check($request->password, $user->password)) {
-                    
+                // Hopping to the school's own host only makes sense when every
+                // school actually has one; on a single shared host we log in here.
+                if (Hash::check($request->password, $user->password) && citySubdomainRoutingEnabled()) {
+
                     if ($user->school->id != SmGeneralSettings::where('school_id', $school)->first()->school_id) {
                         if($user->school->domain != 'school') {
                             $key = "DevelopedBySpondonit".'-'.$request->email.'-'.$request->password;
@@ -390,7 +403,7 @@ class LoginController extends Controller
         }
 
         #Multiple User
-        if (count($users) > 0 && count($users) > 1) {
+        if (citySubdomainRoutingEnabled() && count($users) > 0 && count($users) > 1) {
             $count = 0;
             $url = explode('//',url()->to('/'));
             foreach ($users as $key => $user) {
@@ -414,7 +427,7 @@ class LoginController extends Controller
                         if(!$request->code){
                             $code = encrypt($key);
                             $scl[$count][0] = $user->school->domain;
-                            if ($user->school_id == 1) {
+                            if ($user->school_id == cityPlatformSchoolId()) {
                                 $scl[$count][1] = url()->to('/').'/school-secret-login?code='.$code;
                             } else {
                                 if(strpos($url[1], $user->school->domain) !== false)
@@ -440,7 +453,7 @@ class LoginController extends Controller
         $gs = SmGeneralSettings::where('school_id', $school->id)->first();
         session()->forget('generalSetting');
         session()->put('generalSetting', $gs);
-        if ($school->id != 1 && $school->active_status != 1) {
+        if ($school->id != cityPlatformSchoolId() && $school->active_status != 1) {
             Toastr::error('Your Institution is not Active, Please contact with administrator.', 'Failed');
             return redirect()->route('login');
         }
@@ -466,6 +479,14 @@ class LoginController extends Controller
                 $user = User::where('email', $request->email)->where('school_id', $school->id)->first();
             }
 
+            // Shared-host city mode: schools do not have their own host, so look
+            // the account up across every tenant rather than the bound school only.
+            if (!$user && !citySubdomainRoutingEnabled()) {
+                $user = User::where('username', $request->email)->first()
+                    ?: User::where('phone_number', $request->email)->first()
+                    ?: User::where('email', $request->email)->first();
+            }
+
             if ($user) {
                 if (Hash::check($request->password, $user->password)) {
                     $this->guard()->login($user);
@@ -477,6 +498,18 @@ class LoginController extends Controller
         }
 
         if ($logged_in) {
+
+            // On a shared host the tenant was resolved before we knew who was
+            // logging in, so rebind it to the authenticated user's own school.
+            $authSchool = Auth::user()->school;
+            if ($authSchool && (int) $authSchool->id !== (int) $school->id) {
+                app()->forgetInstance('school');
+                app()->instance('school', $authSchool);
+                Session::put('domain', $authSchool->domain);
+                cityForgetTenantSessionCache();
+                $school = $authSchool;
+                $request->merge(['school_id' => $school->id]);
+            }
 
             if (!$school->active_status) {
                 $this->guard()->logout();

@@ -150,7 +150,7 @@ trait NotificationSend
             return;
         }
 
-        $school_id = auth()->check() && saasSettings('email_settings') ? auth()->user()->school_id : 1;
+        $school_id = function_exists('resolveTenantSchoolId') ? resolveTenantSchoolId() : (auth()->check() ? auth()->user()->school_id : 1);
         $setting = SmEmailSetting::where('school_id', $school_id)->where('active_status', 1)->first();
 
         if (!$setting) {
@@ -213,7 +213,7 @@ trait NotificationSend
             return;
         }
 
-        $school_id = auth()->check() && saasSettings('sms_settings') ? auth()->user()->school_id : 1;
+        $school_id = function_exists('resolveTenantSchoolId') ? resolveTenantSchoolId() : (auth()->check() ? auth()->user()->school_id : 1);
         $activeSmsGateway = SmSmsGateway::where('school_id', $school_id)->where('active_status', 1)->first();
         if (!$activeSmsGateway) {
             return;

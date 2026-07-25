@@ -23,6 +23,10 @@ class AcademicSchoolScope implements Scope
             }
         }
         if (Auth::check()) {
+            if (Session::has('break_glass_school_id') && Session::get('break_glass_log_id')) {
+                $builder->where($table. $academicId, getAcademicId())->where($table.'.school_id', (int) Session::get('break_glass_school_id'));
+                return;
+            }
             if (app()->bound('school')) {
                 if (moduleStatusCheck('Saas') == true && Auth::user()->is_administrator == "yes" && Session::get('isSchoolAdmin') == false && Auth::user()->role_id == 1) {
                     $builder->where($table. $academicId, getAcademicId());

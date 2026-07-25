@@ -45,13 +45,37 @@
                 Session::get('isSchoolAdmin') == false &&
                 Auth::user()->role_id == 1)
                 @include('saas::menu.Saas')
-
+                @if(function_exists('isCityOfficer') && isCityOfficer())
+                    <li>
+                        <a href="{{ route('city.dashboard') }}">
+                            <div class="nav_icon_small"><span class="fas fa-city"></span></div>
+                            <div class="nav_title"><span>City Education Office</span></div>
+                        </a>
+                    </li>
+                @endif
             @elseif(moduleStatusCheck('Saas') == true &&
                 Auth::user()->is_administrator == 'yes' &&
                 Session::get('isSchoolAdmin') == false &&
                 moduleStatusCheck('SaasHr') == true)
                 @include('saas::menu.Saas')
+                @if(function_exists('isCityOfficer') && isCityOfficer())
+                    <li>
+                        <a href="{{ route('city.dashboard') }}">
+                            <div class="nav_icon_small"><span class="fas fa-city"></span></div>
+                            <div class="nav_title"><span>City Education Office</span></div>
+                        </a>
+                    </li>
+                @endif
             @else
+
+                @if(function_exists('isCityOfficer') && isCityOfficer())
+                    <li>
+                        <a href="{{ route('city.dashboard') }}">
+                            <div class="nav_icon_small"><span class="fas fa-city"></span></div>
+                            <div class="nav_title"><span>City Education Office</span></div>
+                        </a>
+                    </li>
+                @endif
 
                 @if (auth()->user()->role_id != 3 && auth()->user()->role_id != App\GlobalVariable::isAlumni())
 

@@ -59,5 +59,10 @@ class SmSchool extends Model
         return $this->hasOne(SmGeneralSettings::class, 'school_id');
     }
 
+    public function organization()
+    {
+        return $this->belongsTo(\App\Models\Organization::class, 'organization_id');
+    }
+
     
 }

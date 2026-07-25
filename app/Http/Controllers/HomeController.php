@@ -63,6 +63,14 @@ class HomeController extends Controller
                 return redirect('superadmin-dashboard');
             }
 
+            // City Education Officers land on city dashboard (unless break-glass is active)
+            if (function_exists('isCityOfficer') && isCityOfficer($user) && !activeBreakGlass($user)) {
+                $cityRoleId = function_exists('cityRoleId') ? cityRoleId() : null;
+                if ($cityRoleId && (int) $user->role_id === (int) $cityRoleId) {
+                    return redirect()->route('city.dashboard');
+                }
+            }
+
             if ($role_id == 2) {    #Student
                 if($is_due_fees_login_permission == 1){
                     if($student_due_fees_login_prevent != null){

@@ -124,15 +124,33 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->app->singleton('permission', function () {
-            
-            $infixRole = InfixRole::find(Auth::user()->role_id);
-            $permissionIds = AssignPermission::where('role_id', Auth::user()->role_id)
-            ->when($infixRole->is_saas == 0, function($q) {
-                $q->where('school_id', Auth::user()->school_id);
-            })->pluck('permission_id')->toArray();
-            
-            $permissions = Permission::whereIn('id', $permissionIds)->pluck('route')->toArray();  
+            if (!Auth::check()) {
+                return null;
+            }
 
+            $roleId = (int) Auth::user()->role_id;
+            $schoolId = resolveTenantSchoolId();
+
+            // Audited break-glass: the city officer acts with the target school's
+            // admin permission set instead of their own read-only city role.
+            if (activeBreakGlass()) {
+                $roleId = 1;
+            }
+
+            $infixRole = InfixRole::find($roleId);
+            $permissionIds = AssignPermission::where('role_id', $roleId)
+                ->when(!$infixRole || $infixRole->is_saas == 0, function ($q) use ($schoolId) {
+                    $q->where('school_id', $schoolId);
+                })->pluck('permission_id')->toArray();
+
+            // No assignments for this role/tenant means permissions were never
+            // configured; null keeps the historical permissive fallback rather
+            // than locking the whole tenant out.
+            if (empty($permissionIds)) {
+                return null;
+            }
+
+            return Permission::whereIn('id', $permissionIds)->pluck('route')->toArray();
         });
 
         $this->app->singleton('saasSettings', function () {

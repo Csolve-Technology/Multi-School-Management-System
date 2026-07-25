@@ -103,7 +103,7 @@ function sendEmailBio($data, $to_name, $to_email, $email_sms_title)
 if (!function_exists('activeSmsGateway')) {
     function activeSmsGateway()
     {
-        $school_id = Auth::check() && saasSettings('sms_settings') ? Auth::user()->school_id : 1;
+        $school_id = function_exists('resolveTenantSchoolId') ? resolveTenantSchoolId() : (Auth::check() ? Auth::user()->school_id : 1);
         $activeSmsGateway = SmSmsGateway::where('school_id', $school_id)->where('active_status', '=', 1)->first();
 
         return $activeSmsGateway;
@@ -531,15 +531,16 @@ if (!function_exists('getAcademicId')) {
         if (session()->has('sessionId')) {
             return session()->get('sessionId');
         } else {
+            $tenantId = resolveTenantSchoolId();
             if (moduleStatusCheck('University')) {
                 $session_id = generalSetting()->un_academic_id;
                 if (!$session_id) {
-                    $session_id = UnAcademicYear::where('school_id', Auth::user()->school_id)->where('active_status', 1)->first()->id;
+                    $session_id = UnAcademicYear::where('school_id', $tenantId)->where('active_status', 1)->first()->id;
                 }
             } else {
                 $session_id = generalSetting()->session_id;
                 if (!$session_id) {
-                    $session_id = SmAcademicYear::where('school_id', Auth::user()->school_id)->where('active_status', 1)->first()->id;
+                    $session_id = SmAcademicYear::where('school_id', $tenantId)->where('active_status', 1)->first()->id;
                 }
             }
 
@@ -635,7 +636,7 @@ if (!function_exists('send_mail')) {
             return;
         }
         
-        $school_id = Auth::check() && saasSettings('email_settings') ? Auth::user()->school_id : 1;
+        $school_id = function_exists('resolveTenantSchoolId') ? resolveTenantSchoolId() : (Auth::check() ? Auth::user()->school_id : 1);
         
         $setting = SmEmailSetting::where('school_id', $school_id)->where('active_status', 1)->first();
 
@@ -699,7 +700,7 @@ if (!function_exists('send_mail_without_template')) {
     {
 
 
-        $school_id = Auth::check() && saasSettings('email_settings') ? Auth::user()->school_id : 1;
+        $school_id = function_exists('resolveTenantSchoolId') ? resolveTenantSchoolId() : (Auth::check() ? Auth::user()->school_id : 1);
 
         $setting = SmEmailSetting::where('school_id', $school_id)->where('active_status', 1)->first();
 
@@ -1332,8 +1333,8 @@ if (!function_exists('generalSetting')) {
         } else {
             if (app()->bound('school')) {
                 $generalSetting = SmGeneralSettings::where('school_id', app('school')->id)->first();
-            } elseif (request('school_id')) {
-                $generalSetting =  SmGeneralSettings::where('school_id', request('school_id'))->first();
+            } elseif (request('school_id') && cityCanViewSchool(request('school_id'))) {
+                $generalSetting =  SmGeneralSettings::where('school_id', (int) request('school_id'))->first();
             } else {
                 // $generalSetting = Auth::check() ? SmGeneralSettings::where('school_id', Auth::user()->school_id)->first() : SmGeneralSettings::where('school_id',app('school')->id)->first();
                 $generalSetting = Auth::check() ? SmGeneralSettings::where('school_id', Auth::user()->school_id)->first() : SmGeneralSettings::where('school_id', 1)->first();
@@ -1366,7 +1367,7 @@ if (!function_exists('emailTemplate')) {
         if (session()->has('email_template')) {
             return session()->get('email_template');
         } else {
-            $email_template = SmsTemplate::where('school_id', Auth::user()->school_id)->first();
+            $email_template = SmsTemplate::where('school_id', resolveTenantSchoolId())->first();
             session()->put('email_template', $email_template);
 
             return session()->get('email_template');
@@ -1456,8 +1457,8 @@ if (!function_exists('selectedLanguage')) {
         if (session()->has('selected_language')) {
             return session()->get('selected_language');
         } else {
-            $selected_language = Auth::check() ? SmGeneralSettings::where('school_id', Auth::user()->school_id)->first() :
-                DB::table('sm_general_settings')->where('school_id', 1)->first();
+            $selected_language = Auth::check() ? SmGeneralSettings::where('school_id', resolveTenantSchoolId())->first() :
+                DB::table('sm_general_settings')->where('school_id', cityPlatformSchoolId())->first();
             session()->put('selected_language', $selected_language);
 
             return session()->get('selected_language');
@@ -1478,8 +1479,8 @@ if (!function_exists('getSession')) {
         if (session()->has('session')) {
             return session()->get('session');
         } else {
-            $selected_language = Auth::check() ? SmGeneralSettings::where('school_id', Auth::user()->school_id)->first() :
-                DB::table('sm_general_settings')->where('school_id', 1)->first();
+            $selected_language = Auth::check() ? SmGeneralSettings::where('school_id', resolveTenantSchoolId())->first() :
+                DB::table('sm_general_settings')->where('school_id', cityPlatformSchoolId())->first();
             $session = DB::table('sm_academic_years')->where('id', $selected_language->session_id)->first();
             session()->put('session', $session);
 
@@ -1495,7 +1496,7 @@ if (!function_exists('systemLanguage')) {
         if (session()->has('systemLanguage')) {
             return session()->get('systemLanguage');
         } else {
-            $systemLanguage = SmLanguage::where('school_id', auth()->user()->school_id)->get();
+            $systemLanguage = SmLanguage::where('school_id', resolveTenantSchoolId())->get();
             session()->put('systemLanguage', $systemLanguage);
             return session()->get('systemLanguage');
         }
@@ -1508,7 +1509,7 @@ if (!function_exists('academicYears')) {
         // session()->forget('academic_years');
         if (moduleStatusCheck('University')) {
             if (!session()->has('academic_years')) {
-                $academic_years = Auth::check() ? UnAcademicYear::where('active_status', 1)->where('school_id', Auth::user()->school_id)->get() : '';
+                $academic_years = Auth::check() ? UnAcademicYear::where('active_status', 1)->where('school_id', resolveTenantSchoolId())->get() : '';
                 session()->put('academic_years', $academic_years);
                 return session()->get('academic_years');
             } else {
@@ -1518,7 +1519,7 @@ if (!function_exists('academicYears')) {
             if (session()->has('academic_years')) {
                 return session()->get('academic_years');
             } else {
-                $academic_years = Auth::check() ? SmAcademicYear::where('active_status', 1)->where('school_id', Auth::user()->school_id)->get() : '';
+                $academic_years = Auth::check() ? SmAcademicYear::where('active_status', 1)->where('school_id', resolveTenantSchoolId())->get() : '';
                 session()->put('academic_years', $academic_years);
                 return session()->get('academic_years');
             }
@@ -2232,7 +2233,7 @@ if (!function_exists('send_sms')) {
             }
         }
 
-        $school_id = Auth::check() && saasSettings('sms_settings') ? Auth::user()->school_id : 1;
+        $school_id = function_exists('resolveTenantSchoolId') ? resolveTenantSchoolId() : (Auth::check() ? Auth::user()->school_id : 1);
 
         $activeSmsGateway = SmSmsGateway::where('school_id', $school_id)->where('active_status', 1)->first();
         if (!$activeSmsGateway) {
@@ -3179,29 +3180,43 @@ if (!function_exists('SaasSchool')) {
             $domain = null;
         }
 
+        // Subdomain tenancy is driven by the Saas module when present, and by the
+        // city platform config otherwise, so both deployments share this resolver.
         $saas_module = 'Modules/Saas/Providers/SaasServiceProvider.php';
+        $subdomain_tenancy = false;
         if (file_exists($saas_module)) {
             $module_status = json_decode(file_get_contents('modules_statuses.json'), true);
-            if (isset($module_status['Saas']) && $module_status['Saas']) {
+            $subdomain_tenancy = isset($module_status['Saas']) && $module_status['Saas'];
+        }
+        if (!$subdomain_tenancy) {
+            $subdomain_tenancy = (bool) config('city.subdomain_routing', false);
+        }
 
-                if ($domain) {
-                    $school = \App\SmSchool::where(['domain' => $domain, 'active_status' => 1])->firstOrFail();
-                    $request->route()->forgetParameter('subdomain');
-                } else if ($host == $short_url) {
-                    $school = \App\SmSchool::findOrFail(1);
-                } else if ($host != $short_url and config('app.allow_custom_domain')) {
-                    $school = \App\SmSchool::where(['custom_domain' => $host, 'active_status' => 1])->firstOrFail();
-                } elseif (Auth::check()) {
-                    $school = \App\SmSchool::findOrFail(Auth::user()->school_id);
-                } else {
-                    $school = \App\SmSchool::where(['domain' => $domain, 'active_status' => 1])->firstOrFail();
-                    $request->route()->forgetParameter('subdomain');
-                }
+        if ($subdomain_tenancy) {
+            if ($domain) {
+                $school = \App\SmSchool::where(['domain' => $domain, 'active_status' => 1])->firstOrFail();
+                optional($request->route())->forgetParameter('subdomain');
+            } else if ($host == $short_url) {
+                $school = \App\SmSchool::findOrFail(cityPlatformSchoolId());
+            } else if ($host != $short_url and config('app.allow_custom_domain')) {
+                $school = \App\SmSchool::where(['custom_domain' => $host, 'active_status' => 1])->firstOrFail();
+            } elseif (Auth::check()) {
+                $school = \App\SmSchool::findOrFail(Auth::user()->school_id);
+            } else {
+                $school = \App\SmSchool::where(['domain' => $domain, 'active_status' => 1])->firstOrFail();
+                optional($request->route())->forgetParameter('subdomain');
+            }
+
+            // A host name must never widen an authenticated user's tenant: anyone
+            // visiting another school's subdomain stays scoped to their own school.
+            if ($school && Auth::check() && (int) $school->id !== (int) Auth::user()->school_id
+                && !cityCanActAsSchool($school->id)) {
+                $school = \App\SmSchool::findOrFail(Auth::user()->school_id);
             }
         }
 
         if (!$school) {
-            $school = Auth::check() ? auth()->user()->school : \App\SmSchool::findOrFail(1);
+            $school = Auth::check() ? auth()->user()->school : \App\SmSchool::findOrFail(cityPlatformSchoolId());
         }
         if (app()->bound('school')) {
             return app('school');
@@ -3315,7 +3330,7 @@ if (!function_exists('send_custom_sms')) {
     function send_custom_sms($reciver_number, $message, $active_gateway = null)
     {
         if (!$active_gateway) {
-            $school_id = Auth::check() && saasSettings('sms_settings') ? Auth::user()->school_id : 1;
+            $school_id = function_exists('resolveTenantSchoolId') ? resolveTenantSchoolId() : (Auth::check() ? Auth::user()->school_id : 1);
             $active_gateway = SmSmsGateway::where('active_status', 1)->where('school_id', $school_id)->first();
         }
         if (!$active_gateway) {
@@ -3424,7 +3439,7 @@ if (!function_exists('send_custom_sms')) {
 if (!function_exists('get_mobile_sms_data')) {
     function get_mobile_sms_data()
     {
-        $school_id = Auth::check() && saasSettings('sms_settings') ? Auth::user()->school_id : 1;
+        $school_id = function_exists('resolveTenantSchoolId') ? resolveTenantSchoolId() : (Auth::check() ? Auth::user()->school_id : 1);
         $active_gateway = SmSmsGateway::where('active_status', 1)->where('gateway_name','Mobile SMS')->where('school_id', $school_id)->first();
         return $active_gateway;
     }
