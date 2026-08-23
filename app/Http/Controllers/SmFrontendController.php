@@ -80,6 +80,13 @@ class SmFrontendController extends Controller
             }
 
             if (activeTheme() == 'edulia') {
+                $pageTable = config('pagebuilder.db_prefix', '') . 'pages';
+                if (!\Illuminate\Support\Facades\Schema::hasTable($pageTable)) {
+                    if (auth()->check()) {
+                        return redirect('dashboard');
+                    }
+                    return redirect('login');
+                }
                 $home_page = Page::where('school_id', app('school')->id)->where('home_page', 1)->first();
                 if ($home_page) {
                     $page = $home_page;
@@ -140,7 +147,12 @@ class SmFrontendController extends Controller
             }
         } catch (\Exception $e) {
             Toastr::error('Operation Failed', 'Failed');
-            return redirect()->back();
+            // redirect()->back() on / becomes APP_URL without a trailing slash,
+            // then Apache DirectorySlash sends /school -> /school/ forever.
+            if (auth()->check()) {
+                return redirect('dashboard');
+            }
+            return redirect('login');
         }
     }
 

@@ -31,6 +31,10 @@ class CitySyncPermissions extends Command
         if (!$this->option('include-custom')) {
             $roleQuery->where('type', 'System');
         }
+        $cityRoleId = function_exists('cityRoleId') ? cityRoleId() : null;
+        if ($cityRoleId) {
+            $roleQuery->where('id', '!=', $cityRoleId);
+        }
         $roleIds = $roleQuery->where('is_saas', 0)->pluck('id')->all();
 
         $source = DB::table('assign_permissions')

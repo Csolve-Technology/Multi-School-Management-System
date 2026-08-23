@@ -133,27 +133,31 @@ class PageBuilderController extends Controller {
         if(request()->get('preview') && !auth()->check()){
             return redirect()->back();
         }
+
+        $pageTable = config('pagebuilder.db_prefix', '') . 'pages';
+        if (!\Illuminate\Support\Facades\Schema::hasTable($pageTable)) {
+            return auth()->check() ? redirect('dashboard') : redirect('login');
+        }
+
         $headerPageData = Page::where('school_id',app('school')->id)->where('name', 'header_menu')
                     ->select('id', 'name', 'title', 'description', 'slug', 'settings', 'status','school_id')
-                    ->firstOrFail();
-        $headerMenu = view('pagebuilder::components.header-footer-page-components', ['page' => $headerPageData]);
-
-
+                    ->first();
         $page =  Page::where('school_id',app('school')->id)->select('id', 'name', 'title', 'description', 'slug', 'settings', 'status')
             ->whereSlug($pageSlug)
             ->when(empty(request()->get('preview')), function ($q) {
                 return $q->whereStatus('published');
             })
-            ->firstOrFail();
-
-        $pageSections = view('pagebuilder::components.page-components', compact('page'));
-
-        
+            ->first();
         $footerPage = Page::where('school_id',app('school')->id)->where('name', 'footer_menu')
                     ->select('id', 'name', 'title', 'description', 'slug', 'settings', 'status','school_id','school_id')
-                    ->firstOrFail();
-                    
+                    ->first();
 
+        if (!$headerPageData || !$page || !$footerPage) {
+            return auth()->check() ? redirect('dashboard') : redirect('login');
+        }
+
+        $headerMenu = view('pagebuilder::components.header-footer-page-components', ['page' => $headerPageData]);
+        $pageSections = view('pagebuilder::components.page-components', compact('page'));
         $footerMenu = view('pagebuilder::components.header-footer-page-components', ['page' => $footerPage]);
 
         setCurrentPageId($page->id);

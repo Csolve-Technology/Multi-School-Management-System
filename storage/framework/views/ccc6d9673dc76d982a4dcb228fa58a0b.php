@@ -146,6 +146,7 @@ if (empty(color_theme())) {
     <div id="main-content">
         <input type="hidden" name="url" id="url" value="<?php echo e(url('/')); ?>">
 <?php echo $__env->make('backEnd.partials.menu', \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path']))->render(); ?>
+<?php echo $__env->make('backEnd.partials.city_break_glass_banner', \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path']))->render(); ?>
 
 <script>
     $(window).on('resize', function(){

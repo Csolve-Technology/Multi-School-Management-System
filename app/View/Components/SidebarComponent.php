@@ -23,20 +23,45 @@ class SidebarComponent extends Component
     public function render()
     {
         $data = [];
-        // deActivePermissions();
-        // $this->modulePermissionSidebar();
-        $this->defaultSidebarStore();
-        $this->modulePermissionSidebar();     
+        $roleId = function_exists('cityEffectiveRoleId') ? cityEffectiveRoleId() : auth()->user()->role_id;
+        $this->defaultSidebarStore($roleId);
+        $this->modulePermissionSidebar($roleId);
         $this->deActiveForPgsql();
         $this->deActiveForSaas();
         session()->put('role_permission_user_type', '');
 
-        $data['sidebar_menus'] = sidebar_menus();
+        $data['sidebar_menus'] = sidebar_menus($roleId);
+        $data['city_mode'] = function_exists('isCityOfficerInCityMode') && isCityOfficerInCityMode();
+        $data['has_city_sidebar'] = false;
+
+        if ($data['city_mode']) {
+            $data['sidebar_menus'] = $data['sidebar_menus']->filter(function ($menu) {
+                return $this->isCitySidebarNode($menu);
+            })->values();
+            $data['has_city_sidebar'] = $data['sidebar_menus']->isNotEmpty();
+        } else {
+            $data['has_city_sidebar'] = $data['sidebar_menus']->contains(function ($menu) {
+                return $this->isCitySidebarNode($menu);
+            });
+        }
 
         $data['paid_modules'] = $this->allActivePaidModules();
-       
         $data['childrens'] = SmParent::myChildrens();
 
         return view('components.sidebar-component', $data);
+    }
+
+    private function isCitySidebarNode($menu): bool
+    {
+        $route = optional($menu->permissionInfo)->route;
+        if (function_exists('isCityRouteName') && isCityRouteName($route)) {
+            return true;
+        }
+        if ($menu->subModule && $menu->subModule->contains(function ($child) {
+            return $this->isCitySidebarNode($child);
+        })) {
+            return true;
+        }
+        return false;
     }
 }

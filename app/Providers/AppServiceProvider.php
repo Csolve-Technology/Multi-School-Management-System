@@ -132,9 +132,9 @@ class AppServiceProvider extends ServiceProvider
             $schoolId = resolveTenantSchoolId();
 
             // Audited break-glass: the city officer acts with the target school's
-            // admin permission set instead of their own read-only city role.
+            // Admin (role 5) permission set, not Super admin.
             if (activeBreakGlass()) {
-                $roleId = 1;
+                $roleId = function_exists('cityBreakGlassRoleId') ? cityBreakGlassRoleId() : 5;
             }
 
             $infixRole = InfixRole::find($roleId);
@@ -143,10 +143,24 @@ class AppServiceProvider extends ServiceProvider
                     $q->where('school_id', $schoolId);
                 })->pluck('permission_id')->toArray();
 
-            // No assignments for this role/tenant means permissions were never
-            // configured; null keeps the historical permissive fallback rather
-            // than locking the whole tenant out.
+            // Break-glass against a tenant that never received role-5 assignments:
+            // fall back to the template school's Admin set so menus stay readable.
+            if (empty($permissionIds) && function_exists('activeBreakGlass') && activeBreakGlass()
+                && function_exists('cityTemplateSchoolId')) {
+                $template = cityTemplateSchoolId();
+                if ($template && $template !== (int) $schoolId) {
+                    $permissionIds = AssignPermission::where('role_id', $roleId)
+                        ->where('school_id', $template)
+                        ->pluck('permission_id')->toArray();
+                }
+            }
+
+            // No assignments: city officers fail closed (city routes only). Other
+            // roles keep the historical permissive null fallback.
             if (empty($permissionIds)) {
+                if (function_exists('isCityOfficerInCityMode') && isCityOfficerInCityMode()) {
+                    return function_exists('cityPermissionRoutes') ? cityPermissionRoutes() : [];
+                }
                 return null;
             }
 

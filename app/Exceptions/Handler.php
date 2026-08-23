@@ -51,6 +51,15 @@ class Handler extends ExceptionHandler
               return redirect('login');
           }
 
+        if ($exception instanceof \Symfony\Component\HttpKernel\Exception\HttpException
+            && $exception->getStatusCode() === 403
+            && function_exists('cityRedirectIfBreakGlassExpired')) {
+            $expired = cityRedirectIfBreakGlassExpired($request);
+            if ($expired) {
+                return $expired;
+            }
+        }
+
         return parent::render($request, $exception);
 
     }

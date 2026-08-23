@@ -127,6 +127,7 @@ if (empty(color_theme())) {
     <div id="main-content">
         <input type="hidden" name="url" id="url" value="{{url('/')}}">
 @include('backEnd.partials.menu')
+@include('backEnd.partials.city_break_glass_banner')
 
 <script>
     $(window).on('resize', function(){

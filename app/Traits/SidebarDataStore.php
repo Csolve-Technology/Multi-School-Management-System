@@ -26,8 +26,13 @@ trait SidebarDataStore
         }
         $cache_key = sidebar_cache_key($role_id);
 
-        $exit = Sidebar::when(!$is_role_based_sidebar, function ($q) use ($user) {
-            $q->where('user_id', auth()->user()->id)->where('role_id', $user->role_id);
+        if (function_exists('cityEnsureBreakGlassSidebar') && function_exists('activeBreakGlass') && activeBreakGlass($user)
+            && (int) $role_id === (int) cityBreakGlassRoleId()) {
+            cityEnsureBreakGlassSidebar($user);
+        }
+
+        $exit = Sidebar::when(!$is_role_based_sidebar, function ($q) use ($user, $role_id) {
+            $q->where('user_id', $user->id)->where('role_id', $role_id);
         }, function ($q) use ($role_id) {
             $q->where('role_id', $role_id)->whereNull('user_id');
         })->first();
@@ -221,8 +226,8 @@ trait SidebarDataStore
         $ignorePermissionRoutes = ['reports', 'fees.fees-report', 'exam-setting'];
         $getIgnoreIds = Permission::whereIn('route', $ignorePermissionRoutes)->pluck('id')->toArray();
         Cache::forget(sidebar_cache_key($role_id));
-        Sidebar::whereIn('permission_id', $getIgnoreIds)->when(!$is_role_based_sidebar, function($q) use($user) {
-            $q->where('user_id', $user->id)->where('role_id', $user->role_id);
+        Sidebar::whereIn('permission_id', $getIgnoreIds)->when(!$is_role_based_sidebar, function($q) use($user, $role_id) {
+            $q->where('user_id', $user->id)->where('role_id', $role_id);
         }, function ($q) use ($role_id) {
             $q->where('role_id', $role_id)->whereNull('user_id');
         })->update(['active_status' => 0, 'ignore' => 1]);
@@ -342,8 +347,8 @@ trait SidebarDataStore
 
         $permissionIds = $this->permissions($role_id)->whereNotNull('route')->pluck('id')->toArray();
 
-        $sidebarPermissionIds = Sidebar::when(!$is_role_based_sidebar, function($q) use($user){
-            $q->where('user_id', $user->id)->where('role_id', $user->role_id);
+        $sidebarPermissionIds = Sidebar::when(!$is_role_based_sidebar, function($q) use($user, $role_id){
+            $q->where('user_id', $user->id)->where('role_id', $role_id);
         }, function($q) use($role_id){
             $q->where('role_id', $role_id)->orWhere(function($q){
                 $q->whereNull('role_id')->whereNull('user_id');
@@ -383,6 +388,14 @@ trait SidebarDataStore
         $is_role_based_sidebar = is_role_based_sidebar();
         if(!$role_id){
             $role_id = auth()->user()->role_id;
+        }
+
+        $route = $sidebar->route ?? '';
+        if ($route === 'city') {
+            return null;
+        }
+        if (($sidebar->parent_route ?? null) === 'city') {
+            return Permission::where('route', 'city')->where('is_menu', 1)->value('id');
         }
 
         $parent = $sidebar->parent_route != null

@@ -417,10 +417,18 @@ function FeesDueSMSBody($body, $s_id, $time)
 if (!function_exists('userPermission')) {
     function userPermission($route, $role_id = null, $purpose = null)
     {
-        $role_id = Auth::user()->role_id;
+        $role_id = function_exists('cityEffectiveRoleId') ? cityEffectiveRoleId() : Auth::user()->role_id;
         $permissions = app('permission');
         if ($role_id == 1 && Auth::user()->is_administrator == "yes") {
             return true;
+        }
+
+        if (function_exists('isCityOfficerInCityMode') && isCityOfficerInCityMode()) {
+            $isCityRoute = function_exists('isCityRouteName') && isCityRouteName($route);
+            if (!empty($permissions)) {
+                return in_array($route, $permissions);
+            }
+            return $isCityRoute;
         }
 
         if ((!empty($permissions)) && ($role_id != 1)) {
@@ -3216,7 +3224,13 @@ if (!function_exists('SaasSchool')) {
         }
 
         if (!$school) {
-            $school = Auth::check() ? auth()->user()->school : \App\SmSchool::findOrFail(cityPlatformSchoolId());
+            if (Auth::check()) {
+                $school = auth()->user()->school;
+            } else {
+                // Shared host, no subdomain: show the real school's public site,
+                // not the City Education Office tenant (which has no frontend pages).
+                $school = \App\SmSchool::findOrFail(cityPublicWebsiteSchoolId());
+            }
         }
         if (app()->bound('school')) {
             return app('school');

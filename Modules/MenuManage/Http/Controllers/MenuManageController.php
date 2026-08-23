@@ -48,7 +48,7 @@ class MenuManageController extends Controller
 
 
         if(!$role_id){
-            $data['roles'] = InfixRole::where('is_saas',0)->when((generalSetting()->with_guardian !=1), function ($query) {
+            $roles = InfixRole::where('is_saas',0)->when((generalSetting()->with_guardian !=1), function ($query) {
                 $query->where('id', '!=', 3);
             })->where('active_status', '=', 1)
                 ->where(function ($q) {
@@ -56,9 +56,11 @@ class MenuManageController extends Controller
                 })
                 ->when(auth()->user()->role_id != 1, function ($q) {
                     $q->where('id', '!=', 1);
-                })
-                ->orderBy('id', 'asc')
-                ->get();
+                });
+            if (function_exists('cityExcludeCityRoleUnlessPlatform')) {
+                cityExcludeCityRoleUnlessPlatform($roles);
+            }
+            $data['roles'] = $roles->orderBy('id', 'asc')->get();
 
 
 

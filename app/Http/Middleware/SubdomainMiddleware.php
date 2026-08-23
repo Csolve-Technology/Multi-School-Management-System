@@ -25,9 +25,10 @@ class SubdomainMiddleware
     public function handle($request, Closure $next)
     {
 
-        // City break-glass: bind elevated school as current tenant for this request
-        if (session('break_glass_school_id') && session('break_glass_log_id')) {
-            $elevated = \App\SmSchool::find((int) session('break_glass_school_id'));
+        // City break-glass: bind elevated school only while the audit row is still active.
+        $breakGlass = function_exists('activeBreakGlass') ? activeBreakGlass() : null;
+        if ($breakGlass) {
+            $elevated = \App\SmSchool::find((int) $breakGlass->school_id);
             if ($elevated) {
                 Session::put('domain', $elevated->domain);
                 app()->forgetInstance('school');

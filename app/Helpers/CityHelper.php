@@ -15,6 +15,38 @@ if (!function_exists('cityPlatformSchoolId')) {
     }
 }
 
+if (!function_exists('cityPublicWebsiteSchoolId')) {
+    /**
+     * School whose public frontend is shown when there is no subdomain.
+     */
+    function cityPublicWebsiteSchoolId(): int
+    {
+        $configured = (int) config('city.public_website_school_id', 0);
+        if ($configured && $configured !== cityPlatformSchoolId()) {
+            return $configured;
+        }
+
+        $pageTable = config('pagebuilder.db_prefix', '') . 'pages';
+        if (Schema::hasTable($pageTable)) {
+            $id = (int) \Illuminate\Support\Facades\DB::table($pageTable)
+                ->where('home_page', 1)
+                ->where('status', 'published')
+                ->orderBy('id')
+                ->value('school_id');
+            if ($id && $id !== cityPlatformSchoolId()) {
+                return $id;
+            }
+        }
+
+        $first = \App\SmSchool::where('active_status', 1)
+            ->where('id', '!=', cityPlatformSchoolId())
+            ->orderBy('id')
+            ->value('id');
+
+        return $first ? (int) $first : cityPlatformSchoolId();
+    }
+}
+
 if (!function_exists('resolveTenantSchoolId')) {
     /**
      * Resolve the active tenant school for ops (SMS/email/settings).
@@ -74,6 +106,51 @@ if (!function_exists('cityOrganizationsForUser')) {
         }
 
         return $user->organizations()->where('active_status', 1)->get();
+    }
+}
+
+if (!function_exists('cityCanOnboardSchools')) {
+    /**
+     * Locked decision: only organization_user.access_level = admin (or platform superadmin).
+     */
+    function cityCanOnboardSchools($user = null): bool
+    {
+        $user = $user ?: Auth::user();
+        if (!$user) {
+            return false;
+        }
+        if (function_exists('isPlatformSuperAdmin') && isPlatformSuperAdmin($user)) {
+            return true;
+        }
+        if (!method_exists($user, 'organizations')) {
+            return false;
+        }
+        return $user->organizations()->wherePivot('access_level', 'admin')->exists();
+    }
+}
+
+if (!function_exists('cityAdminOrganizationIds')) {
+    /** @return int[] */
+    function cityAdminOrganizationIds($user = null): array
+    {
+        $user = $user ?: Auth::user();
+        if (!$user) {
+            return [];
+        }
+        if (function_exists('isPlatformSuperAdmin') && isPlatformSuperAdmin($user)) {
+            return Organization::where('active_status', 1)->pluck('id')->all();
+        }
+        if (!method_exists($user, 'organizations')) {
+            return [];
+        }
+        return $user->organizations()
+            ->where('organizations.active_status', 1)
+            ->wherePivot('access_level', 'admin')
+            ->pluck('organizations.id')
+            ->map(function ($id) {
+                return (int) $id;
+            })
+            ->all();
     }
 }
 
@@ -167,9 +244,15 @@ if (!function_exists('activeBreakGlass')) {
             return null;
         }
 
+        static $resolved = [];
         $logId = session('break_glass_log_id');
+        $memoKey = (int) $user->id . ':' . (string) $logId;
+        if (array_key_exists($memoKey, $resolved)) {
+            return $resolved[$memoKey];
+        }
+
         if (!$logId) {
-            return null;
+            return $resolved[$memoKey] = null;
         }
 
         $log = BreakGlassLog::find($logId);
@@ -180,10 +263,184 @@ if (!function_exists('activeBreakGlass')) {
             if ($log && !$log->ended_at) {
                 $log->update(['ended_at' => now()]);
             }
+            return $resolved[$memoKey] = null;
+        }
+
+        return $resolved[$memoKey] = $log;
+    }
+}
+
+if (!function_exists('cityBreakGlassSchoolId')) {
+    function cityBreakGlassSchoolId($user = null): ?int
+    {
+        $log = activeBreakGlass($user);
+        return $log ? (int) $log->school_id : null;
+    }
+}
+
+if (!function_exists('cityRedirectIfBreakGlassExpired')) {
+    /**
+     * When TTL ends, send the officer back to the city dashboard instead of 403.
+     * @return \Illuminate\Http\RedirectResponse|null
+     */
+    function cityRedirectIfBreakGlassExpired($request)
+    {
+        if (!Auth::check() || !function_exists('isCityOfficer') || !isCityOfficer()) {
             return null;
         }
 
-        return $log;
+        $routeName = optional($request->route())->getName();
+        if (in_array($routeName, ['city.exit-school', 'city.dashboard', 'login'], true)
+            || $request->is('city/exit-school') || $request->is('city/dashboard')) {
+            activeBreakGlass();
+            return null;
+        }
+
+        $hadSession = session()->has('break_glass_log_id') || session()->has('break_glass_school_id');
+        $log = activeBreakGlass();
+        if ($hadSession && !$log) {
+            session(['isSchoolAdmin' => false]);
+            if (class_exists(\Brian2694\Toastr\Facades\Toastr::class)) {
+                \Brian2694\Toastr\Facades\Toastr::warning(
+                    'Your school session expired. You are back at the City dashboard.',
+                    'Expired'
+                );
+            }
+            return redirect()->route('city.dashboard');
+        }
+
+        return null;
+    }
+}
+
+if (!function_exists('cityPermissionRoutes')) {
+    /** @return string[] */
+    function cityPermissionRoutes(): array
+    {
+        static $routes = null;
+        if ($routes !== null) {
+            return $routes;
+        }
+        $file = base_path('resources/var/permission/city_permissions.php');
+        if (!is_file($file)) {
+            return $routes = ['city', 'city.dashboard', 'city.schools', 'city.exit-school'];
+        }
+        $tree = include $file;
+        $collect = function (array $items) use (&$collect): array {
+            $out = [];
+            foreach ($items as $item) {
+                if (!empty($item['route'])) {
+                    $out[] = (string) $item['route'];
+                }
+                if (!empty($item['child']) && is_array($item['child'])) {
+                    $out = array_merge($out, $collect($item['child']));
+                }
+            }
+            return $out;
+        };
+        return $routes = array_values(array_unique($collect(is_array($tree) ? $tree : [])));
+    }
+}
+
+if (!function_exists('cityOfficerMayAccessRoute')) {
+    /**
+     * City-mode: assigned city routes only (seed missing → city routes, never school ops).
+     * Break-glass: school Admin (role 5) overlay from app('permission').
+     */
+    function cityOfficerMayAccessRoute($route, $permissions = null): bool
+    {
+        $route = (string) $route;
+        if ($route === '') {
+            return false;
+        }
+        if ($permissions === null && app()->bound('permission')) {
+            $permissions = app('permission');
+        }
+        $permissions = is_array($permissions) ? $permissions : [];
+
+        if (function_exists('activeBreakGlass') && activeBreakGlass()) {
+            return in_array($route, $permissions, false);
+        }
+
+        if (in_array($route, $permissions, false)) {
+            return true;
+        }
+
+        return empty($permissions) && function_exists('isCityRouteName') && isCityRouteName($route);
+    }
+}
+
+if (!function_exists('cityLogAdminAction')) {
+    function cityLogAdminAction(string $action, ?int $schoolId = null, array $payload = []): void
+    {
+        if (!Schema::hasTable('city_admin_logs')) {
+            return;
+        }
+        try {
+            $summary = $payload ? json_encode($payload) : null;
+            if (is_string($summary) && strlen($summary) > 1000) {
+                $summary = substr($summary, 0, 997) . '...';
+            }
+            \App\Models\CityAdminLog::create([
+                'actor_user_id' => Auth::id(),
+                'action' => substr($action, 0, 64),
+                'school_id' => $schoolId,
+                'payload_summary' => $summary,
+                'ip' => request() ? request()->ip() : null,
+            ]);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('city.admin_log_failed', [
+                'action' => $action,
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+}
+
+if (!function_exists('cityBreakGlassAllowsWrite')) {
+    /** True only for an active break-glass session that opted into write. */
+    function cityBreakGlassAllowsWrite($user = null): bool
+    {
+        $log = activeBreakGlass($user);
+        return $log && $log->allowsWrite();
+    }
+}
+
+if (!function_exists('cityEnsureBreakGlassSidebar')) {
+    /**
+     * Break-glass must show the school's Admin menus. A previous copy of the
+     * City Office tree onto role 5 would hide Student Info etc. and 403 those
+     * links; drop that copy so MenuManage can seed the Admin sidebar.
+     */
+    function cityEnsureBreakGlassSidebar($user = null): void
+    {
+        $user = $user ?: Auth::user();
+        if (!$user || !class_exists(\Modules\MenuManage\Entities\Sidebar::class)) {
+            return;
+        }
+
+        $targetRole = cityBreakGlassRoleId();
+        $rows = \Modules\MenuManage\Entities\Sidebar::with('permissionInfo')
+            ->where('user_id', $user->id)
+            ->where('role_id', $targetRole)
+            ->get();
+        if ($rows->isEmpty()) {
+            return;
+        }
+
+        $onlyCity = $rows->every(function ($row) {
+            $route = optional($row->permissionInfo)->route;
+            return !$route || (function_exists('isCityRouteName') && isCityRouteName($route));
+        });
+        if (!$onlyCity) {
+            return;
+        }
+
+        \Modules\MenuManage\Entities\Sidebar::where('user_id', $user->id)
+            ->where('role_id', $targetRole)
+            ->delete();
+        Cache::forget('sidebars' . $user->id);
+        Cache::forget('sidebar_role_' . $targetRole);
     }
 }
 
@@ -286,5 +543,75 @@ if (!function_exists('cityRoleId')) {
         }
         $role = InfixRole::where('name', config('city.city_role_name', 'City Education Officer'))->first();
         return $role ? (int) $role->id : null;
+    }
+}
+
+if (!function_exists('cityBreakGlassRoleId')) {
+    /** School Admin role used while a city officer is inside a school. */
+    function cityBreakGlassRoleId(): int
+    {
+        return 5;
+    }
+}
+
+if (!function_exists('cityEffectiveRoleId')) {
+    function cityEffectiveRoleId($user = null): int
+    {
+        $user = $user ?: Auth::user();
+        if (!$user) {
+            return 0;
+        }
+        if (function_exists('activeBreakGlass') && activeBreakGlass($user)) {
+            return cityBreakGlassRoleId();
+        }
+        return (int) $user->role_id;
+    }
+}
+
+if (!function_exists('isCityOfficerInCityMode')) {
+    /**
+     * City Education Officer on the platform menu (not superadmin, not break-glass).
+     */
+    function isCityOfficerInCityMode($user = null): bool
+    {
+        $user = $user ?: Auth::user();
+        if (!$user) {
+            return false;
+        }
+        $cityRoleId = cityRoleId();
+        if (!$cityRoleId || (int) $user->role_id !== (int) $cityRoleId) {
+            return false;
+        }
+        if (function_exists('activeBreakGlass') && activeBreakGlass($user)) {
+            return false;
+        }
+        return true;
+    }
+}
+
+if (!function_exists('isCityRouteName')) {
+    function isCityRouteName($route): bool
+    {
+        $route = (string) $route;
+        return $route === 'city' || $route === 'city.dashboard' || strpos($route, 'city.') === 0;
+    }
+}
+
+if (!function_exists('cityExcludeCityRoleUnlessPlatform')) {
+    /**
+     * City Education Officer is a platform-tenant role. Hide it from school
+     * Role & Permission / staff pickers so schools cannot assign it.
+     */
+    function cityExcludeCityRoleUnlessPlatform($query)
+    {
+        $cityRoleId = cityRoleId();
+        if (!$cityRoleId) {
+            return $query;
+        }
+        $onPlatform = Auth::check() && (int) Auth::user()->school_id === cityPlatformSchoolId();
+        if (!$onPlatform) {
+            $query->where('id', '!=', $cityRoleId);
+        }
+        return $query;
     }
 }

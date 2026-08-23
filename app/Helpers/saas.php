@@ -97,6 +97,9 @@ function saasSettings($key): bool
 
 function isSubscriptionEnabled(): bool
 {
+    if (config('city.disable_subscription_gating', true)) {
+        return false;
+    }
     return saasSettings('manage_subscription');
 }
 

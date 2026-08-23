@@ -13,14 +13,15 @@ class SchoolScope implements Scope
     {
         $table=$model->getTable();
         if (Auth::check()) {
-            // Audited city break-glass: force tenant to the elevated school
-            if (Session::has('break_glass_school_id') && Session::get('break_glass_log_id')) {
-                $builder->where($table.'.school_id', (int) Session::get('break_glass_school_id'));
+            $breakGlassSchoolId = function_exists('cityBreakGlassSchoolId') ? cityBreakGlassSchoolId() : null;
+            if ($breakGlassSchoolId) {
+                $builder->where($table.'.school_id', $breakGlassSchoolId);
                 return;
             }
-            // Honour an explicit school_id filter only for users entitled to that tenant,
-            // otherwise a plain ?school_id= query string would read across schools.
-            if (request('school_id') && cityCanViewSchool(request('school_id'))) {
+            // Honour an explicit school_id filter only when the user may act as
+            // that tenant. City officers can view aggregated metrics without
+            // break-glass, but ?school_id= must not leak operational rows.
+            if (request('school_id') && function_exists('cityCanActAsSchool') && cityCanActAsSchool(request('school_id'))) {
                 $builder->where($table.'.school_id', (int) request('school_id'));
             }
             elseif (app()->bound('school')) {

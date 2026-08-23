@@ -125,11 +125,16 @@ Route::group(['middleware' => ['XSS', 'subscriptionAccessUrl']], function  (){
 
         // City Education Office
         Route::group(['prefix' => 'city', 'middleware' => ['cityOffice']], function () {
-            Route::get('dashboard', 'Admin\City\CityDashboardController@index')->name('city.dashboard');
-            Route::get('schools', 'Admin\City\CityDashboardController@schools')->name('city.schools');
-            Route::get('export', 'Admin\City\CityDashboardController@export')->name('city.export');
-            Route::get('audit', 'Admin\City\CityDashboardController@auditLog')->name('city.audit');
-            Route::post('enter-school/{schoolId}', 'Admin\City\CityDashboardController@enterSchool')->name('city.enter-school');
+            Route::get('dashboard', 'Admin\City\CityDashboardController@index')->name('city.dashboard')->middleware('userRolePermission:city.dashboard');
+            Route::get('schools', 'Admin\City\CityDashboardController@schools')->name('city.schools')->middleware('userRolePermission:city.schools');
+            Route::get('schools/onboard', 'Admin\City\CityDashboardController@onboardForm')->name('city.schools.onboard')->middleware('userRolePermission:city.schools.onboard');
+            Route::post('schools/onboard', 'Admin\City\CityDashboardController@onboardStore')->name('city.schools.onboard.store')->middleware('userRolePermission:city.schools.onboard');
+            Route::get('schools/{schoolId}', 'Admin\City\CityDashboardController@show')->name('city.schools.show')->where('schoolId', '[0-9]+')->middleware('userRolePermission:city.schools.show');
+            Route::get('schools/{schoolId}/configure', 'Admin\City\CityDashboardController@configureForm')->name('city.schools.configure')->where('schoolId', '[0-9]+')->middleware('userRolePermission:city.schools.configure');
+            Route::post('schools/{schoolId}/configure', 'Admin\City\CityDashboardController@configureUpdate')->name('city.schools.configure.update')->where('schoolId', '[0-9]+')->middleware('userRolePermission:city.schools.configure');
+            Route::get('export', 'Admin\City\CityDashboardController@export')->name('city.export')->middleware('userRolePermission:city.export');
+            Route::get('audit', 'Admin\City\CityDashboardController@auditLog')->name('city.audit')->middleware('userRolePermission:city.audit');
+            Route::post('enter-school/{schoolId}', 'Admin\City\CityDashboardController@enterSchool')->name('city.enter-school')->middleware('userRolePermission:city.enter-school');
             Route::get('exit-school', 'Admin\City\CityDashboardController@exitSchool')->name('city.exit-school');
         });
 

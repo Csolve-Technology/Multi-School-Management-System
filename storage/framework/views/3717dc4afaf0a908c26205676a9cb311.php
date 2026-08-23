@@ -8,6 +8,9 @@
                 <div class="col-lg-6"><h1>City schools</h1></div>
                 <div class="col-lg-6 text-right mt-10">
                     <a href="<?php echo e(route('city.dashboard')); ?>" class="primary-btn small fix-gr-bg">Dashboard</a>
+                    <?php if(!empty($canOnboard) && userPermission('city.schools.onboard')): ?>
+                        <a href="<?php echo e(route('city.schools.onboard')); ?>" class="primary-btn small fix-gr-bg">Add school</a>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
@@ -24,6 +27,7 @@
                                 <th>Organization</th>
                                 <th>Email</th>
                                 <th>Status</th>
+                                <th></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -34,9 +38,15 @@
                                     <td><?php echo e(optional($school->organization)->name); ?></td>
                                     <td><?php echo e($school->email); ?></td>
                                     <td><?php echo e($school->active_status == 1 ? 'Active' : 'Inactive'); ?></td>
+                                    <td>
+                                        <a href="<?php echo e(route('city.schools.show', $school->id)); ?>" class="primary-btn small fix-gr-bg">Details</a>
+                                        <?php if(!empty($canOnboard) && userPermission('city.schools.configure') && (int)$school->id !== cityPlatformSchoolId()): ?>
+                                            <a href="<?php echo e(route('city.schools.configure', $school->id)); ?>" class="primary-btn small tr-bg">Configure</a>
+                                        <?php endif; ?>
+                                    </td>
                                 </tr>
                             <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
-                                <tr><td colspan="5">No schools assigned to your organization yet.</td></tr>
+                                <tr><td colspan="6">No schools assigned to your organization yet.</td></tr>
                             <?php endif; ?>
                         </tbody>
                     </table>

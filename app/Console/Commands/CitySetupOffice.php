@@ -50,7 +50,7 @@ class CitySetupOffice extends Command
                 [
                     'type' => 'System',
                     'active_status' => 1,
-                    'is_saas' => 1,
+                    'is_saas' => 0,
                     'school_id' => cityPlatformSchoolId(),
                     'created_by' => 1,
                     'updated_by' => 1,

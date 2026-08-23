@@ -4,92 +4,425 @@ namespace App\Http\Controllers\Admin\City;
 
 use App\Http\Controllers\Controller;
 use App\Models\BreakGlassLog;
+use App\Models\CityExamTopPerformer;
 use App\Models\Organization;
 use App\Models\SchoolDailyMetric;
+use App\Models\SchoolExamMetric;
+use App\Models\SchoolPromotionMetric;
+use App\Services\CityTenantProvisioner;
+use App\SmFeesPayment;
+use App\SmGeneralSettings;
 use App\SmSchool;
 use Brian2694\Toastr\Facades\Toastr;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 class CityDashboardController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $allowed = cityAllowedSchoolIds();
-        $date = Carbon::today()->toDateString();
+        $schoolIds = $this->dashboardSchoolIds();
+        $date = $this->resolvedDate($request);
+        $usingLatestFallback = false;
 
         $metrics = SchoolDailyMetric::with('school')
             ->where('metric_date', $date)
-            ->when(count($allowed), function ($q) use ($allowed) {
-                $q->whereIn('school_id', $allowed);
-            }, function ($q) {
-                // Superadmin with no org assignment sees every city managed school
-                if (isPlatformSuperAdmin()) {
-                    $q->whereIn('school_id', cityManagedSchoolIds() ?: [0]);
-                } else {
-                    $q->whereRaw('1=0');
-                }
-            })
+            ->whereIn('school_id', $schoolIds)
+            ->orderBy('school_id')
             ->get();
 
-        // Fallback: if no metrics for today, use latest per school
         if ($metrics->isEmpty()) {
-            $schoolIds = count($allowed) ? $allowed : cityManagedSchoolIds();
-
             $latestIds = SchoolDailyMetric::select(DB::raw('MAX(id) as id'))
-                ->whereIn('school_id', $schoolIds ?: [0])
+                ->whereIn('school_id', $schoolIds)
                 ->groupBy('school_id')
                 ->pluck('id');
 
             $metrics = SchoolDailyMetric::with('school')->whereIn('id', $latestIds)->get();
+            $usingLatestFallback = $metrics->isNotEmpty();
         }
+
+        $feesMtdBySchool = $this->feesMtdBySchool($schoolIds, $date);
 
         $totals = [
             'schools' => $metrics->count(),
             'students_active' => $metrics->sum('students_active'),
             'students_total' => $metrics->sum('students_total'),
+            'students_male' => $metrics->sum('students_male'),
+            'students_female' => $metrics->sum('students_female'),
+            'parents_total' => $metrics->sum('parents_total'),
+            'teachers_total' => $metrics->sum('teachers_total'),
             'staff_total' => $metrics->sum('staff_total'),
             'fees_collected' => $metrics->sum('fees_collected'),
+            'fees_collected_mtd' => array_sum($feesMtdBySchool),
+            'fees_due' => $metrics->sum('fees_due'),
             'attendance_present' => $metrics->sum('attendance_present'),
             'attendance_total' => $metrics->sum('attendance_total'),
+            'attendance_7d_present' => $metrics->sum('attendance_7d_present'),
+            'attendance_7d_total' => $metrics->sum('attendance_7d_total'),
             'classes_total' => $metrics->sum('classes_total'),
+            'sections_total' => $metrics->sum('sections_total'),
         ];
         $totals['attendance_rate'] = $totals['attendance_total']
             ? round(($totals['attendance_present'] / $totals['attendance_total']) * 100, 1)
             : null;
+        $totals['attendance_7d_rate'] = $totals['attendance_7d_total']
+            ? round(($totals['attendance_7d_present'] / $totals['attendance_7d_total']) * 100, 1)
+            : null;
+        $totals['student_teacher_ratio'] = $totals['teachers_total']
+            ? round($totals['students_active'] / $totals['teachers_total'], 1)
+            : null;
+
+        $academicYear = trim((string) $request->get('academic_year', ''));
+        $examTerm = trim((string) $request->get('exam_term', ''));
+        $examBySchool = $this->examMetricsForFilters($schoolIds, $academicYear ?: null, $examTerm ?: null);
+        $promoBySchool = $this->promotionMetricsForFilters($schoolIds, $academicYear ?: null, $examBySchool);
+        $ranks = $this->computeRanks($metrics, $examBySchool, $promoBySchool, $feesMtdBySchool);
+
+        $examRows = $examBySchool->filter();
+        $promoRows = $promoBySchool->filter(function ($p) {
+            return $p && $p->hasData();
+        });
+        $totals['avg_gpa'] = $this->weightedAvg($examRows, 'avg_gpa', 'students_examined');
+        $totals['avg_marks_percent'] = $this->weightedAvg($examRows, 'avg_marks_percent', 'students_examined');
+        $totals['exams_pass_rate'] = $this->weightedAvg($examRows, 'exams_pass_rate', 'students_examined');
+        $totals['promotion_rate'] = $this->weightedAvg($promoRows, 'promotion_rate', function ($p) {
+            return (int) $p->promoted_count + (int) $p->failed_count;
+        });
+        $totals['students_examined'] = $examRows->sum('students_examined');
+
+        $glance = $this->glanceLeaders($metrics, $examBySchool, $promoBySchool, $ranks);
+        $rankBoards = $this->rankBoards($metrics, $examBySchool, $promoBySchool, $ranks);
+        $cityTop5 = $this->cityTopPerformers($examBySchool);
+        $academicYearOptions = $this->academicYearOptions($schoolIds);
+        $examTermOptions = $this->examTermOptions($schoolIds);
+
+        $trendFrom = Carbon::parse($date)->subDays(29)->toDateString();
+        $trend = SchoolDailyMetric::query()
+            ->whereIn('school_id', $schoolIds)
+            ->whereBetween('metric_date', [$trendFrom, $date])
+            ->selectRaw('metric_date,
+                SUM(students_active) as students_active,
+                SUM(teachers_total) as teachers_total,
+                SUM(staff_total) as staff_total,
+                SUM(attendance_present) as attendance_present,
+                SUM(attendance_total) as attendance_total,
+                SUM(fees_collected) as fees_collected')
+            ->groupBy('metric_date')
+            ->orderBy('metric_date')
+            ->get();
 
         $breakGlass = activeBreakGlass();
         $orgs = cityOrganizationsForUser();
 
-        return view('backEnd.city.dashboard', compact('metrics', 'totals', 'date', 'breakGlass', 'orgs'));
+        return view('backEnd.city.dashboard', compact(
+            'metrics',
+            'totals',
+            'date',
+            'breakGlass',
+            'orgs',
+            'feesMtdBySchool',
+            'usingLatestFallback',
+            'trend',
+            'academicYear',
+            'examTerm',
+            'academicYearOptions',
+            'examTermOptions',
+            'examBySchool',
+            'promoBySchool',
+            'ranks',
+            'glance',
+            'rankBoards',
+            'cityTop5'
+        ));
     }
 
     public function schools()
     {
         $allowed = cityAllowedSchoolIds();
+        $ids = count($allowed) ? $allowed : (cityManagedSchoolIds() ?: [0]);
         $schools = SmSchool::with('organization')
-            ->whereIn('id', count($allowed) ? $allowed : (cityManagedSchoolIds() ?: [0]))
-            ->where('active_status', 1)
+            ->whereIn('id', $ids)
             ->orderBy('school_name')
             ->get();
+        $canOnboard = cityCanOnboardSchools();
 
-        return view('backEnd.city.schools', compact('schools'));
+        return view('backEnd.city.schools', compact('schools', 'canOnboard'));
+    }
+
+    public function onboardForm()
+    {
+        if (!cityCanOnboardSchools()) {
+            Toastr::error('Only organization admins can onboard schools.', 'Denied');
+            return redirect()->route('city.schools');
+        }
+
+        $organizations = Organization::whereIn('id', cityAdminOrganizationIds() ?: [0])
+            ->where('active_status', 1)
+            ->orderBy('name')
+            ->get();
+        $templates = SmSchool::whereIn('id', cityManagedSchoolIds() ?: [0])
+            ->orderBy('school_name')
+            ->get(['id', 'school_name', 'domain']);
+        $defaultOrg = $organizations->firstWhere('type', 'city') ?: $organizations->first();
+        $defaultTemplate = cityTemplateSchoolId();
+
+        return view('backEnd.city.school-onboard', compact(
+            'organizations',
+            'templates',
+            'defaultOrg',
+            'defaultTemplate'
+        ));
+    }
+
+    public function onboardStore(Request $request)
+    {
+        if (!cityCanOnboardSchools()) {
+            Toastr::error('Only organization admins can onboard schools.', 'Denied');
+            return redirect()->route('city.schools');
+        }
+
+        $adminOrgIds = cityAdminOrganizationIds();
+        $managedIds = cityManagedSchoolIds();
+
+        $request->validate([
+            'name' => 'required|string|max:200',
+            'domain' => 'required|string|max:191',
+            'email' => 'required|email|max:191|unique:users,email',
+            'password' => 'required|string|min:8|confirmed',
+            'phone' => 'nullable|string|max:40',
+            'address' => 'nullable|string|max:500',
+            'year' => 'nullable|string|max:16',
+            'org_id' => 'required|integer',
+            'template' => 'nullable|integer',
+        ]);
+
+        $orgId = (int) $request->org_id;
+        if (!in_array($orgId, $adminOrgIds, true)) {
+            Toastr::error('You can only onboard into an organization you administer.', 'Denied');
+            return redirect()->back()->withInput();
+        }
+
+        $domain = Str::slug($request->domain, '');
+        if ($domain === '') {
+            Toastr::error('Domain must contain at least one letter or number.', 'Failed');
+            return redirect()->back()->withInput();
+        }
+        if (SmSchool::where('domain', $domain)->exists()) {
+            Toastr::error("Domain '{$domain}' already exists.", 'Failed');
+            return redirect()->back()->withInput();
+        }
+
+        $template = (int) ($request->template ?: cityTemplateSchoolId());
+        if ($template && !in_array($template, $managedIds, true) && $template !== cityPlatformSchoolId()) {
+            Toastr::error('Template school is outside your organization.', 'Denied');
+            return redirect()->back()->withInput();
+        }
+
+        try {
+            $result = (new CityTenantProvisioner())->onboard([
+                'name' => $request->name,
+                'domain' => $domain,
+                'email' => $request->email,
+                'password' => $request->password,
+                'org_id' => $orgId,
+                'phone' => $request->phone,
+                'address' => $request->address,
+                'year' => $request->year ?: date('Y'),
+                'template' => $template,
+            ]);
+        } catch (\Throwable $e) {
+            Toastr::error($e->getMessage(), 'Failed');
+            return redirect()->back()->withInput();
+        }
+
+        $school = $result['school'];
+        Artisan::call('city:sync-permissions', ['--school' => $school->id, '--from' => $template]);
+        Artisan::call('city:aggregate-metrics', ['--school' => $school->id]);
+        Cache::forget('city_allowed_schools_' . Auth::id());
+
+        Log::info('city.school.onboard', [
+            'actor' => Auth::id(),
+            'school_id' => $school->id,
+            'domain' => $school->domain,
+            'org_id' => $orgId,
+        ]);
+        if (function_exists('cityLogAdminAction')) {
+            cityLogAdminAction('onboard', (int) $school->id, [
+                'domain' => $school->domain,
+                'org_id' => $orgId,
+                'template' => $template,
+            ]);
+        }
+
+        Toastr::success("School created. Admin login {$result['email']}. Give the password to the school admin now; it is not shown again.", 'Success');
+        return redirect()->route('city.schools.show', $school->id)
+            ->with('onboarded_credentials', [
+                'email' => $result['email'],
+                'password' => $result['password'],
+                'domain' => $school->domain,
+            ]);
+    }
+
+    public function configureForm($schoolId)
+    {
+        $school = $this->configurableSchool((int) $schoolId);
+        if (!$school) {
+            return redirect()->route('city.schools');
+        }
+
+        return view('backEnd.city.school-configure', compact('school'));
+    }
+
+    public function configureUpdate(Request $request, $schoolId)
+    {
+        $school = $this->configurableSchool((int) $schoolId);
+        if (!$school) {
+            return redirect()->route('city.schools');
+        }
+
+        $request->validate([
+            'school_name' => 'required|string|max:200',
+            'domain' => 'required|string|max:191',
+            'phone' => 'nullable|string|max:40',
+            'address' => 'nullable|string|max:500',
+            'active_status' => 'required|in:0,1',
+        ]);
+
+        $domain = Str::slug($request->domain, '');
+        if ($domain === '') {
+            Toastr::error('Domain must contain at least one letter or number.', 'Failed');
+            return redirect()->back()->withInput();
+        }
+        if (SmSchool::where('domain', $domain)->where('id', '!=', $school->id)->exists()) {
+            Toastr::error("Domain '{$domain}' already exists.", 'Failed');
+            return redirect()->back()->withInput();
+        }
+
+        $school->school_name = $request->school_name;
+        $school->domain = $domain;
+        $school->phone = $request->phone;
+        $school->address = $request->address;
+        $school->active_status = (int) $request->active_status;
+        $school->save();
+
+        $gs = SmGeneralSettings::where('school_id', $school->id)->first();
+        if ($gs) {
+            $gs->school_name = $school->school_name;
+            $gs->phone = $school->phone;
+            $gs->address = $school->address;
+            $gs->save();
+        }
+
+        Log::info('city.school.configure', [
+            'actor' => Auth::id(),
+            'school_id' => $school->id,
+            'domain' => $school->domain,
+            'active_status' => $school->active_status,
+        ]);
+        if (function_exists('cityLogAdminAction')) {
+            cityLogAdminAction('configure', (int) $school->id, [
+                'domain' => $school->domain,
+                'active_status' => $school->active_status,
+            ]);
+        }
+
+        Toastr::success('School details updated.', 'Success');
+        return redirect()->route('city.schools.show', $school->id);
+    }
+
+    public function show(Request $request, $schoolId)
+    {
+        $schoolId = (int) $schoolId;
+        if (!cityCanViewSchool($schoolId) || !in_array($schoolId, $this->dashboardSchoolIds(), true)) {
+            Toastr::error('School is outside your organization.', 'Denied');
+            return redirect()->route('city.schools');
+        }
+
+        $school = SmSchool::with('organization')->find($schoolId);
+        if (!$school) {
+            Toastr::error('School not found.', 'Failed');
+            return redirect()->route('city.schools');
+        }
+
+        $date = $this->resolvedDate($request);
+        $academicYear = trim((string) $request->get('academic_year', ''));
+        $examTerm = trim((string) $request->get('exam_term', ''));
+
+        $daily = SchoolDailyMetric::where('school_id', $schoolId)
+            ->where('metric_date', $date)
+            ->first();
+
+        $trendFrom = Carbon::parse($date)->subDays(29)->toDateString();
+        $trend = SchoolDailyMetric::where('school_id', $schoolId)
+            ->whereBetween('metric_date', [$trendFrom, $date])
+            ->orderBy('metric_date')
+            ->get();
+
+        $examBySchool = $this->examMetricsForFilters([$schoolId], $academicYear ?: null, $examTerm ?: null);
+        $exam = $examBySchool->get($schoolId);
+        $promoBySchool = $this->promotionMetricsForFilters([$schoolId], $academicYear ?: null, $examBySchool);
+        $promo = $promoBySchool->get($schoolId);
+
+        $examHistory = Schema::hasTable('school_exam_metrics')
+            ? SchoolExamMetric::where('school_id', $schoolId)->orderByDesc('academic_id')->orderByDesc('exam_type_id')->get()
+            : collect();
+
+        $topByClass = collect();
+        if ($exam && Schema::hasTable('city_exam_top_performers')) {
+            $topByClass = CityExamTopPerformer::where('school_id', $schoolId)
+                ->where('academic_id', $exam->academic_id)
+                ->where('exam_type_id', $exam->exam_type_id)
+                ->orderBy('class_name')
+                ->orderBy('position')
+                ->get()
+                ->groupBy(function ($row) {
+                    return $row->class_name ?: ('Class '.$row->class_id);
+                });
+        }
+
+        $academicYearOptions = $this->academicYearOptions([$schoolId]);
+        $examTermOptions = $this->examTermOptions([$schoolId]);
+
+        return view('backEnd.city.school-show', compact(
+            'school',
+            'date',
+            'daily',
+            'trend',
+            'exam',
+            'promo',
+            'examHistory',
+            'topByClass',
+            'academicYear',
+            'examTerm',
+            'academicYearOptions',
+            'examTermOptions'
+        ));
     }
 
     public function export(Request $request)
     {
-        $allowed = cityAllowedSchoolIds();
-        $date = $request->get('date', Carbon::today()->toDateString());
+        $schoolIds = $this->dashboardSchoolIds();
+        $date = $this->resolvedDate($request);
+        $feesMtdBySchool = $this->feesMtdBySchool($schoolIds, $date);
 
         $metrics = SchoolDailyMetric::with('school')
             ->where('metric_date', $date)
-            ->when(count($allowed), function ($q) use ($allowed) {
-                $q->whereIn('school_id', $allowed);
-            })
+            ->whereIn('school_id', $schoolIds)
+            ->orderBy('school_id')
             ->get();
+
+        $academicYear = trim((string) $request->get('academic_year', ''));
+        $examTerm = trim((string) $request->get('exam_term', ''));
+        $examBySchool = $this->examMetricsForFilters($schoolIds, $academicYear ?: null, $examTerm ?: null);
+        $promoBySchool = $this->promotionMetricsForFilters($schoolIds, $academicYear ?: null, $examBySchool);
+        $ranks = $this->computeRanks($metrics, $examBySchool, $promoBySchool, $feesMtdBySchool);
 
         $filename = 'city-metrics-' . $date . '.csv';
         $headers = [
@@ -97,24 +430,57 @@ class CityDashboardController extends Controller
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
         ];
 
-        $callback = function () use ($metrics) {
+        $callback = function () use ($metrics, $feesMtdBySchool, $examBySchool, $promoBySchool, $ranks) {
             $out = fopen('php://output', 'w');
             fputcsv($out, [
-                'School', 'Domain', 'Students Active', 'Students Total', 'Staff',
-                'Classes', 'Attendance Present', 'Attendance Total', 'Attendance %', 'Fees Collected',
+                'School', 'Domain',
+                'Students Active', 'Students Total', 'Students Male', 'Students Female',
+                'Parents', 'Teachers', 'Other Staff', 'Student-Teacher Ratio',
+                'Classes', 'Sections',
+                'Attendance Present', 'Attendance Total', 'Attendance %',
+                'Attendance 7d Present', 'Attendance 7d Total', 'Attendance 7d %',
+                'Fees Collected (day)', 'Fees Collected (MTD)', 'Fees Due',
+                'Exam term', 'Students examined', 'Avg GPA', 'Avg marks %', 'Pass rate', 'Fail rate',
+                'Result completeness', 'City result rank',
+                'Promoted', 'Failed', 'Promotion rate', 'City promotion rank',
             ]);
             foreach ($metrics as $m) {
+                $exam = $examBySchool->get($m->school_id);
+                $promo = $promoBySchool->get($m->school_id);
                 fputcsv($out, [
                     optional($m->school)->school_name,
                     optional($m->school)->domain,
                     $m->students_active,
                     $m->students_total,
+                    $m->students_male,
+                    $m->students_female,
+                    $m->parents_total,
+                    $m->teachers_total,
                     $m->staff_total,
+                    $m->studentTeacherRatio(),
                     $m->classes_total,
+                    $m->sections_total,
                     $m->attendance_present,
                     $m->attendance_total,
                     $m->attendanceRate(),
+                    $m->attendance_7d_present,
+                    $m->attendance_7d_total,
+                    $m->attendance7dRate(),
                     $m->fees_collected,
+                    $feesMtdBySchool[$m->school_id] ?? 0,
+                    $m->fees_due,
+                    $exam->exam_type_title ?? '',
+                    $exam->students_examined ?? '',
+                    $exam->avg_gpa ?? '',
+                    $exam->avg_marks_percent ?? '',
+                    $exam->exams_pass_rate ?? '',
+                    $exam->exams_fail_rate ?? '',
+                    $exam->result_completeness ?? '',
+                    $ranks['result'][$m->school_id] ?? '',
+                    $promo->promoted_count ?? '',
+                    $promo->failed_count ?? '',
+                    $promo->promotion_rate ?? '',
+                    $ranks['promotion'][$m->school_id] ?? '',
                 ]);
             }
             fclose($out);
@@ -127,11 +493,17 @@ class CityDashboardController extends Controller
     {
         $request->validate([
             'reason' => 'required|string|min:10|max:1000',
+            'allow_write' => 'sometimes|boolean',
         ]);
 
         $schoolId = (int) $schoolId;
         $allowed = cityAllowedSchoolIds();
         $isSuper = Auth::user()->role_id == 1 && Auth::user()->is_administrator == 'yes';
+
+        if ($schoolId === cityPlatformSchoolId()) {
+            Toastr::error('Cannot enter the City Education Office tenant.', 'Denied');
+            return redirect()->back();
+        }
 
         if (!$isSuper && !in_array($schoolId, $allowed, true)) {
             Toastr::error('School is outside your organization.', 'Denied');
@@ -152,11 +524,13 @@ class CityDashboardController extends Controller
         // Close any open session first
         $this->endBreakGlassInternal();
 
+        $allowWrite = $request->boolean('allow_write');
         $ttl = (int) config('city.break_glass_ttl_minutes', 60);
         $log = BreakGlassLog::create([
             'city_user_id' => Auth::id(),
             'school_id' => $schoolId,
             'reason' => $request->reason,
+            'allow_write' => $allowWrite,
             'started_at' => now(),
             'expires_at' => now()->addMinutes($ttl),
             'ip' => $request->ip(),
@@ -169,6 +543,7 @@ class CityDashboardController extends Controller
             'isSchoolAdmin' => true,
         ]);
         cityForgetTenantSessionCache();
+        cityEnsureBreakGlassSidebar(Auth::user());
 
         // Bind school tenant for subsequent requests when Saas scopes check session
         if (app()->bound('school')) {
@@ -176,7 +551,8 @@ class CityDashboardController extends Controller
         }
         app()->instance('school', $school);
 
-        Toastr::success("Break-glass started for {$school->school_name}. Expires in {$ttl} minutes.", 'Success');
+        $mode = $allowWrite ? 'write enabled' : 'read-only';
+        Toastr::success("Break-glass started for {$school->school_name} ({$mode}). Expires in {$ttl} minutes.", 'Success');
         return redirect('admin-dashboard');
     }
 
@@ -201,14 +577,31 @@ class CityDashboardController extends Controller
     public function auditLog()
     {
         $allowed = cityAllowedSchoolIds();
+        $isSuper = Auth::user()->role_id == 1 && Auth::user()->is_administrator == 'yes';
         $logs = BreakGlassLog::with(['cityUser', 'school'])
-            ->when(count($allowed) && !(Auth::user()->role_id == 1 && Auth::user()->is_administrator == 'yes'), function ($q) use ($allowed) {
+            ->when(Schema::hasTable('break_glass_actions'), function ($q) {
+                $q->withCount('actions');
+            })
+            ->when(count($allowed) && !$isSuper, function ($q) use ($allowed) {
                 $q->whereIn('school_id', $allowed);
             })
             ->orderByDesc('started_at')
             ->paginate(50);
 
-        return view('backEnd.city.audit', compact('logs'));
+        $adminLogs = collect();
+        if (class_exists(\App\Models\CityAdminLog::class) && Schema::hasTable('city_admin_logs')) {
+            $adminLogs = \App\Models\CityAdminLog::with(['actor', 'school'])
+                ->when(count($allowed) && !$isSuper, function ($q) use ($allowed) {
+                    $q->where(function ($inner) use ($allowed) {
+                        $inner->whereIn('school_id', $allowed)->orWhereNull('school_id');
+                    });
+                })
+                ->orderByDesc('created_at')
+                ->limit(50)
+                ->get();
+        }
+
+        return view('backEnd.city.audit', compact('logs', 'adminLogs'));
     }
 
     private function endBreakGlassInternal(): void
@@ -218,5 +611,437 @@ class CityDashboardController extends Controller
             BreakGlassLog::where('id', $logId)->whereNull('ended_at')->update(['ended_at' => now()]);
         }
         session()->forget(['break_glass_log_id', 'break_glass_school_id']);
+    }
+
+    private function resolvedDate(Request $request): string
+    {
+        $raw = $request->get('date');
+        if (!$raw) {
+            return Carbon::today()->toDateString();
+        }
+
+        try {
+            return Carbon::parse($raw)->toDateString();
+        } catch (\Exception $e) {
+            return Carbon::today()->toDateString();
+        }
+    }
+
+    /**
+     * @return int[]
+     */
+    private function dashboardSchoolIds(): array
+    {
+        $allowed = cityAllowedSchoolIds();
+        if (count($allowed)) {
+            return $allowed;
+        }
+
+        if (isPlatformSuperAdmin()) {
+            return cityManagedSchoolIds() ?: [0];
+        }
+
+        return [0];
+    }
+
+    /**
+     * @param int[] $schoolIds
+     * @return array<int, float>
+     */
+    private function feesMtdBySchool(array $schoolIds, string $date): array
+    {
+        if (!Schema::hasTable('sm_fees_payments') || $schoolIds === [0]) {
+            return [];
+        }
+
+        $start = Carbon::parse($date)->startOfMonth()->toDateString();
+
+        return SmFeesPayment::withoutGlobalScopes()
+            ->whereIn('school_id', $schoolIds)
+            ->where('active_status', 1)
+            ->whereBetween('payment_date', [$start, $date])
+            ->groupBy('school_id')
+            ->selectRaw('school_id, SUM(amount) as mtd')
+            ->pluck('mtd', 'school_id')
+            ->map(function ($amount) {
+                return (float) $amount;
+            })
+            ->all();
+    }
+
+    /**
+     * @param int[] $schoolIds
+     * @return \Illuminate\Support\Collection<int, \App\Models\SchoolExamMetric|null>
+     */
+    private function examMetricsForFilters(array $schoolIds, $year, $term)
+    {
+        $picked = collect();
+        foreach ($schoolIds as $sid) {
+            $picked[$sid] = null;
+        }
+
+        if (!Schema::hasTable('school_exam_metrics') || $schoolIds === [0]) {
+            return $picked;
+        }
+
+        $all = SchoolExamMetric::whereIn('school_id', $schoolIds)->get()->groupBy('school_id');
+        $current = $this->currentAcademicIds($schoolIds);
+
+        foreach ($schoolIds as $sid) {
+            $rows = $all->get($sid, collect());
+            if ($year) {
+                $rows = $rows->where('academic_year', $year);
+            } else {
+                $currentId = (int) ($current[$sid] ?? 0);
+                $inCurrent = $rows->where('academic_id', $currentId);
+                if ($inCurrent->isNotEmpty()) {
+                    $rows = $inCurrent;
+                }
+            }
+            if ($term) {
+                $rows = $rows->where('exam_type_title', $term);
+            }
+            $picked[$sid] = $rows->sortByDesc('exam_type_id')->first();
+        }
+
+        return $picked;
+    }
+
+    /**
+     * @param int[] $schoolIds
+     * @return \Illuminate\Support\Collection<int, \App\Models\SchoolPromotionMetric|null>
+     */
+    private function promotionMetricsForFilters(array $schoolIds, $year, $examBySchool)
+    {
+        $picked = collect();
+        foreach ($schoolIds as $sid) {
+            $picked[$sid] = null;
+        }
+
+        if (!Schema::hasTable('school_promotion_metrics') || $schoolIds === [0]) {
+            return $picked;
+        }
+
+        $all = SchoolPromotionMetric::whereIn('school_id', $schoolIds)->get()->groupBy('school_id');
+        $current = $this->currentAcademicIds($schoolIds);
+
+        foreach ($schoolIds as $sid) {
+            $rows = $all->get($sid, collect());
+            $exam = $examBySchool->get($sid);
+            if ($year) {
+                $rows = $rows->where('academic_year', $year);
+            } elseif ($exam) {
+                $rows = $rows->where('academic_id', $exam->academic_id);
+            } else {
+                $currentId = (int) ($current[$sid] ?? 0);
+                $inCurrent = $rows->where('academic_id', $currentId);
+                if ($inCurrent->isNotEmpty()) {
+                    $rows = $inCurrent;
+                }
+            }
+            $picked[$sid] = $rows->sortByDesc('academic_id')->first();
+        }
+
+        return $picked;
+    }
+
+    /**
+     * @param int[] $schoolIds
+     * @return array<int,int>
+     */
+    private function currentAcademicIds(array $schoolIds): array
+    {
+        if (!Schema::hasTable('sm_general_settings') || $schoolIds === [0]) {
+            return [];
+        }
+
+        return DB::table('sm_general_settings')
+            ->whereIn('school_id', $schoolIds)
+            ->pluck('session_id', 'school_id')
+            ->map(function ($id) {
+                return (int) $id;
+            })
+            ->all();
+    }
+
+    private function computeRanks($metrics, $examBySchool, $promoBySchool, array $feesMtdBySchool): array
+    {
+        $byId = $metrics->keyBy('school_id');
+
+        return [
+            'result' => $this->rankMap($examBySchool, function ($exam) {
+                return ($exam && $exam->hasResults()) ? $exam->avg_gpa : null;
+            }, true),
+            'pass' => $this->rankMap($examBySchool, function ($exam) {
+                return ($exam && $exam->hasResults()) ? $exam->exams_pass_rate : null;
+            }, true),
+            'promotion' => $this->rankMap($promoBySchool, function ($promo) {
+                return ($promo && $promo->hasData()) ? $promo->promotion_rate : null;
+            }, true),
+            'attendance' => $this->rankMap($byId, function ($m) {
+                return $m->attendanceRate();
+            }, true),
+            'students' => $this->rankMap($byId, function ($m) {
+                return (int) $m->students_active;
+            }, true),
+            'teachers' => $this->rankMap($byId, function ($m) {
+                return (int) $m->teachers_total;
+            }, true),
+            'ratio' => $this->rankMap($byId, function ($m) {
+                return $m->studentTeacherRatio();
+            }, false),
+            'fees' => $this->rankMap($byId, function ($m) use ($feesMtdBySchool) {
+                $collected = (float) ($feesMtdBySchool[$m->school_id] ?? 0);
+                $due = (float) $m->fees_due;
+                if ($collected <= 0 && $due <= 0) {
+                    return null;
+                }
+                return round(($collected / ($collected + $due)) * 100, 1);
+            }, true),
+        ];
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection|iterable  $items
+     */
+    private function rankMap($items, callable $valueFn, bool $descending): array
+    {
+        $eligible = [];
+        foreach ($items as $id => $item) {
+            if ($item === null) {
+                continue;
+            }
+            $value = $valueFn($item);
+            if ($value === null) {
+                continue;
+            }
+            $eligible[$id] = $value;
+        }
+
+        if ($descending) {
+            arsort($eligible, SORT_NUMERIC);
+        } else {
+            asort($eligible, SORT_NUMERIC);
+        }
+
+        $ranks = [];
+        $rank = 1;
+        $seen = 0;
+        $prev = null;
+        foreach ($eligible as $id => $value) {
+            $seen++;
+            if ($prev !== null && $value != $prev) {
+                $rank = $seen;
+            }
+            $ranks[$id] = $rank;
+            $prev = $value;
+        }
+
+        return $ranks;
+    }
+
+    private function weightedAvg($rows, string $field, $weightField)
+    {
+        $sum = 0.0;
+        $weight = 0.0;
+        foreach ($rows as $row) {
+            if ($row === null || $row->{$field} === null) {
+                continue;
+            }
+            $w = is_callable($weightField) ? (float) $weightField($row) : (float) $row->{$weightField};
+            if ($w <= 0) {
+                continue;
+            }
+            $sum += (float) $row->{$field} * $w;
+            $weight += $w;
+        }
+
+        return $weight ? round($sum / $weight, 2) : null;
+    }
+
+    private function glanceLeaders($metrics, $examBySchool, $promoBySchool, array $ranks): array
+    {
+        $named = function ($schoolId) use ($metrics) {
+            $m = $metrics->firstWhere('school_id', $schoolId);
+            return $m && $m->school ? $m->school->school_name : 'School #'.$schoolId;
+        };
+
+        $resultId = array_search(1, $ranks['result'], true);
+        $promoId = array_search(1, $ranks['promotion'], true);
+        $attId = array_search(1, $ranks['attendance'], true);
+        $sizeId = array_search(1, $ranks['students'], true);
+
+        return [
+            'result' => $resultId !== false ? [
+                'school' => $named($resultId),
+                'value' => optional($examBySchool->get($resultId))->avg_gpa,
+            ] : null,
+            'promotion' => $promoId !== false ? [
+                'school' => $named($promoId),
+                'value' => optional($promoBySchool->get($promoId))->promotion_rate,
+            ] : null,
+            'attendance' => $attId !== false ? [
+                'school' => $named($attId),
+                'value' => optional($metrics->firstWhere('school_id', $attId))->attendanceRate(),
+            ] : null,
+            'size' => $sizeId !== false ? [
+                'school' => $named($sizeId),
+                'value' => optional($metrics->firstWhere('school_id', $sizeId))->students_active,
+            ] : null,
+        ];
+    }
+
+    private function rankBoards($metrics, $examBySchool, $promoBySchool, array $ranks): array
+    {
+        return [
+            'result' => $this->boardSlice($metrics, $ranks['result'], function ($id) use ($examBySchool) {
+                $exam = $examBySchool->get($id);
+                return $exam && $exam->hasResults() ? number_format($exam->avg_gpa, 2).' GPA' : null;
+            }),
+            'promotion' => $this->boardSlice($metrics, $ranks['promotion'], function ($id) use ($promoBySchool) {
+                $promo = $promoBySchool->get($id);
+                return $promo && $promo->hasData() ? number_format($promo->promotion_rate, 1).'%' : null;
+            }),
+            'attendance' => $this->boardSlice($metrics, $ranks['attendance'], function ($id) use ($metrics) {
+                $m = $metrics->firstWhere('school_id', $id);
+                $rate = $m ? $m->attendanceRate() : null;
+                return $rate !== null ? $rate.'%' : null;
+            }),
+            'students' => $this->boardSlice($metrics, $ranks['students'], function ($id) use ($metrics) {
+                $m = $metrics->firstWhere('school_id', $id);
+                return $m ? (string) $m->students_active : null;
+            }),
+            'teachers' => $this->boardSlice($metrics, $ranks['teachers'], function ($id) use ($metrics) {
+                $m = $metrics->firstWhere('school_id', $id);
+                return $m ? (string) $m->teachers_total : null;
+            }),
+        ];
+    }
+
+    private function boardSlice($metrics, array $rankMap, callable $labelFn): array
+    {
+        $named = $metrics->keyBy('school_id');
+        $sorted = $rankMap;
+        asort($sorted, SORT_NUMERIC);
+        $entries = [];
+        foreach ($sorted as $id => $rank) {
+            $label = $labelFn($id);
+            if ($label === null) {
+                continue;
+            }
+            $school = optional(optional($named->get($id))->school)->school_name ?: ('School #'.$id);
+            $entries[] = ['rank' => $rank, 'school' => $school, 'value' => $label];
+        }
+
+        return [
+            'top' => array_slice($entries, 0, 5),
+            'bottom' => array_slice(array_reverse($entries), 0, 5),
+        ];
+    }
+
+    private function cityTopPerformers($examBySchool)
+    {
+        if (!Schema::hasTable('city_exam_top_performers')) {
+            return collect();
+        }
+
+        $keys = $examBySchool->filter()->map(function ($exam) {
+            return $exam->school_id.'-'.$exam->academic_id.'-'.$exam->exam_type_id;
+        })->values()->all();
+
+        if (!$keys) {
+            return collect();
+        }
+
+        return CityExamTopPerformer::with('school')
+            ->whereIn('school_id', $examBySchool->keys()->all())
+            ->get()
+            ->filter(function ($row) use ($keys) {
+                return in_array($row->school_id.'-'.$row->academic_id.'-'.$row->exam_type_id, $keys, true);
+            })
+            ->sort(function ($a, $b) {
+                if ($b->gpa != $a->gpa) {
+                    return $b->gpa <=> $a->gpa;
+                }
+                return $b->total_mark <=> $a->total_mark;
+            })
+            ->values()
+            ->take(5);
+    }
+
+    /**
+     * @param int[] $schoolIds
+     */
+    private function academicYearOptions(array $schoolIds)
+    {
+        $years = collect();
+        if (Schema::hasTable('school_exam_metrics')) {
+            $years = $years->merge(
+                SchoolExamMetric::whereIn('school_id', $schoolIds)->pluck('academic_year')
+            );
+        }
+        if (Schema::hasTable('school_promotion_metrics')) {
+            $years = $years->merge(
+                SchoolPromotionMetric::whereIn('school_id', $schoolIds)->pluck('academic_year')
+            );
+        }
+        if (Schema::hasTable('sm_academic_years')) {
+            $years = $years->merge(
+                DB::table('sm_academic_years')->whereIn('school_id', $schoolIds)->pluck('year')
+            );
+        }
+
+        return $years->filter()->unique()->sortDesc()->values();
+    }
+
+    /**
+     * @param int[] $schoolIds
+     */
+    private function examTermOptions(array $schoolIds)
+    {
+        $titles = collect();
+        if (Schema::hasTable('school_exam_metrics')) {
+            $titles = $titles->merge(
+                SchoolExamMetric::whereIn('school_id', $schoolIds)->pluck('exam_type_title')
+            );
+        }
+        if (Schema::hasTable('sm_exam_types')) {
+            $titles = $titles->merge(
+                DB::table('sm_exam_types')->whereIn('school_id', $schoolIds)->where('active_status', 1)->pluck('title')
+            );
+        }
+
+        return $titles->filter()->unique()->sort()->values();
+    }
+
+    private function configurableSchool(int $schoolId): ?SmSchool
+    {
+        if (!cityCanOnboardSchools()) {
+            Toastr::error('Only organization admins can configure schools.', 'Denied');
+            return null;
+        }
+        if ($schoolId === cityPlatformSchoolId()) {
+            Toastr::error('The City Education Office tenant cannot be edited here.', 'Denied');
+            return null;
+        }
+        if (!cityCanViewSchool($schoolId) || !in_array($schoolId, cityAllowedSchoolIds(), true)) {
+            Toastr::error('School is outside your organization.', 'Denied');
+            return null;
+        }
+
+        $school = SmSchool::with('organization')->find($schoolId);
+        if (!$school) {
+            Toastr::error('School not found.', 'Failed');
+            return null;
+        }
+
+        $orgId = (int) $school->organization_id;
+        if ($orgId && !in_array($orgId, cityAdminOrganizationIds(), true)
+            && !(function_exists('isPlatformSuperAdmin') && isPlatformSuperAdmin())) {
+            Toastr::error('You can only configure schools in an organization you administer.', 'Denied');
+            return null;
+        }
+
+        return $school;
     }
 }

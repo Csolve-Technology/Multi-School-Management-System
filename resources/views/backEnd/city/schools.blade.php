@@ -9,6 +9,9 @@
                 <div class="col-lg-6"><h1>City schools</h1></div>
                 <div class="col-lg-6 text-right mt-10">
                     <a href="{{ route('city.dashboard') }}" class="primary-btn small fix-gr-bg">Dashboard</a>
+                    @if(!empty($canOnboard) && userPermission('city.schools.onboard'))
+                        <a href="{{ route('city.schools.onboard') }}" class="primary-btn small fix-gr-bg">Add school</a>
+                    @endif
                 </div>
             </div>
         </div>
@@ -25,6 +28,7 @@
                                 <th>Organization</th>
                                 <th>Email</th>
                                 <th>Status</th>
+                                <th></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -35,9 +39,15 @@
                                     <td>{{ optional($school->organization)->name }}</td>
                                     <td>{{ $school->email }}</td>
                                     <td>{{ $school->active_status == 1 ? 'Active' : 'Inactive' }}</td>
+                                    <td>
+                                        <a href="{{ route('city.schools.show', $school->id) }}" class="primary-btn small fix-gr-bg">Details</a>
+                                        @if(!empty($canOnboard) && userPermission('city.schools.configure') && (int)$school->id !== cityPlatformSchoolId())
+                                            <a href="{{ route('city.schools.configure', $school->id) }}" class="primary-btn small tr-bg">Configure</a>
+                                        @endif
+                                    </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="5">No schools assigned to your organization yet.</td></tr>
+                                <tr><td colspan="6">No schools assigned to your organization yet.</td></tr>
                             @endforelse
                         </tbody>
                     </table>

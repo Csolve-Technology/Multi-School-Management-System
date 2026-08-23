@@ -24,21 +24,24 @@ class Sidebar extends Model
 
     public function deActiveChild()
     {
+        $roleId = $this->sidebarRoleId();
         return $this->hasMany('Modules\MenuManage\Entities\Sidebar', 'parent', 'permission_id')
             ->orderBy('position', 'ASC')
-            ->where('user_id', auth()->user()->id)->where('role_id', auth()->user()->role_id)->where('active_status', 0);
+            ->where('user_id', auth()->user()->id)->where('role_id', $roleId)->where('active_status', 0);
     }
 
     public function userChildMenu()
     {
-        return $this->hasMany('Modules\MenuManage\Entities\Sidebar', 'parent', 'permission_id')->when(is_role_based_sidebar(), function ($q){
-            $q->where('user_id', auth()->user()->id)->where('role_id', auth()->user()->role_id);
+        $roleId = $this->sidebarRoleId();
+        return $this->hasMany('Modules\MenuManage\Entities\Sidebar', 'parent', 'permission_id')->when(is_role_based_sidebar(), function ($q) use ($roleId) {
+            $q->where('user_id', auth()->user()->id)->where('role_id', $roleId);
         });
     }
 
     public function subModule()
     {
         $user = auth()->user();
+        $roleId = $this->sidebarRoleId($user);
         $is_role_based_sidebar = is_role_based_sidebar();
         return $this->hasMany('Modules\MenuManage\Entities\Sidebar', 'parent', 'permission_id')
 
@@ -49,18 +52,18 @@ class Sidebar extends Model
                 });
             }, 'subModule'])
 
-            ->when(!$is_role_based_sidebar, function($q) use($user){
-                $q->whereHas('permissionInfo', function ($q) use ($user) {
-                    $q->where('menu_status', 1)->when($user->role_id == 2, function ($q) {
+            ->when(!$is_role_based_sidebar, function($q) use($user, $roleId){
+                $q->whereHas('permissionInfo', function ($q) use ($roleId) {
+                    $q->where('menu_status', 1)->when($roleId == 2, function ($q) {
                         $q->where('is_student', 1);
-                    })->when($user->role_id == 3, function ($q) {
+                    })->when($roleId == 3, function ($q) {
                         $q->where('is_parent', 1);
-                    })->when($user->role_id == 4, function ($q) {
+                    })->when($roleId == 4, function ($q) {
                         $q->where('is_teacher', 1)->orWhere('is_admin', 1)->where('user_id',null);
-                    })->when(!in_array($user->role_id, [2,3,4]), function ($q) {
+                    })->when(!in_array($roleId, [2,3,4]), function ($q) {
                         $q->where('is_admin', 1);
                     });
-                })->where('user_id', auth()->user()->id)->where('role_id', auth()->user()->role_id);
+                })->where('user_id', $user->id)->where('role_id', $roleId);
             }, function ($q){
                 $q->orWhere(function ($q){
                     $q->whereNull('user_id')->orWhereNull('role_id');
@@ -72,19 +75,20 @@ class Sidebar extends Model
     public function deActiveSubMenu()
     {
         $user = auth()->user();
+        $roleId = $this->sidebarRoleId($user);
         return $this->hasMany('Modules\MenuManage\Entities\Sidebar', 'parent', 'permission_id')
             // ->whereNotIn('permission_id', deActivePermissions())
             ->with('permissionInfo', 'deActiveSubMenu')
-            ->whereHas('permissionInfo', function ($q) use ($user) {
-                $q->where('menu_status', 1)->when($user->role_id == 2, function ($q) {
+            ->whereHas('permissionInfo', function ($q) use ($roleId) {
+                $q->where('menu_status', 1)->when($roleId == 2, function ($q) {
                     $q->where('is_student', 1);
-                })->when($user->role_id == 3, function ($q) {
+                })->when($roleId == 3, function ($q) {
                     $q->where('is_parent', 1);
-                })->when(!in_array($user->role_id, [2, 3]), function ($q) {
+                })->when(!in_array($roleId, [2, 3]), function ($q) {
                     $q->where('is_admin', 1);
                 });
             })
-            ->where('user_id', auth()->user()->id)->where('role_id', auth()->user()->role_id)->where('active_status', 0)->orderBy('position', 'ASC');
+            ->where('user_id', $user->id)->where('role_id', $roleId)->where('active_status', 0)->orderBy('position', 'ASC');
     }
 
     public function permissionSection()
@@ -97,7 +101,8 @@ class Sidebar extends Model
         return $q->where('ignore', 0)
             ->where('active_status', 0)
             ->when(!$role_id, function ($q) {
-                $q->where('user_id', auth()->user()->id)->where('role_id', auth()->user()->role_id);
+                $roleId = $this->sidebarRoleId();
+                $q->where('user_id', auth()->user()->id)->where('role_id', $roleId);
             }, function ($q) use ($role_id) {
                 $q->where('role_id', $role_id)->whereNull('user_id');
             });
@@ -108,10 +113,20 @@ class Sidebar extends Model
         return $q->where('ignore', 0)
             ->where('active_status', 1)
             ->when(!$role_id, function ($q) {
-                $q->where('user_id', auth()->user()->id)->where('role_id', auth()->user()->role_id);
+                $roleId = $this->sidebarRoleId();
+                $q->where('user_id', auth()->user()->id)->where('role_id', $roleId);
             }, function ($q) use ($role_id) {
                 $q->where('role_id', $role_id);
             });
+    }
+
+    private function sidebarRoleId($user = null): int
+    {
+        $user = $user ?: auth()->user();
+        if (function_exists('cityEffectiveRoleId')) {
+            return cityEffectiveRoleId($user);
+        }
+        return $user ? (int) $user->role_id : 0;
     }
 
 }

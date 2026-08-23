@@ -21,6 +21,8 @@
                 <?php else: ?>
                     <a href="<?php echo e(route('admin-dashboard')); ?>" id="admin-dashboard">
                 <?php endif; ?>
+            <?php elseif(!empty($city_mode) && userPermission('city.dashboard')): ?>
+                <a href="<?php echo e(route('city.dashboard')); ?>" id="city-dashboard">
             <?php else: ?>
                 <a href="<?php echo e(url('/')); ?>" id="admin-dashboard">
             <?php endif; ?>
@@ -45,7 +47,7 @@
                 Session::get('isSchoolAdmin') == false &&
                 Auth::user()->role_id == 1): ?>
                 <?php echo $__env->make('saas::menu.Saas', \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path']))->render(); ?>
-                <?php if(function_exists('isCityOfficer') && isCityOfficer()): ?>
+                <?php if(function_exists('isCityOfficer') && isCityOfficer() && !activeBreakGlass() && empty($city_mode)): ?>
                     <li>
                         <a href="<?php echo e(route('city.dashboard')); ?>">
                             <div class="nav_icon_small"><span class="fas fa-city"></span></div>
@@ -58,7 +60,7 @@
                 Session::get('isSchoolAdmin') == false &&
                 moduleStatusCheck('SaasHr') == true): ?>
                 <?php echo $__env->make('saas::menu.Saas', \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path']))->render(); ?>
-                <?php if(function_exists('isCityOfficer') && isCityOfficer()): ?>
+                <?php if(function_exists('isCityOfficer') && isCityOfficer() && !activeBreakGlass() && empty($city_mode)): ?>
                     <li>
                         <a href="<?php echo e(route('city.dashboard')); ?>">
                             <div class="nav_icon_small"><span class="fas fa-city"></span></div>
@@ -68,7 +70,15 @@
                 <?php endif; ?>
             <?php else: ?>
 
-                <?php if(function_exists('isCityOfficer') && isCityOfficer()): ?>
+                <?php if(function_exists('isCityOfficer') && isCityOfficer() && !activeBreakGlass() && empty($city_mode)): ?>
+                    <li>
+                        <a href="<?php echo e(route('city.dashboard')); ?>">
+                            <div class="nav_icon_small"><span class="fas fa-city"></span></div>
+                            <div class="nav_title"><span>City Education Office</span></div>
+                        </a>
+                    </li>
+                <?php endif; ?>
+                <?php if(!empty($city_mode) && empty($has_city_sidebar)): ?>
                     <li>
                         <a href="<?php echo e(route('city.dashboard')); ?>">
                             <div class="nav_icon_small"><span class="fas fa-city"></span></div>
@@ -103,7 +113,7 @@
                                                 <span class="<?php echo e($item->permissionInfo->icon); ?>"></span>
                                             </div>
                                             <div class="nav_title">
-                                                <span><?php echo e(__($item->permissionInfo->lang_name ?? $item->permissionInfo->name)); ?>
+                                                <span><?php echo e(sidebarMenuLabel($item->permissionInfo)); ?>
 
                                                 </span>
                                                 <?php if(config('app.app_sync') && $item->permissionInfo->module && in_array($item->permissionInfo->module, $paid_modules)): ?>
@@ -120,7 +130,7 @@
                                                         <li>
                                                             <a href="<?php echo e(validRouteUrl($sub->permissionInfo->route)); ?>"
                                                                         class="<?php echo e(spn_active_link(subModuleRoute($sub), 'active')); ?>">
-                                                            <?php echo e(__($sub->permissionInfo->lang_name ?? $sub->permissionInfo->name)); ?> </a>
+                                                            <?php echo e(sidebarMenuLabel($sub->permissionInfo)); ?> </a>
 
                                                         </li>
                                                         <?php endif; ?>
@@ -158,7 +168,7 @@
                                                     <span class="<?php echo e($item->permissionInfo->icon); ?>"></span>
                                                 </div>
                                                 <div class="nav_title">
-                                                        <span><?php echo e(__($item->permissionInfo->lang_name ?? $item->permissionInfo->name)); ?></span>
+                                                        <span><?php echo e(sidebarMenuLabel($item->permissionInfo)); ?></span>
                                                         <?php if(config('app.app_sync') && $item->permissionInfo->module && in_array($item->permissionInfo->module, $paid_modules)): ?>
                                                         <?php if(config('app.app_sync')): ?>
                                                             <span class="demo_addons">Addon</span>
@@ -194,7 +204,7 @@
                                                                     <a href="<?php echo e(validRouteUrl($sub->permissionInfo->route)); ?>"
                                                                         class="<?php echo e(spn_active_link(subModuleRoute($sub), 'active')); ?>">
 
-                                                                        <?php echo e(__($sub->permissionInfo->lang_name ?? $sub->permissionInfo->name)); ?>
+                                                                        <?php echo e(sidebarMenuLabel($sub->permissionInfo)); ?>
 
                                                                     </a>
 
@@ -261,7 +271,7 @@
                                                     <span class="<?php echo e($item->permissionInfo->icon); ?>"></span>
                                                 </div>
                                                 <div class="nav_title">
-                                                        <span><?php echo e(__($item->permissionInfo->lang_name ?? $item->permissionInfo->name)); ?></span>
+                                                        <span><?php echo e(sidebarMenuLabel($item->permissionInfo)); ?></span>
                                                         <?php if(config('app.app_sync') && $item->permissionInfo->module && in_array($item->permissionInfo->module, $paid_modules)): ?>
                                                         <?php if(config('app.app_sync')): ?>
                                                             <span class="demo_addons">Addon</span>
@@ -296,7 +306,7 @@
                                                                 <li>
                                                                     <a href="<?php echo e(validRouteUrl($sub->permissionInfo->route)); ?>"
                                                                         class="<?php echo e(spn_active_link(subModuleRoute($sub), 'active')); ?>">
-                                                                        <?php echo e(__($sub->permissionInfo->lang_name ?? $sub->permissionInfo->name)); ?>
+                                                                        <?php echo e(sidebarMenuLabel($sub->permissionInfo)); ?>
 
                                                                     </a>
 

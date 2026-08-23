@@ -26,14 +26,16 @@ Route::group(['middleware' => []], function () {
 
     Route::get('login', 'Auth\LoginController@loginFormTwo')->name('login');
 
+    // Edulia otherwise sends /home to the page-builder fallback, which 404s when
+    // the bound tenant has no "home" page. Keep this route for every theme.
+    Route::get('home', 'SmFrontendController@index')->name('home');
+
     // if(!moduleStatusCheck('Saas')){
     //     Route::get('/', 'SmFrontendController@index')->name('/');
     // }
 
 
     if (activeTheme() != 'edulia') {
-
-        Route::get('home', 'SmFrontendController@index');
         Route::get('about', 'SmFrontendController@about');
         Route::get('course', 'SmFrontendController@course');
         Route::post('load-more-course', 'SmFrontendController@loadMoreCourse')->name('load-more-course');

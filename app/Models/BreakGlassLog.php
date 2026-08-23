@@ -12,6 +12,7 @@ class BreakGlassLog extends Model
         'city_user_id',
         'school_id',
         'reason',
+        'allow_write',
         'started_at',
         'ended_at',
         'expires_at',
@@ -20,6 +21,7 @@ class BreakGlassLog extends Model
     ];
 
     protected $casts = [
+        'allow_write' => 'boolean',
         'started_at' => 'datetime',
         'ended_at' => 'datetime',
         'expires_at' => 'datetime',
@@ -33,6 +35,16 @@ class BreakGlassLog extends Model
     public function school()
     {
         return $this->belongsTo(SmSchool::class, 'school_id');
+    }
+
+    public function actions()
+    {
+        return $this->hasMany(BreakGlassAction::class, 'break_glass_log_id');
+    }
+
+    public function allowsWrite(): bool
+    {
+        return (bool) $this->allow_write;
     }
 
     public function isActive(): bool

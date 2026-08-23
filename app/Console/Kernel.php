@@ -37,8 +37,10 @@ class Kernel extends ConsoleKernel
         Commands\CityAggregateMetrics::class,
         Commands\CityOnboardSchool::class,
         Commands\CitySyncPermissions::class,
+        Commands\CitySyncCityRolePermissions::class,
         Commands\CitySetupOffice::class,
         Commands\CitySyncDefaults::class,
+        Commands\CityCheckIsolation::class,
     ];
 
 

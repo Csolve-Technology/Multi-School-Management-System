@@ -251,6 +251,29 @@ if (!function_exists('routeIsExist')) {
     }
 }
 
+if (!function_exists('sidebarMenuLabel')) {
+    /**
+     * Translate a menu label only when lang_name is a real translation key.
+     * Passing a display name like "Dashboard" into __() loads lang/en/dashboard.php
+     * as an array and crashes htmlspecialchars().
+     */
+    function sidebarMenuLabel($permission): string
+    {
+        if (!$permission) {
+            return '';
+        }
+        $key = $permission->lang_name ?? null;
+        if (is_string($key) && $key !== '') {
+            $translated = __($key);
+            if (is_string($translated)) {
+                return $translated;
+            }
+        }
+        $name = $permission->name ?? '';
+        return is_string($name) ? $name : '';
+    }
+}
+
 if (!function_exists('validRouteUrl')) {
     function validRouteUrl($route, $children_id = null)
     {

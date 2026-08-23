@@ -23,8 +23,9 @@ class AcademicSchoolScope implements Scope
             }
         }
         if (Auth::check()) {
-            if (Session::has('break_glass_school_id') && Session::get('break_glass_log_id')) {
-                $builder->where($table. $academicId, getAcademicId())->where($table.'.school_id', (int) Session::get('break_glass_school_id'));
+            $breakGlassSchoolId = function_exists('cityBreakGlassSchoolId') ? cityBreakGlassSchoolId() : null;
+            if ($breakGlassSchoolId) {
+                $builder->where($table. $academicId, getAcademicId())->where($table.'.school_id', $breakGlassSchoolId);
                 return;
             }
             if (app()->bound('school')) {

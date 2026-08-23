@@ -132,9 +132,11 @@ class SmStaffController extends Controller
                 ->where(function ($q) {
                     $q->where('school_id', Auth::user()->school_id)->orWhere('type', 'System');
                 })
-                ->whereNotIn('id', [1, 2, 3])
-                ->orderBy('name', 'asc')
-                ->get();
+                ->whereNotIn('id', [1, 2, 3]);
+            if (function_exists('cityExcludeCityRoleUnlessPlatform')) {
+                cityExcludeCityRoleUnlessPlatform($roles);
+            }
+            $roles = $roles->orderBy('name', 'asc')->get();
 
             $departments = SmHumanDepartment::where('is_saas', 0)
                 ->orderBy('name', 'asc')
@@ -393,9 +395,11 @@ class SmStaffController extends Controller
                 ->where(function ($q) {
                     $q->where('school_id', Auth::user()->school_id)->orWhere('type', 'System');
                 })
-                ->whereNotIn('id', [1, 2, 3])
-                ->orderBy('id', 'desc')
-                ->get();
+                ->whereNotIn('id', [1, 2, 3]);
+            if (function_exists('cityExcludeCityRoleUnlessPlatform')) {
+                cityExcludeCityRoleUnlessPlatform($roles);
+            }
+            $roles = $roles->orderBy('id', 'desc')->get();
 
             $departments = SmHumanDepartment::where('active_status', '=', '1')
             ->where('school_id', Auth::user()->school_id)->get();
@@ -744,7 +748,11 @@ class SmStaffController extends Controller
                 ->where('id', '!=', 3)
                 ->where(function ($q) {
                     $q->where('school_id', Auth::user()->school_id)->orWhere('type', 'System');
-                })->get();
+                });
+            if (function_exists('cityExcludeCityRoleUnlessPlatform')) {
+                cityExcludeCityRoleUnlessPlatform($roles);
+            }
+            $roles = $roles->get();
 
             if (ApiBaseMethod::checkUrl($request->fullUrl())) {
 
@@ -827,12 +835,16 @@ class SmStaffController extends Controller
             if (Auth::user()->role_id != 1) {
                 $roles = InfixRole::where('is_saas', 0)->where('active_status', '=', '1')->where('id', '!=', 1)->where('id', '!=', 2)->where('id', '!=', 3)->where('id', '!=', 5)->where(function ($q) {
                     $q->where('school_id', Auth::user()->school_id)->orWhere('type', 'System');
-                })->get();
+                });
             } else {
                 $roles = InfixRole::where('is_saas', 0)->where('active_status', '=', '1')->where('id', '!=', 2)->where('id', '!=', 3)->where(function ($q) {
                     $q->where('school_id', Auth::user()->school_id)->orWhere('type', 'System');
-                })->get();
+                });
             }
+            if (function_exists('cityExcludeCityRoleUnlessPlatform')) {
+                cityExcludeCityRoleUnlessPlatform($roles);
+            }
+            $roles = $roles->get();
 
             
             return view('backEnd.humanResource.staff_list', compact('all_staffs', 'roles','data'));

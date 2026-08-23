@@ -6,11 +6,7 @@ use Closure;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
-use Modules\RolePermission\Entities\InfixRole;
 use Modules\RolePermission\Entities\Permission;
-use Modules\RolePermission\Entities\InfixModuleInfo;
-use Modules\RolePermission\Entities\InfixPermissionAssign;
-use Modules\RolePermission\Entities\InfixModuleStudentParentInfo;
 
 class UserRolePermission
 {
@@ -27,8 +23,8 @@ class UserRolePermission
             return redirect()->route('login');
         }
 
-        $permissions =  app('permission');
-
+        $permissions = app('permission');
+        $breakGlass = function_exists('activeBreakGlass') ? activeBreakGlass() : null;
 
         if (auth()->user()->role_id == 3 && Cache::get('have_due_fees_' . auth()->user()->id)) {
             $url = explode('/', $request->getRequestUri());
@@ -36,28 +32,55 @@ class UserRolePermission
             $students = Cache::get('have_due_fees_' . auth()->user()->id);
 
             if (in_array($param, $students) && !in_array(Route::currentRouteName(), ["parent_fees", "fees.student-fees-list-parent"])) {
-
                 abort(403);
             } else {
                 return $next($request);
             }
         }
 
-        if (!$this->hasPermission($route)) {
+        // Subscription packages must not block city break-glass read-only browsing.
+        if (!$breakGlass && !$this->hasPermission($route)) {
             abort(403);
         }
 
-        if ((!is_null($permissions)) && (Auth::user()->role_id != 1)) {
+        $candidates = array_values(array_filter([
+            $route,
+            optional($request->route())->getName(),
+        ]));
 
-            if (in_array($route, $permissions)) {
-                return $next($request);
-            } else {
-
-                abort('403');
+        if (function_exists('isCityOfficerInCityMode') && isCityOfficerInCityMode()) {
+            foreach ($candidates as $candidate) {
+                if (function_exists('cityOfficerMayAccessRoute') && cityOfficerMayAccessRoute($candidate, $permissions ?: [])) {
+                    return $next($request);
+                }
             }
-        } else {
-            return $next($request);
+            abort(403);
         }
+
+        if ($breakGlass) {
+            $list = is_array($permissions) ? $permissions : [];
+            foreach ($candidates as $candidate) {
+                if (in_array($candidate, $list, false)) {
+                    return $next($request);
+                }
+                if (function_exists('userPermission') && $candidate && userPermission($candidate)) {
+                    return $next($request);
+                }
+            }
+            abort(403);
+        }
+
+        $roleId = Auth::user()->role_id;
+        if ((!is_null($permissions)) && ((int) $roleId !== 1)) {
+            foreach ($candidates as $candidate) {
+                if (in_array($candidate, $permissions, false)) {
+                    return $next($request);
+                }
+            }
+            abort(403);
+        }
+
+        return $next($request);
     }
 
     public function hasPermission($route)
@@ -76,7 +99,6 @@ class UserRolePermission
 
         if ($parent_module) {
             $parent_module_id = $parent_module->id;
-            // get permission name
             $school_permissions = planPermissions('menus', true);
             $key = false;
             foreach ($school_permissions as $permission => $id) {

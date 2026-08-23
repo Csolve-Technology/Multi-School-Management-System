@@ -21,6 +21,8 @@
                 @else
                     <a href="{{ route('admin-dashboard') }}" id="admin-dashboard">
                 @endif
+            @elseif(!empty($city_mode) && userPermission('city.dashboard'))
+                <a href="{{ route('city.dashboard') }}" id="city-dashboard">
             @else
                 <a href="{{url('/')}}" id="admin-dashboard">
             @endif
@@ -45,7 +47,7 @@
                 Session::get('isSchoolAdmin') == false &&
                 Auth::user()->role_id == 1)
                 @include('saas::menu.Saas')
-                @if(function_exists('isCityOfficer') && isCityOfficer())
+                @if(function_exists('isCityOfficer') && isCityOfficer() && !activeBreakGlass() && empty($city_mode))
                     <li>
                         <a href="{{ route('city.dashboard') }}">
                             <div class="nav_icon_small"><span class="fas fa-city"></span></div>
@@ -58,7 +60,7 @@
                 Session::get('isSchoolAdmin') == false &&
                 moduleStatusCheck('SaasHr') == true)
                 @include('saas::menu.Saas')
-                @if(function_exists('isCityOfficer') && isCityOfficer())
+                @if(function_exists('isCityOfficer') && isCityOfficer() && !activeBreakGlass() && empty($city_mode))
                     <li>
                         <a href="{{ route('city.dashboard') }}">
                             <div class="nav_icon_small"><span class="fas fa-city"></span></div>
@@ -68,7 +70,15 @@
                 @endif
             @else
 
-                @if(function_exists('isCityOfficer') && isCityOfficer())
+                @if(function_exists('isCityOfficer') && isCityOfficer() && !activeBreakGlass() && empty($city_mode))
+                    <li>
+                        <a href="{{ route('city.dashboard') }}">
+                            <div class="nav_icon_small"><span class="fas fa-city"></span></div>
+                            <div class="nav_title"><span>City Education Office</span></div>
+                        </a>
+                    </li>
+                @endif
+                @if(!empty($city_mode) && empty($has_city_sidebar))
                     <li>
                         <a href="{{ route('city.dashboard') }}">
                             <div class="nav_icon_small"><span class="fas fa-city"></span></div>
@@ -103,7 +113,7 @@
                                                 <span class="{{ $item->permissionInfo->icon }}"></span>
                                             </div>
                                             <div class="nav_title">
-                                                <span>{{ __($item->permissionInfo->lang_name ?? $item->permissionInfo->name) }}
+                                                <span>{{ sidebarMenuLabel($item->permissionInfo) }}
                                                 </span>
                                                 @if (config('app.app_sync') && $item->permissionInfo->module && in_array($item->permissionInfo->module, $paid_modules))
                                                     <span class="demo_addons">Addon</span>
@@ -119,7 +129,7 @@
                                                         <li>
                                                             <a href="{{ validRouteUrl($sub->permissionInfo->route) }}"
                                                                         class="{{ spn_active_link(subModuleRoute($sub), 'active') }}">
-                                                            {{ __($sub->permissionInfo->lang_name ?? $sub->permissionInfo->name) }} </a>
+                                                            {{ sidebarMenuLabel($sub->permissionInfo) }} </a>
 
                                                         </li>
                                                         @endif
@@ -157,7 +167,7 @@
                                                     <span class="{{ $item->permissionInfo->icon }}"></span>
                                                 </div>
                                                 <div class="nav_title">
-                                                        <span>{{ __($item->permissionInfo->lang_name ?? $item->permissionInfo->name) }}</span>
+                                                        <span>{{ sidebarMenuLabel($item->permissionInfo) }}</span>
                                                         @if (config('app.app_sync') && $item->permissionInfo->module && in_array($item->permissionInfo->module, $paid_modules))
                                                         @if (config('app.app_sync'))
                                                             <span class="demo_addons">Addon</span>
@@ -192,7 +202,7 @@
                                                                     <a href="{{ validRouteUrl($sub->permissionInfo->route) }}"
                                                                         class="{{ spn_active_link(subModuleRoute($sub), 'active') }}">
 
-                                                                        {{ __($sub->permissionInfo->lang_name ?? $sub->permissionInfo->name) }}
+                                                                        {{ sidebarMenuLabel($sub->permissionInfo) }}
                                                                     </a>
 
                                                                 </li>
@@ -258,7 +268,7 @@
                                                     <span class="{{ $item->permissionInfo->icon }}"></span>
                                                 </div>
                                                 <div class="nav_title">
-                                                        <span>{{ __($item->permissionInfo->lang_name ?? $item->permissionInfo->name) }}</span>
+                                                        <span>{{ sidebarMenuLabel($item->permissionInfo) }}</span>
                                                         @if (config('app.app_sync') && $item->permissionInfo->module && in_array($item->permissionInfo->module, $paid_modules))
                                                         @if (config('app.app_sync'))
                                                             <span class="demo_addons">Addon</span>
@@ -292,7 +302,7 @@
                                                                 <li>
                                                                     <a href="{{ validRouteUrl($sub->permissionInfo->route) }}"
                                                                         class="{{ spn_active_link(subModuleRoute($sub), 'active') }}">
-                                                                        {{ __($sub->permissionInfo->lang_name ?? $sub->permissionInfo->name) }}
+                                                                        {{ sidebarMenuLabel($sub->permissionInfo) }}
                                                                     </a>
 
                                                                 </li>

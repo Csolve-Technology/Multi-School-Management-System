@@ -31,6 +31,13 @@ return [
     'subdomain_routing' => (bool) env('CITY_SUBDOMAIN_ROUTING', false),
 
     /*
+    | Public website on a shared host (no subdomain). City Office has no frontend
+    | pages, so guests hitting / or /home should see this school's site instead.
+    | 0 = auto (first non-platform school that has page-builder pages).
+    */
+    'public_website_school_id' => (int) env('CITY_PUBLIC_SCHOOL_ID', 0),
+
+    /*
     | Break-glass: max minutes a city officer may stay elevated in a school.
     */
     'break_glass_ttl_minutes' => (int) env('CITY_BREAK_GLASS_TTL', 60),

@@ -53,7 +53,7 @@
 
                                     </a>
                     </li>
-                    @if(function_exists('isCityOfficer') && isCityOfficer())
+                    @if(function_exists('isCityOfficer') && isCityOfficer() && !activeBreakGlass())
                     <li>
                         <a href="{{ route('city.dashboard') }}" id="city-dashboard">
                             <div class="nav_icon_small">

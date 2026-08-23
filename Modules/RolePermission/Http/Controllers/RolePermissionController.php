@@ -105,9 +105,11 @@ class RolePermissionController extends Controller
                 ->where(function ($q) {
                     $q->where('school_id', Auth::user()->school_id)->orWhere('type', 'System');
                 })
-                ->where('id', '!=', 1)
-                ->orderBy('id', 'desc')
-                ->get();
+                ->where('id', '!=', 1);
+            if (function_exists('cityExcludeCityRoleUnlessPlatform')) {
+                cityExcludeCityRoleUnlessPlatform($roles);
+            }
+            $roles = $roles->orderBy('id', 'desc')->get();
             if (ApiBaseMethod::checkUrl($request->fullUrl())) {
                 return ApiBaseMethod::sendResponse($roles, null);
             }
@@ -149,9 +151,11 @@ class RolePermissionController extends Controller
                 ->where(function ($q) {
                     $q->where('school_id', Auth::user()->school_id)->orWhere('type', 'System');
                 })
-                ->where('id', '!=', 1)
-                ->orderBy('id', 'desc')
-                ->get();
+                ->where('id', '!=', 1);
+            if (function_exists('cityExcludeCityRoleUnlessPlatform')) {
+                cityExcludeCityRoleUnlessPlatform($roles);
+            }
+            $roles = $roles->orderBy('id', 'desc')->get();
 
             if (ApiBaseMethod::checkUrl($request->fullUrl())) {
                 $data = [];
@@ -215,9 +219,31 @@ class RolePermissionController extends Controller
           
            // DB::statement('SET FOREIGN_KEY_CHECKS=0;');
             $role = InfixRole::with('assignedPermission')->where('is_saas',0)->where('id',$id)->first();
-            $already_assigned = $role->assignedPermission->pluck('permission_id')->toArray();            
-           
-         
+            if (!$role) {
+                Toastr::error('Role not found.', 'Failed');
+                return redirect()->back();
+            }
+            $already_assigned = $role->assignedPermission->pluck('permission_id')->toArray();
+
+            $cityRoleId = function_exists('cityRoleId') ? cityRoleId() : null;
+            if ($cityRoleId && (int) $id === (int) $cityRoleId) {
+                if ((int) Auth::user()->school_id !== cityPlatformSchoolId()) {
+                    abort(403);
+                }
+                session()->put('role_permission_user_type', '');
+                $all_permissions = Permission::with('subModule.subModule')
+                    ->where('route', 'city')
+                    ->where('is_saas', 0)
+                    ->whereNull('parent_route')
+                    ->where('menu_status', 1)
+                    ->where('is_admin', 1)
+                    ->whereNull('role_id')
+                    ->orderBy('position', 'ASC')
+                    ->get();
+
+                return view('rolepermission::role_permission', compact('role', 'all_permissions', 'already_assigned'));
+            }
+
             if ($id == 2 || $id == 3) {
                 session()->put('role_permission_user_type', $id);
                 $all_permissions = Permission::with('subModule.subModule')
@@ -276,8 +302,12 @@ class RolePermissionController extends Controller
 
     public function rolePermissionAssign(Request $request)
     {
-        
-        
+        $cityRoleId = function_exists('cityRoleId') ? cityRoleId() : null;
+        if ($cityRoleId && (int) $request->role_id === (int) $cityRoleId
+            && (int) Auth::user()->school_id !== cityPlatformSchoolId()) {
+            abort(403);
+        }
+
         DB::beginTransaction();
 
         try {

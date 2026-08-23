@@ -12,12 +12,14 @@
         @lang('common.dashboard')
     </a>
     </li>
+    @if(function_exists('isCityOfficer') && isCityOfficer() && !activeBreakGlass())
     <li>
         <a href="{{ route('city.dashboard') }}">
             <span class="flaticon-analytics"></span>
             City Education Office
         </a>
     </li>
+    @endif
     <li>
     <a href="#subMenuAdministrator" data-toggle="collapse" aria-expanded="false"
         class="dropdown-toggle">

@@ -24,7 +24,7 @@ class CityEducationOfficeSeeder extends Seeder
                 [
                     'type' => 'System',
                     'active_status' => 1,
-                    'is_saas' => 1,
+                    'is_saas' => 0,
                     'created_by' => 1,
                     'updated_by' => 1,
                 ]
