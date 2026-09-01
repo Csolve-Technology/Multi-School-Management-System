@@ -469,7 +469,7 @@
                     <p class="text-grey-darker text-2xl md:text-3xl font-light mb-8 leading-normal text-white">
                         Permission Denied, you have no permission to acess this page !               </p>
 
-                    <a href="<?php echo e(url('/admin-dashboard')); ?>">
+                    <a href="<?php echo e(function_exists('isCityOfficer') && isCityOfficer() && function_exists('isCityOfficerInCityMode') && isCityOfficerInCityMode() ? route('city.dashboard') : url('/admin-dashboard')); ?>">
                         <button class="bg-transparent text-grey-darkest font-bold uppercase tracking-wide py-3 px-6 border-2 border-grey-light hover:border-grey rounded-lg text-white">
                             Go To Dashboard
                         </button>

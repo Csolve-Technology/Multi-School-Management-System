@@ -107,11 +107,17 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->register(RepositoryServiceProvider::class);
         $this->app->singleton('dashboard_bg', function () {
-            $dashboard_background = DB::table('sm_background_settings')->where('school_id', app('school')->id)->where([['is_default', 1], ['title', 'Dashboard Background']])->first();
-            return $dashboard_background;
+            $schoolId = function_exists('resolveTenantSchoolId') ? resolveTenantSchoolId() : (app()->bound('school') ? app('school')->id : null);
+            if (!$schoolId) {
+                return null;
+            }
+            return DB::table('sm_background_settings')->where('school_id', $schoolId)->where([['is_default', 1], ['title', 'Dashboard Background']])->first();
         });
 
         $this->app->singleton('school_info', function () {
+            if (function_exists('schoolConfig')) {
+                return schoolConfig();
+            }
             if (app()->bound('school')) {
                 return SmGeneralSettings::where('school_id', app('school')->id)->first();
             }

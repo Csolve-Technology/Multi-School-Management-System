@@ -80,6 +80,9 @@ return [
         'sm_header_menu_managers',
         'sm_social_media_icons',
         'sm_custom_links',
+        'sm_student_registration_fields',
+        'sm_staff_registration_fields',
+        'sm_custom_fields',
     ],
 
 ];

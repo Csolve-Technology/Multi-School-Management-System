@@ -21,7 +21,6 @@
     @if(!empty($usingLatestFallback))
         <div class="alert alert-info">
             No snapshot for <strong>{{ $date }}</strong>. Showing the latest stored metrics per school.
-            Run <code>php artisan city:aggregate-metrics --date={{ $date }}</code> to fill this date.
         </div>
     @endif
 
@@ -263,11 +262,7 @@
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="14">
-                                                No metrics yet. Run:
-                                                <code>php artisan city:aggregate-metrics</code>
-                                                after schools are onboarded.
-                                            </td>
+                                            <td colspan="14">No metrics available yet for the selected date.</td>
                                         </tr>
                                     @endforelse
                                 </tbody>
@@ -332,7 +327,7 @@
                                             <td>{{ number_format($row->total_mark, 1) }}</td>
                                         </tr>
                                     @empty
-                                        <tr><td colspan="7">No exam snapshots yet. Run <code>php artisan city:aggregate-metrics</code>.</td></tr>
+                                        <tr><td colspan="7">No exam results for the selected term yet.</td></tr>
                                     @endforelse
                                 </tbody>
                             </table>
@@ -375,10 +370,7 @@
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="6">
-                                                No trend yet. Backfill with
-                                                <code>php artisan city:aggregate-metrics --days=30</code>
-                                            </td>
+                                            <td colspan="6">No trend data for the last 30 days yet.</td>
                                         </tr>
                                     @endforelse
                                 </tbody>

@@ -1,0 +1,27 @@
+# Deploy Laravel app to cPanel document root after Git push.
+# Requires one-time server setup: git clone + .env + SSH key (see docs/CITY_CPANEL_CICD.md).
+
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/USERNAME/mmcityschool.com
+    - /bin/cp -R app $DEPLOYPATH/
+    - /bin/cp -R bootstrap $DEPLOYPATH/
+    - /bin/cp -R config $DEPLOYPATH/
+    - /bin/cp -R database $DEPLOYPATH/
+    - /bin/cp -R Modules $DEPLOYPATH/
+    - /bin/cp -R public $DEPLOYPATH/
+    - /bin/cp -R resources $DEPLOYPATH/
+    - /bin/cp -R routes $DEPLOYPATH/
+    - /bin/cp -R scripts $DEPLOYPATH/
+    - /bin/cp index.php $DEPLOYPATH/
+    - /bin/cp artisan $DEPLOYPATH/
+    - /bin/cp composer.json $DEPLOYPATH/
+    - /bin/cp composer.lock $DEPLOYPATH/
+    - /bin/cp .htaccess.production $DEPLOYPATH/.htaccess
+    - cd $DEPLOYPATH && /usr/local/bin/php /opt/cpanel/composer/bin/composer install --no-dev --optimize-autoloader --no-interaction
+    - cd $DEPLOYPATH && /usr/local/bin/php artisan migrate --force --no-interaction
+    - cd $DEPLOYPATH && /usr/local/bin/php artisan config:clear
+    - cd $DEPLOYPATH && /usr/local/bin/php artisan cache:clear
+    - cd $DEPLOYPATH && /usr/local/bin/php artisan view:clear
+    - /bin/chmod -R 775 $DEPLOYPATH/storage $DEPLOYPATH/bootstrap/cache

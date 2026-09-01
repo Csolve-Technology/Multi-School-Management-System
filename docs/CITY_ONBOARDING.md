@@ -72,7 +72,8 @@ What the command does, in order:
 3. Creates the school admin user (`role_id=1`, `is_administrator=no`).
 4. Clones boot defaults (styles, languages, SMS/email templates, weekends, grades, departments, theme + colours, frontend menus, …). Academic data (classes, subjects, students) is deliberately NOT copied.
 5. Copies System role permission assignments so menus work on first login.
-6. Runs `city:aggregate-metrics --school=<id>` so the school appears on the city dashboard immediately.
+6. Clones student/staff registration field lists and custom fields so admission forms and **General Settings → Student Field List** work like the template school.
+7. Runs `city:aggregate-metrics --school=<id>` so the school appears on the city dashboard immediately.
 
 After onboarding, give the school admin their URL and credentials. On a shared host that is simply `APP_URL/login`. With subdomain routing enabled it becomes `https://addisketema.city.edu.et/login`.
 
@@ -100,7 +101,7 @@ CITY_SUBDOMAIN_ROUTING=true
 | `city:setup-office` | (Re)provision the City Education Office |
 | `city:sync-permissions` | Copy role permissions onto school tenants (excludes City Education Officer) |
 | `city:sync-city-role-permissions` | Register city menu permissions, assign them to City Education Officer on the platform tenant, and seed that role’s sidebar |
-| `city:sync-defaults` | Backfill themes / settings for existing tenants |
+| `city:sync-defaults` | Backfill themes, registration fields, and settings for existing tenants |
 | `city:aggregate-metrics` | Refresh the city dashboard KPIs |
 | `city:check-saas` | Report whether the commercial Saas module is present |
 | `city:check-isolation` | Repeatable Phase 5 guards: cityOffice on city routes, role-22 seed, `?school_id=` leak, audit tables |
@@ -132,4 +133,19 @@ Break-glass flow: City Dashboard or school drill-down → Enter school → reaso
 ## Expanding to more cities later
 
 Organizations already support `parent_id`. Create one organization per city, attach schools and officers to that city, and `cityAllowedSchoolIds()` / `cityManagedSchoolIds()` will keep each officer inside their own city. No schema change is required.
+
+## Test users (local DB)
+
+If you imported the local database to staging/production, use [`TEST_USERS.md`](TEST_USERS.md) for login emails and passwords.
+
+### Fix schools onboarded before registration-field provisioning
+
+If student admission forms or **Student Field List** are empty for a school created via City Admin:
+
+```bash
+php artisan city:sync-defaults --school=SCHOOL_ID
+php artisan config:clear
+```
+
+Log out and back in so the browser title and branding refresh for that tenant.
 

@@ -450,9 +450,6 @@ class LoginController extends Controller
         $school = app('school');
         $request->merge(['school_id' => $school->id]);
         $logged_in = false;
-        $gs = SmGeneralSettings::where('school_id', $school->id)->first();
-        session()->forget('generalSetting');
-        session()->put('generalSetting', $gs);
         if ($school->id != cityPlatformSchoolId() && $school->active_status != 1) {
             Toastr::error('Your Institution is not Active, Please contact with administrator.', 'Failed');
             return redirect()->route('login');
@@ -506,9 +503,14 @@ class LoginController extends Controller
                 app()->forgetInstance('school');
                 app()->instance('school', $authSchool);
                 Session::put('domain', $authSchool->domain);
-                cityForgetTenantSessionCache();
                 $school = $authSchool;
                 $request->merge(['school_id' => $school->id]);
+            }
+
+            if (function_exists('refreshTenantBranding')) {
+                refreshTenantBranding((int) $school->id);
+            } else {
+                cityForgetTenantSessionCache();
             }
 
             if (!$school->active_status) {
@@ -608,7 +610,11 @@ class LoginController extends Controller
 
             session()->put('school_config', generalSetting());
 
-            $dashboard_background = DB::table('sm_background_settings')->where([['is_default', 1], ['title', 'Dashboard Background']])->first();
+            $dashboard_background = DB::table('sm_background_settings')
+                ->where('school_id', Auth::user()->school_id)
+                ->where('is_default', 1)
+                ->where('title', 'Dashboard Background')
+                ->first();
             session()->put('dashboard_background', $dashboard_background);
 
             $email_template = SmsTemplate::where('school_id', Auth::user()->school_id)->first();

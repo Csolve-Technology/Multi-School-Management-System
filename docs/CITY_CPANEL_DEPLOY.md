@@ -386,3 +386,5 @@ Then:
 10. Test each URL in Phase 11  
 
 Replace `cityedu.et` / `USERNAME` with your real domain and cPanel user everywhere above.
+
+**Test logins after DB import:** see [`TEST_USERS.md`](TEST_USERS.md).

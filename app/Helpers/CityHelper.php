@@ -444,6 +444,40 @@ if (!function_exists('cityEnsureBreakGlassSidebar')) {
     }
 }
 
+if (!function_exists('refreshTenantBranding')) {
+    /**
+     * Reload general settings and related session keys for the active tenant.
+     * Call after login or when app('school') is rebound to a different school_id.
+     */
+    function refreshTenantBranding(?int $schoolId = null): void
+    {
+        $schoolId = $schoolId ?: (function_exists('resolveTenantSchoolId') ? resolveTenantSchoolId() : null);
+        if (!$schoolId) {
+            return;
+        }
+
+        cityForgetTenantSessionCache();
+
+        $gs = \App\SmGeneralSettings::where('school_id', $schoolId)->first();
+        if ($gs) {
+            session()->put('generalSetting', $gs);
+            session()->put('school_config', $gs);
+            app()->forgetInstance('school_info');
+            app()->instance('school_info', $gs);
+        }
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('sm_background_settings')) {
+            $dashboardBackground = \Illuminate\Support\Facades\DB::table('sm_background_settings')
+                ->where('school_id', $schoolId)
+                ->where('is_default', 1)
+                ->where('title', 'Dashboard Background')
+                ->first();
+            session()->put('dashboard_background', $dashboardBackground);
+            app()->forgetInstance('dashboard_bg');
+        }
+    }
+}
+
 if (!function_exists('cityForgetTenantSessionCache')) {
     /**
      * Settings resolved once per session are tenant specific. Flush them whenever
@@ -454,6 +488,7 @@ if (!function_exists('cityForgetTenantSessionCache')) {
     {
         session()->forget([
             'generalSetting',
+            'school_config',
             'system_date_format',
             'sessionId',
             'session',
@@ -465,7 +500,14 @@ if (!function_exists('cityForgetTenantSessionCache')) {
             'user_language',
             'selected_language',
             'systemLanguage',
+            'dashboard_background',
         ]);
+        if (app()->bound('school_info')) {
+            app()->forgetInstance('school_info');
+        }
+        if (app()->bound('dashboard_bg')) {
+            app()->forgetInstance('dashboard_bg');
+        }
     }
 }
 

@@ -176,6 +176,36 @@ class CityTenantProvisioner
         }
 
         $inserted += $this->cloneTheme($template, $schoolId);
+        $inserted += $this->ensureRegistrationFields($template, $schoolId, $academicId);
+
+        return $inserted;
+    }
+
+    /**
+     * Student/staff field lists and custom fields must exist per tenant or
+     * admission forms and General Settings → Student Field List are empty.
+     */
+    public function ensureRegistrationFields(int $template, int $schoolId, ?int $academicId = null): int
+    {
+        $inserted = 0;
+        if (!Schema::hasTable('sm_student_registration_fields')
+            || !DB::table('sm_student_registration_fields')->where('school_id', $schoolId)->exists()) {
+            $cloned = $this->cloneTable('sm_student_registration_fields', $template, $schoolId, $academicId);
+            if ($cloned === 0) {
+                $cloned = $this->seedStudentRegistrationFields($schoolId, $academicId);
+            }
+            $inserted += $cloned;
+            Cache::forget('student_field_' . $schoolId);
+        }
+
+        if (Schema::hasTable('sm_staff_registration_fields')
+            && !DB::table('sm_staff_registration_fields')->where('school_id', $schoolId)->exists()) {
+            $cloned = $this->cloneTable('sm_staff_registration_fields', $template, $schoolId, $academicId);
+            if ($cloned === 0) {
+                $cloned = $this->seedStaffRegistrationFields($schoolId, $academicId);
+            }
+            $inserted += $cloned;
+        }
 
         return $inserted;
     }
@@ -270,5 +300,106 @@ class CityTenantProvisioner
         $this->log('cloned theme #' . $sourceId . ' as #' . $themeId . ' with ' . count($payload) . ' colour(s)');
 
         return 1 + count($payload);
+    }
+
+    private function seedStudentRegistrationFields(int $schoolId, ?int $academicId): int
+    {
+        if (!Schema::hasTable('sm_student_registration_fields')) {
+            return 0;
+        }
+
+        $fields = [
+            'session', 'class', 'section', 'roll_number', 'admission_number', 'first_name', 'last_name',
+            'gender', 'date_of_birth', 'blood_group', 'email_address', 'caste', 'phone_number', 'religion',
+            'admission_date', 'student_category_id', 'student_group_id', 'height', 'weight', 'photo',
+            'fathers_name', 'fathers_occupation', 'fathers_phone', 'fathers_photo', 'mothers_name',
+            'mothers_occupation', 'mothers_phone', 'mothers_photo', 'guardians_name', 'guardians_email',
+            'guardians_photo', 'guardians_phone', 'guardians_occupation', 'guardians_address',
+            'current_address', 'permanent_address', 'route', 'vehicle', 'dormitory_name', 'room_number',
+            'national_id_number', 'local_id_number', 'bank_account_number', 'bank_name',
+            'previous_school_details', 'additional_notes', 'ifsc_code', 'document_file_1', 'document_file_2',
+            'document_file_3', 'document_file_4', 'custom_field',
+        ];
+
+        $required = ['session', 'class', 'section', 'first_name', 'last_name', 'gender', 'date_of_birth', 'guardians_email', 'phone_number'];
+        $studentEdit = ['roll_number', 'first_name', 'last_name', 'gender', 'date_of_birth', 'phone_number', 'email_address'];
+        $parentEdit = [
+            'first_name', 'last_name', 'gender', 'date_of_birth', 'phone_number', 'email_address',
+            'fathers_name', 'fathers_occupation', 'fathers_phone', 'fathers_photo', 'mothers_name',
+            'mothers_occupation', 'mothers_phone', 'mothers_photo', 'guardians_name', 'guardians_email',
+            'guardians_photo', 'guardians_phone', 'guardians_occupation', 'guardians_address',
+            'current_address', 'permanent_address',
+        ];
+
+        $now = now();
+        $rows = [];
+        foreach ($fields as $position => $name) {
+            $rows[] = [
+                'field_name' => $name,
+                'label_name' => $name,
+                'is_show' => 1,
+                'active_status' => 1,
+                'is_required' => in_array($name, $required, true) ? 1 : 0,
+                'is_system_required' => in_array($name, $required, true) ? 1 : 0,
+                'student_edit' => in_array($name, $studentEdit, true) ? 1 : 0,
+                'parent_edit' => in_array($name, $parentEdit, true) ? 1 : 0,
+                'type' => 1,
+                'position' => $position + 1,
+                'school_id' => $schoolId,
+                'academic_id' => $academicId,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        DB::table('sm_student_registration_fields')->insert($rows);
+        $this->log('seeded ' . count($rows) . ' student registration field(s)');
+
+        return count($rows);
+    }
+
+    private function seedStaffRegistrationFields(int $schoolId, ?int $academicId): int
+    {
+        if (!Schema::hasTable('sm_staff_registration_fields')) {
+            return 0;
+        }
+
+        $fields = [
+            'staff_no', 'role', 'department', 'designation', 'first_name', 'last_name', 'fathers_name',
+            'mothers_name', 'email', 'gender', 'date_of_birth', 'date_of_joining', 'mobile', 'marital_status',
+            'emergency_mobile', 'driving_license', 'current_address', 'permanent_address', 'qualification',
+            'experience', 'epf_no', 'basic_salary', 'contract_type', 'location', 'bank_account_name',
+            'bank_account_no', 'bank_name', 'bank_brach', 'facebook', 'twitter', 'linkedin', 'instagram',
+            'staff_photo', 'resume', 'joining_letter', 'other_document', 'custom_fields',
+        ];
+
+        $required = ['staff_no', 'role', 'first_name', 'last_name', 'department', 'designation', 'email', 'current_address', 'basic_salary'];
+        $staffEdit = [
+            'first_name', 'last_name', 'fathers_name', 'mothers_name', 'gender', 'date_of_birth', 'mobile',
+            'current_address', 'permanent_address', 'facebook', 'twitter', 'linkedin', 'instagram', 'staff_photo',
+        ];
+
+        $now = now();
+        $rows = [];
+        foreach ($fields as $position => $name) {
+            $rows[] = [
+                'field_name' => $name,
+                'label_name' => $name,
+                'is_show' => 1,
+                'active_status' => 1,
+                'is_required' => in_array($name, $required, true) ? 1 : 0,
+                'staff_edit' => in_array($name, $staffEdit, true) ? 1 : 0,
+                'position' => $position + 1,
+                'school_id' => $schoolId,
+                'academic_id' => $academicId,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        DB::table('sm_staff_registration_fields')->insert($rows);
+        $this->log('seeded ' . count($rows) . ' staff registration field(s)');
+
+        return count($rows);
     }
 }

@@ -1336,22 +1336,23 @@ if (!function_exists('feesPayment')) {
 if (!function_exists('generalSetting')) {
     function generalSetting()
     {
-        if (session()->has('generalSetting')) {
-            return session()->get('generalSetting');
-        } else {
-            if (app()->bound('school')) {
-                $generalSetting = SmGeneralSettings::where('school_id', app('school')->id)->first();
-            } elseif (request('school_id') && cityCanViewSchool(request('school_id'))) {
-                $generalSetting =  SmGeneralSettings::where('school_id', (int) request('school_id'))->first();
-            } else {
-                // $generalSetting = Auth::check() ? SmGeneralSettings::where('school_id', Auth::user()->school_id)->first() : SmGeneralSettings::where('school_id',app('school')->id)->first();
-                $generalSetting = Auth::check() ? SmGeneralSettings::where('school_id', Auth::user()->school_id)->first() : SmGeneralSettings::where('school_id', 1)->first();
-            }
+        $schoolId = function_exists('resolveTenantSchoolId')
+            ? resolveTenantSchoolId()
+            : (Auth::check() ? (int) Auth::user()->school_id : cityPlatformSchoolId());
+
+        $cached = session()->get('generalSetting');
+        if ($cached && (int) ($cached->school_id ?? 0) === $schoolId) {
+            return $cached;
         }
 
-        session()->put('generalSetting', $generalSetting);
+        session()->forget('generalSetting');
 
-        return session()->get('generalSetting');
+        $generalSetting = SmGeneralSettings::where('school_id', $schoolId)->first();
+        if ($generalSetting) {
+            session()->put('generalSetting', $generalSetting);
+        }
+
+        return $generalSetting;
     }
 }
 
@@ -1393,15 +1394,19 @@ if (!function_exists('dashboardBackground')) {
 if (!function_exists('allStyles')) {
     function allStyles()
     {
+        $schoolId = function_exists('resolveTenantSchoolId')
+            ? resolveTenantSchoolId()
+            : (Auth::check() ? (int) Auth::user()->school_id : cityPlatformSchoolId());
 
-        if (session()->has('all_styles')) {
-            return session()->get('all_styles');
-        } else {
-            $all_styles = SmStyle::where('school_id', 1)->where('active_status', 1)->get();
-            session()->put('all_styles', $all_styles);
-
-            return session()->get('all_styles');
+        $cached = session()->get('all_styles');
+        if ($cached && $cached->isNotEmpty() && (int) ($cached->first()->school_id ?? 0) === $schoolId) {
+            return $cached;
         }
+
+        $all_styles = SmStyle::where('school_id', $schoolId)->where('active_status', 1)->get();
+        session()->put('all_styles', $all_styles);
+
+        return $all_styles;
     }
 }
 
@@ -1456,7 +1461,24 @@ if (!function_exists('userLanguage')) {
 if (!function_exists('schoolConfig')) {
     function schoolConfig()
     {
-        return app('school_info');
+        $schoolId = function_exists('resolveTenantSchoolId')
+            ? resolveTenantSchoolId()
+            : (Auth::check() ? (int) Auth::user()->school_id : cityPlatformSchoolId());
+
+        if (app()->bound('school_info')) {
+            $info = app('school_info');
+            if ($info && (int) ($info->school_id ?? 0) === $schoolId) {
+                return $info;
+            }
+            app()->forgetInstance('school_info');
+        }
+
+        $settings = SmGeneralSettings::where('school_id', $schoolId)->first();
+        if ($settings) {
+            app()->instance('school_info', $settings);
+        }
+
+        return $settings ?: false;
     }
 }
 if (!function_exists('selectedLanguage')) {
