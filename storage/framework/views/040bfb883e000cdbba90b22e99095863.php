@@ -20,7 +20,6 @@
     <?php if(!empty($usingLatestFallback)): ?>
         <div class="alert alert-info">
             No snapshot for <strong><?php echo e($date); ?></strong>. Showing the latest stored metrics per school.
-            Run <code>php artisan city:aggregate-metrics --date=<?php echo e($date); ?></code> to fill this date.
         </div>
     <?php endif; ?>
 
@@ -264,11 +263,7 @@
                                         </tr>
                                     <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
                                         <tr>
-                                            <td colspan="14">
-                                                No metrics yet. Run:
-                                                <code>php artisan city:aggregate-metrics</code>
-                                                after schools are onboarded.
-                                            </td>
+                                            <td colspan="14">No metrics available yet for the selected date.</td>
                                         </tr>
                                     <?php endif; ?>
                                 </tbody>
@@ -333,7 +328,7 @@
                                             <td><?php echo e(number_format($row->total_mark, 1)); ?></td>
                                         </tr>
                                     <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
-                                        <tr><td colspan="7">No exam snapshots yet. Run <code>php artisan city:aggregate-metrics</code>.</td></tr>
+                                        <tr><td colspan="7">No exam results for the selected term yet.</td></tr>
                                     <?php endif; ?>
                                 </tbody>
                             </table>
@@ -376,10 +371,7 @@
                                         </tr>
                                     <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
                                         <tr>
-                                            <td colspan="6">
-                                                No trend yet. Backfill with
-                                                <code>php artisan city:aggregate-metrics --days=30</code>
-                                            </td>
+                                            <td colspan="6">No trend data for the last 30 days yet.</td>
                                         </tr>
                                     <?php endif; ?>
                                 </tbody>

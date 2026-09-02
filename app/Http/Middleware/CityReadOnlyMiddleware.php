@@ -27,6 +27,11 @@ class CityReadOnlyMiddleware
             return $next($request);
         }
 
+        // Logout and other auth/session actions are not school mutations.
+        if ($this->isAuthSessionRoute($request)) {
+            return $next($request);
+        }
+
         if (function_exists('cityRedirectIfBreakGlassExpired')) {
             $expired = cityRedirectIfBreakGlassExpired($request);
             if ($expired) {
@@ -123,5 +128,18 @@ class CityReadOnlyMiddleware
         }
 
         return false;
+    }
+
+    /**
+     * Auth/session routes must work for city officers (logout, student logout).
+     */
+    private function isAuthSessionRoute($request): bool
+    {
+        $name = optional($request->route())->getName();
+        if (in_array($name, ['logout', 'student-logout'], true)) {
+            return true;
+        }
+
+        return $request->is('logout', 'student-logout');
     }
 }

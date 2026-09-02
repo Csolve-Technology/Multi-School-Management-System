@@ -124,7 +124,10 @@ Break-glass flow: City Dashboard or school drill-down → Enter school → reaso
 - `app('permission')` returns the role's route list so `userPermission()` and the role middleware actually enforce menus.
 - New schools receive a full copy of System role permissions via `city:sync-permissions`.
 - `User::$school_id` resolves to the break-glass target while a session is active, so controllers that read `Auth::user()->school_id` stay correctly scoped.
-- City officers are blocked from mutating school operational routes unless break-glass is open (`CityReadOnlyMiddleware`). Read-only break-glass still allows GET and datatable/search POSTs.
+- City officers are blocked from mutating school operational routes unless break-glass is open (`CityReadOnlyMiddleware`). Read-only break-glass still allows GET and datatable/search POSTs. Logout is always allowed.
+- The **City Education** sidebar is shown only to city officers (`shouldShowCitySidebar`). School admins never see city menu items.
+- Org admins can **Edit** and **Delete** onboarded schools from **City → Schools** (`city.schools.configure`, `city.schools.destroy`). Delete deactivates the tenant and frees the domain key.
+- After upgrading, run `php artisan city:sync-city-role-permissions --replace` so city routes stay off school admin roles.
 - Expired break-glass returns the officer to `/city/dashboard` instead of a 403 page.
 - `?school_id=` on operational queries is only honoured when the user may act as that tenant (`cityCanActAsSchool`), so city officers cannot read another school’s students without break-glass.
 - Role 22 is fail-closed: missing `assign_permissions` no longer means “allow all”. Run `city:sync-city-role-permissions`.

@@ -91,8 +91,40 @@ class CitySyncCityRolePermissions extends Command
         $this->info('Assigned ' . count($permissionIds) . ' city permission(s) to role #' . $roleId . ' on school #' . $schoolId . ' (+' . count($rows) . ' new).');
 
         $this->syncCitySidebars($roleId, $routes, $schoolId);
+        $this->stripCityPermissionsFromNonCityRoles($permissionIds, $roleId, $schoolId);
         $this->line('City officers should re-login so the sidebar refreshes.');
         return 0;
+    }
+
+    /**
+     * City routes must not appear on school admin roles or non-platform schools.
+     */
+    private function stripCityPermissionsFromNonCityRoles(array $permissionIds, int $cityRoleId, int $platformSchoolId): void
+    {
+        if (!$permissionIds) {
+            return;
+        }
+
+        $removed = DB::table('assign_permissions')
+            ->whereIn('permission_id', $permissionIds)
+            ->where(function ($q) use ($cityRoleId, $platformSchoolId) {
+                $q->where('role_id', '!=', $cityRoleId)
+                    ->orWhere('school_id', '!=', $platformSchoolId);
+            })
+            ->delete();
+
+        if (class_exists(Sidebar::class) && Schema::hasTable('sidebars')) {
+            Sidebar::whereIn('permission_id', $permissionIds)
+                ->where(function ($q) use ($cityRoleId, $platformSchoolId) {
+                    $q->where('role_id', '!=', $cityRoleId)
+                        ->orWhere('school_id', '!=', $platformSchoolId);
+                })
+                ->delete();
+        }
+
+        if ($removed) {
+            $this->info("Removed {$removed} city permission assignment(s) from non-city roles / schools.");
+        }
     }
 
     /**

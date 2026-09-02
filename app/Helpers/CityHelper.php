@@ -290,8 +290,8 @@ if (!function_exists('cityRedirectIfBreakGlassExpired')) {
         }
 
         $routeName = optional($request->route())->getName();
-        if (in_array($routeName, ['city.exit-school', 'city.dashboard', 'login'], true)
-            || $request->is('city/exit-school') || $request->is('city/dashboard')) {
+        if (in_array($routeName, ['city.exit-school', 'city.dashboard', 'login', 'logout', 'student-logout'], true)
+            || $request->is('city/exit-school', 'city/dashboard', 'logout', 'student-logout')) {
             activeBreakGlass();
             return null;
         }
@@ -628,6 +628,34 @@ if (!function_exists('isCityOfficerInCityMode')) {
             return false;
         }
         return true;
+    }
+}
+
+if (!function_exists('shouldShowCitySidebar')) {
+    /**
+     * City Education sidebar is only for city officers on the platform tenant,
+     * not for school admins or break-glass school sessions.
+     */
+    function shouldShowCitySidebar($user = null): bool
+    {
+        $user = $user ?: Auth::user();
+        if (!$user || !function_exists('isCityOfficer') || !isCityOfficer($user)) {
+            return false;
+        }
+        if (function_exists('activeBreakGlass') && activeBreakGlass($user)) {
+            return false;
+        }
+        if (function_exists('isCityOfficerInCityMode') && isCityOfficerInCityMode($user)) {
+            return true;
+        }
+        // Platform superadmin with city org access (role 1 on platform school).
+        if ((int) $user->role_id === 1
+            && ($user->is_administrator ?? 'no') === 'yes'
+            && (int) ($user->home_school_id ?? $user->school_id) === cityPlatformSchoolId()) {
+            return true;
+        }
+
+        return false;
     }
 }
 

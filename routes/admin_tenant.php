@@ -132,6 +132,8 @@ Route::group(['middleware' => ['XSS', 'subscriptionAccessUrl']], function  (){
             Route::get('schools/{schoolId}', 'Admin\City\CityDashboardController@show')->name('city.schools.show')->where('schoolId', '[0-9]+')->middleware('userRolePermission:city.schools.show');
             Route::get('schools/{schoolId}/configure', 'Admin\City\CityDashboardController@configureForm')->name('city.schools.configure')->where('schoolId', '[0-9]+')->middleware('userRolePermission:city.schools.configure');
             Route::post('schools/{schoolId}/configure', 'Admin\City\CityDashboardController@configureUpdate')->name('city.schools.configure.update')->where('schoolId', '[0-9]+')->middleware('userRolePermission:city.schools.configure');
+            Route::delete('schools/{schoolId}', 'Admin\City\CityDashboardController@destroySchool')->name('city.schools.destroy')->where('schoolId', '[0-9]+')->middleware('userRolePermission:city.schools.destroy');
+            Route::post('schools/{schoolId}/delete', 'Admin\City\CityDashboardController@destroySchool')->name('city.schools.destroy.post')->where('schoolId', '[0-9]+')->middleware('userRolePermission:city.schools.destroy');
             Route::get('export', 'Admin\City\CityDashboardController@export')->name('city.export')->middleware('userRolePermission:city.export');
             Route::get('audit', 'Admin\City\CityDashboardController@auditLog')->name('city.audit')->middleware('userRolePermission:city.audit');
             Route::post('enter-school/{schoolId}', 'Admin\City\CityDashboardController@enterSchool')->name('city.enter-school')->middleware('userRolePermission:city.enter-school');

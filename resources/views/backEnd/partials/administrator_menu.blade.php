@@ -12,7 +12,7 @@
         @lang('common.dashboard')
     </a>
     </li>
-    @if(function_exists('isCityOfficer') && isCityOfficer() && !activeBreakGlass())
+    @if(!empty($show_city_sidebar) && function_exists('shouldShowCitySidebar') && shouldShowCitySidebar() && !activeBreakGlass())
     <li>
         <a href="{{ route('city.dashboard') }}">
             <span class="flaticon-analytics"></span>

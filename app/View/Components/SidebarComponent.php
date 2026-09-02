@@ -32,6 +32,7 @@ class SidebarComponent extends Component
 
         $data['sidebar_menus'] = sidebar_menus($roleId);
         $data['city_mode'] = function_exists('isCityOfficerInCityMode') && isCityOfficerInCityMode();
+        $data['show_city_sidebar'] = function_exists('shouldShowCitySidebar') && shouldShowCitySidebar();
         $data['has_city_sidebar'] = false;
 
         if ($data['city_mode']) {
@@ -39,6 +40,11 @@ class SidebarComponent extends Component
                 return $this->isCitySidebarNode($menu);
             })->values();
             $data['has_city_sidebar'] = $data['sidebar_menus']->isNotEmpty();
+        } elseif (!$data['show_city_sidebar']) {
+            $data['sidebar_menus'] = $data['sidebar_menus']->filter(function ($menu) {
+                return !$this->isCitySidebarNode($menu);
+            })->values();
+            $data['has_city_sidebar'] = false;
         } else {
             $data['has_city_sidebar'] = $data['sidebar_menus']->contains(function ($menu) {
                 return $this->isCitySidebarNode($menu);

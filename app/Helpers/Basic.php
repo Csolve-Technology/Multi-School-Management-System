@@ -468,6 +468,10 @@ if (!function_exists('sidebarPermission')) {
         $user = auth()->user();
         if ($permission->permission_section == 1) return true;
 
+        if (function_exists('isCityRouteName') && isCityRouteName($permission->route ?? '')) {
+            return function_exists('shouldShowCitySidebar') && shouldShowCitySidebar($user);
+        }
+
         if($permission->route == 'menumanage.index' && is_role_based_sidebar()){
             if(moduleStatusCheck('Saas')){
                 return false;

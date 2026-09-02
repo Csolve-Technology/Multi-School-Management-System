@@ -13,6 +13,8 @@ use App\Services\CityTenantProvisioner;
 use App\SmFeesPayment;
 use App\SmGeneralSettings;
 use App\SmSchool;
+use App\SmStudent;
+use App\User;
 use Brian2694\Toastr\Facades\Toastr;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -149,11 +151,13 @@ class CityDashboardController extends Controller
         $ids = count($allowed) ? $allowed : (cityManagedSchoolIds() ?: [0]);
         $schools = SmSchool::with('organization')
             ->whereIn('id', $ids)
+            ->where('active_status', 1)
             ->orderBy('school_name')
             ->get();
         $canOnboard = cityCanOnboardSchools();
+        $canManage = $canOnboard;
 
-        return view('backEnd.city.schools', compact('schools', 'canOnboard'));
+        return view('backEnd.city.schools', compact('schools', 'canOnboard', 'canManage'));
     }
 
     public function onboardForm()
@@ -337,6 +341,74 @@ class CityDashboardController extends Controller
         return redirect()->route('city.schools.show', $school->id);
     }
 
+    public function destroySchool(Request $request, $schoolId)
+    {
+        $school = $this->configurableSchool((int) $schoolId);
+        if (!$school) {
+            return redirect()->route('city.schools');
+        }
+
+        if ((int) $school->id === cityTemplateSchoolId()) {
+            Toastr::error('The template school cannot be deleted.', 'Denied');
+            return redirect()->route('city.schools.show', $school->id);
+        }
+
+        $request->validate([
+            'confirm_name' => 'required|string|max:200',
+        ]);
+
+        if (trim($request->confirm_name) !== trim($school->school_name)) {
+            Toastr::error('Confirmation name did not match. School was not deleted.', 'Failed');
+            return redirect()->route('city.schools.show', $school->id);
+        }
+
+        if (Schema::hasTable('break_glass_logs')) {
+            $openSession = BreakGlassLog::where('school_id', $school->id)->whereNull('ended_at')->exists();
+            if ($openSession) {
+                Toastr::error('Close any active break-glass session for this school before deleting.', 'Denied');
+                return redirect()->route('city.schools.show', $school->id);
+            }
+        }
+
+        $studentCount = Schema::hasTable('sm_students')
+            ? SmStudent::withoutGlobalScopes()->where('school_id', $school->id)->count()
+            : 0;
+
+        if ($studentCount > 0 && !$request->boolean('confirm_force')) {
+            Toastr::error("This school has {$studentCount} student record(s). Check “Remove anyway” to deactivate it.", 'Denied');
+            return redirect()->route('city.schools.show', $school->id);
+        }
+
+        $oldDomain = $school->domain;
+        $school->active_status = 0;
+        $school->domain = $oldDomain . '_removed_' . $school->id . '_' . time();
+        $school->save();
+
+        if (Schema::hasTable('users')) {
+            User::withoutGlobalScopes()
+                ->where('school_id', $school->id)
+                ->update(['active_status' => 0]);
+        }
+
+        Cache::forget('city_allowed_schools_' . Auth::id());
+
+        Log::info('city.school.delete', [
+            'actor' => Auth::id(),
+            'school_id' => $school->id,
+            'old_domain' => $oldDomain,
+            'student_count' => $studentCount,
+        ]);
+        if (function_exists('cityLogAdminAction')) {
+            cityLogAdminAction('delete', (int) $school->id, [
+                'old_domain' => $oldDomain,
+                'student_count' => $studentCount,
+            ]);
+        }
+
+        Toastr::success('School deactivated and removed from the city list. Domain key was freed for reuse.', 'Success');
+        return redirect()->route('city.schools');
+    }
+
     public function show(Request $request, $schoolId)
     {
         $schoolId = (int) $schoolId;
@@ -389,6 +461,10 @@ class CityDashboardController extends Controller
 
         $academicYearOptions = $this->academicYearOptions([$schoolId]);
         $examTermOptions = $this->examTermOptions([$schoolId]);
+        $canManage = cityCanOnboardSchools();
+        $studentCount = Schema::hasTable('sm_students')
+            ? SmStudent::withoutGlobalScopes()->where('school_id', $schoolId)->count()
+            : 0;
 
         return view('backEnd.city.school-show', compact(
             'school',
@@ -402,7 +478,9 @@ class CityDashboardController extends Controller
             'academicYear',
             'examTerm',
             'academicYearOptions',
-            'examTermOptions'
+            'examTermOptions',
+            'canManage',
+            'studentCount'
         ));
     }
 

@@ -47,7 +47,7 @@
                 Session::get('isSchoolAdmin') == false &&
                 Auth::user()->role_id == 1)
                 @include('saas::menu.Saas')
-                @if(function_exists('isCityOfficer') && isCityOfficer() && !activeBreakGlass() && empty($city_mode))
+                @if(!empty($show_city_sidebar) && function_exists('shouldShowCitySidebar') && shouldShowCitySidebar() && !activeBreakGlass() && empty($city_mode))
                     <li>
                         <a href="{{ route('city.dashboard') }}">
                             <div class="nav_icon_small"><span class="fas fa-city"></span></div>
@@ -60,7 +60,7 @@
                 Session::get('isSchoolAdmin') == false &&
                 moduleStatusCheck('SaasHr') == true)
                 @include('saas::menu.Saas')
-                @if(function_exists('isCityOfficer') && isCityOfficer() && !activeBreakGlass() && empty($city_mode))
+                @if(!empty($show_city_sidebar) && function_exists('shouldShowCitySidebar') && shouldShowCitySidebar() && !activeBreakGlass() && empty($city_mode))
                     <li>
                         <a href="{{ route('city.dashboard') }}">
                             <div class="nav_icon_small"><span class="fas fa-city"></span></div>
@@ -70,7 +70,7 @@
                 @endif
             @else
 
-                @if(function_exists('isCityOfficer') && isCityOfficer() && !activeBreakGlass() && empty($city_mode))
+                @if(!empty($show_city_sidebar) && function_exists('shouldShowCitySidebar') && shouldShowCitySidebar() && !activeBreakGlass() && empty($city_mode))
                     <li>
                         <a href="{{ route('city.dashboard') }}">
                             <div class="nav_icon_small"><span class="fas fa-city"></span></div>
@@ -78,7 +78,7 @@
                         </a>
                     </li>
                 @endif
-                @if(!empty($city_mode) && empty($has_city_sidebar))
+                @if(!empty($city_mode) && empty($has_city_sidebar) && !empty($show_city_sidebar))
                     <li>
                         <a href="{{ route('city.dashboard') }}">
                             <div class="nav_icon_small"><span class="fas fa-city"></span></div>

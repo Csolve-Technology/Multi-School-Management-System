@@ -20,6 +20,30 @@ Workflow file: [`.github/workflows/deploy-cpanel.yml`](../.github/workflows/depl
 
 ### One-time: server
 
+**If `public_html` already has a manual upload** (you see “destination path '.' already exists”):
+
+Do **not** `git clone` into `.`. Back up `.env`, then turn the folder into a git checkout:
+
+```bash
+cd ~/public_html
+cp .env ~/.env.mmcityschool.backup
+# optional: cp -a storage/app/public ~/storage_uploads_backup
+
+git init
+git remote add origin git@github.com:Damina-Tech/Multi-School-Management-System.git
+git fetch origin main
+git reset --hard origin/main
+
+cp ~/.env.mmcityschool.backup .env
+cp .htaccess.production .htaccess
+chmod +x scripts/cpanel-deploy.sh
+bash scripts/cpanel-deploy.sh
+```
+
+Set up the **deploy SSH key** below first so `git fetch` works. Use `git@github.com:...` — not HTTPS with your GitHub password.
+
+**Fresh empty folder** (no existing site):
+
 1. **Enable SSH** in cPanel (Terminal or SSH Access).
 2. **Clone the repo** into the site folder (same path as document root):
 
@@ -29,7 +53,7 @@ cd ~
 # cp public_html/.env ~/env.backup
 
 cd /home/USERNAME/mmcityschool.com   # your document root
-git clone https://github.com/Damina-Tech/Multi-School-Management-System.git .
+git clone git@github.com:Damina-Tech/Multi-School-Management-System.git .
 git checkout main
 ```
 
@@ -150,6 +174,8 @@ Push to whichever repo you connected on the server / in GitHub Actions secrets.
 |---|---|
 | Action fails “permission denied (publickey)” | Authorize Actions public key in cPanel; check `CPANEL_SSH_KEY` |
 | `git pull` fails on server | Add deploy key to GitHub; test SSH to github.com from server |
+| `destination path '.' already exists` | Use `git init` + `git fetch` + `git reset --hard` (see above); do not clone into non-empty folder |
+| `Password authentication is not supported` | Use SSH (`git@github.com:...`) with a deploy key, or HTTPS with a Personal Access Token — not your GitHub password |
 | `composer: command not found` | Use full path in script: `/opt/cpanel/composer/bin/composer` or install composer in cPanel |
 | Site 500 after deploy | `storage` permissions; missing `.env`; run deploy script manually and read `storage/logs/laravel-*.log` |
 | `.htaccess` wrong | Ensure `.htaccess.production` deployed as `.htaccess` |

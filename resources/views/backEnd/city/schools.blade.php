@@ -41,8 +41,11 @@
                                     <td>{{ $school->active_status == 1 ? 'Active' : 'Inactive' }}</td>
                                     <td>
                                         <a href="{{ route('city.schools.show', $school->id) }}" class="primary-btn small fix-gr-bg">Details</a>
-                                        @if(!empty($canOnboard) && userPermission('city.schools.configure') && (int)$school->id !== cityPlatformSchoolId())
-                                            <a href="{{ route('city.schools.configure', $school->id) }}" class="primary-btn small tr-bg">Configure</a>
+                                        @if(!empty($canManage) && userPermission('city.schools.configure') && (int)$school->id !== cityPlatformSchoolId())
+                                            <a href="{{ route('city.schools.configure', $school->id) }}" class="primary-btn small tr-bg">Edit</a>
+                                        @endif
+                                        @if(!empty($canManage) && userPermission('city.schools.destroy') && (int)$school->id !== cityPlatformSchoolId() && (int)$school->id !== cityTemplateSchoolId())
+                                            <a href="{{ route('city.schools.show', $school->id) }}#delete-school" class="primary-btn small bg-danger text-white">Delete</a>
                                         @endif
                                     </td>
                                 </tr>

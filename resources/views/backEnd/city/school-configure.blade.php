@@ -1,12 +1,12 @@
 @extends('backEnd.master')
 @section('title')
-    Configure {{ $school->school_name }}
+    Edit {{ $school->school_name }}
 @endsection
 @section('mainContent')
     <section class="sms-breadcrumb mb-20">
         <div class="container-fluid">
             <div class="row">
-                <div class="col-lg-6"><h1>Configure school</h1></div>
+                <div class="col-lg-6"><h1>Edit school</h1></div>
                 <div class="col-lg-6 text-right mt-10">
                     <a href="{{ route('city.schools.show', $school->id) }}" class="primary-btn small fix-gr-bg">Details</a>
                     <a href="{{ route('city.schools') }}" class="primary-btn small fix-gr-bg">Schools</a>

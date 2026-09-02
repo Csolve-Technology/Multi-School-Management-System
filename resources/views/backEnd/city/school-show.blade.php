@@ -13,9 +13,10 @@
                 <div class="col-lg-6 text-right mt-10">
                     <a href="{{ route('city.dashboard', ['date' => $date, 'academic_year' => $academicYear, 'exam_term' => $examTerm]) }}" class="primary-btn small fix-gr-bg">Dashboard</a>
                     <a href="{{ route('city.schools') }}" class="primary-btn small fix-gr-bg">All schools</a>
-                    @if(function_exists('cityCanOnboardSchools') && cityCanOnboardSchools() && userPermission('city.schools.configure') && (int)$school->id !== cityPlatformSchoolId())
-                        <a href="{{ route('city.schools.configure', $school->id) }}" class="primary-btn small tr-bg">Configure</a>
+                    @if(!empty($canManage) && userPermission('city.schools.configure') && (int)$school->id !== cityPlatformSchoolId())
+                        <a href="{{ route('city.schools.configure', $school->id) }}" class="primary-btn small tr-bg">Edit</a>
                     @endif
+                    @include('backEnd.city.partials.school_delete_modal', ['school' => $school, 'canManage' => $canManage ?? false, 'studentCount' => $studentCount ?? 0])
                     @include('backEnd.city.partials.break_glass_enter_modal', [
                         'breakGlassSchoolId' => $school->id,
                         'breakGlassSchoolName' => $school->school_name,
@@ -252,4 +253,13 @@
             </div>
         </div>
     </section>
+@endsection
+@section('script')
+    <script>
+        $(function () {
+            if (window.location.hash === '#delete-school') {
+                $('#cityDeleteSchoolModal').modal('show');
+            }
+        });
+    </script>
 @endsection

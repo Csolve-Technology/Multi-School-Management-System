@@ -125,6 +125,21 @@ class CityCheckIsolation extends Command
             $this->info('Expired break-glass redirects to city.dashboard.');
         }
 
+        if (strpos($readOnly, 'isAuthSessionRoute') === false || strpos($readOnly, "'logout'") === false) {
+            $this->error('CityReadOnlyMiddleware must allow logout for city officers.');
+            $ok = false;
+        } else {
+            $this->info('City officers can logout without break-glass.');
+        }
+
+        $helper = File::get(app_path('Helpers/CityHelper.php'));
+        if (strpos($helper, 'shouldShowCitySidebar') === false) {
+            $this->error('CityHelper must define shouldShowCitySidebar for sidebar isolation.');
+            $ok = false;
+        } else {
+            $this->info('City sidebar hidden from non-city users via shouldShowCitySidebar.');
+        }
+
         $this->line('');
         $this->line('Manual isolation (browser, as each actor):');
         $this->line('  1. City officer, no break-glass: /student-list → 403 (or city dashboard), not another school’s students.');
