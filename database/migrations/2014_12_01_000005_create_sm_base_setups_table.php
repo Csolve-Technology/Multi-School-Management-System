@@ -76,6 +76,11 @@ class CreateSmBaseSetupsTable extends Migration
                 'base_setup_name' => 'Protestantism',
                 'created_at' => date('Y-m-d h:i:s'),
             ],
+            [
+                'base_group_id' => 2,
+                'base_setup_name' => 'Orthodox',
+                'created_at' => date('Y-m-d h:i:s'),
+            ],
 
             [
                 'base_group_id' => 3,
