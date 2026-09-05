@@ -473,6 +473,7 @@
                                                                     </div>
                                                                 </div>
                                                             @endif
+                                                            @include('backEnd.studentInformation.partials.ethiopia_personal_fields', ['student' => $student])
                                                             @if (is_show('photo'))
                                                                 <div class="col-lg-6 mt-4">
                                                                     <div class="primary_input">
@@ -625,6 +626,7 @@
                                                                     </div>
                                                                 </div>
                                                             @endif
+                                                            @include('backEnd.studentInformation.partials.ethiopia_location_fields', ['student' => $student])
                                                         </div>
                                                     </div>
                                                 </div>
@@ -1011,6 +1013,7 @@
                                                                 src="{{ @$student->parents->mothers_photo ? asset($student->parents->mothers_photo) : '' }}"
                                                                 alt="" id="motherImageShow" height="100%" width="100%">
                                                             </div>
+                                                            @include('backEnd.studentInformation.partials.ethiopia_parent_fields', ['parents' => $student->parents ?? null])
                                                         </div>
                                                     </div>
                                                 </div>
@@ -2330,5 +2333,16 @@
             getFileName($(this).val(), '#placeholderGuardiansName');
             imageChangeWithFile($(this)[0], '#guardianImageShow');
         });
+
+        function toggleDisabilityDescription() {
+            var val = $('#student_disability').val();
+            if (val === 'yes') {
+                $('#disability_description_wrap').removeClass('d-none');
+            } else {
+                $('#disability_description_wrap').addClass('d-none');
+            }
+        }
+        $(document).on('change', '#student_disability', toggleDisabilityDescription);
+        toggleDisabilityDescription();
     </script>
 @endsection

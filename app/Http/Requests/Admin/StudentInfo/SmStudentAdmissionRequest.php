@@ -194,6 +194,66 @@ class SmStudentAdmissionRequest extends FormRequest
             'ifsc_code'=>[Rule::requiredIf(function () use ($field) {
                 return in_array('ifsc_code', $field);
             })],
+            'admission_type'=>[Rule::requiredIf(function () use ($field) {
+                return in_array('admission_type', $field);
+            }), 'nullable', Rule::in(array_keys(config('student_ethiopia.admission_types', [])))],
+            'middle_name'=>[Rule::requiredIf(function () use ($field) {
+                return in_array('middle_name', $field);
+            }), 'nullable', 'max:100'],
+            'disability'=>[Rule::requiredIf(function () use ($field) {
+                return in_array('disability', $field);
+            }), 'nullable', Rule::in(array_keys(config('student_ethiopia.disability_options', [])))],
+            'disability_description'=>[
+                Rule::requiredIf(function () use ($field) {
+                    return ($this->disability === 'yes') && (in_array('disability_description', $field) || in_array('disability', $field));
+                }),
+                'nullable', 'max:500',
+            ],
+            'country_of_birth'=>[Rule::requiredIf(function () use ($field) {
+                return in_array('country_of_birth', $field);
+            }), 'nullable', 'max:100'],
+            'region_of_birth'=>[Rule::requiredIf(function () use ($field) {
+                return in_array('region_of_birth', $field);
+            }), 'nullable', 'max:100'],
+            'zone_of_birth'=>[Rule::requiredIf(function () use ($field) {
+                return in_array('zone_of_birth', $field);
+            }), 'nullable', 'max:100'],
+            'woreda_of_birth'=>[Rule::requiredIf(function () use ($field) {
+                return in_array('woreda_of_birth', $field);
+            }), 'nullable', 'max:100'],
+            'nationality'=>[Rule::requiredIf(function () use ($field) {
+                return in_array('nationality', $field);
+            }), 'nullable', 'max:100'],
+            'region'=>[Rule::requiredIf(function () use ($field) {
+                return in_array('region', $field);
+            }), 'nullable', 'max:100'],
+            'zone'=>[Rule::requiredIf(function () use ($field) {
+                return in_array('zone', $field);
+            }), 'nullable', 'max:100'],
+            'woreda'=>[Rule::requiredIf(function () use ($field) {
+                return in_array('woreda', $field);
+            }), 'nullable', 'max:100'],
+            'kebele'=>[Rule::requiredIf(function () use ($field) {
+                return in_array('kebele', $field);
+            }), 'nullable', 'max:100'],
+            'area'=>[Rule::requiredIf(function () use ($field) {
+                return in_array('area', $field);
+            }), 'nullable', 'max:100'],
+            'student_economic_status'=>[Rule::requiredIf(function () use ($field) {
+                return in_array('student_economic_status', $field);
+            }), 'nullable', Rule::in(array_keys(config('student_ethiopia.economic_status', [])))],
+            'parent_status'=>[Rule::requiredIf(function () use ($field) {
+                return in_array('parent_status', $field);
+            }), 'nullable', Rule::in(array_keys(config('student_ethiopia.parent_status', [])))],
+            'fathers_education_level'=>[Rule::requiredIf(function () use ($field) {
+                return !$this->parent_id && !$this->staff_parent && in_array('fathers_education_level', $field);
+            }), 'nullable', Rule::in(array_keys(config('student_ethiopia.education_levels', [])))],
+            'mothers_education_level'=>[Rule::requiredIf(function () use ($field) {
+                return !$this->parent_id && !$this->staff_parent && in_array('mothers_education_level', $field);
+            }), 'nullable', Rule::in(array_keys(config('student_ethiopia.education_levels', [])))],
+            'family_head_gender'=>[Rule::requiredIf(function () use ($field) {
+                return !$this->parent_id && !$this->staff_parent && in_array('family_head_gender', $field);
+            }), 'nullable', Rule::in(array_keys(config('student_ethiopia.family_head_gender', [])))],
             'document_file_1' => [
                 Rule::requiredIf(function () use ($field) {
                     return in_array('document_file_1', $field);

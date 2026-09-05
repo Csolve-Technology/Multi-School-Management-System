@@ -176,6 +176,7 @@
             </div>
         @endif
         {{-- end --}}
+        @include('backEnd.studentInformation.partials.ethiopia_profile_fields')
         @if (is_show('current_address'))
             <div class="single-info">
                 <div class="row">
@@ -257,6 +258,22 @@
                         </div>
                     </div>
                 @endif
+                @if (is_show('fathers_education_level'))
+                    <div class="single-info">
+                        <div class="row">
+                            <div class="col-lg-4 col-md-6">
+                                <div class="">
+                                    @lang('student.fathers_education_level')
+                                </div>
+                            </div>
+                            <div class="col-lg-8 col-md-7">
+                                <div class="">
+                                    {{ config('student_ethiopia.education_levels.' . (optional($student_detail->parents)->fathers_education_level ?? ''), optional($student_detail->parents)->fathers_education_level) }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @endif
                 @if (is_show('fathers_phone'))
                     <div class="single-info">
                         <div class="row">
@@ -319,6 +336,38 @@
                         @endif
                     </div>
                 </div>
+                @if (is_show('mothers_education_level'))
+                    <div class="single-info">
+                        <div class="row">
+                            <div class="col-lg-4 col-md-6">
+                                <div class="">
+                                    @lang('student.mothers_education_level')
+                                </div>
+                            </div>
+                            <div class="col-lg-8 col-md-7">
+                                <div class="">
+                                    {{ config('student_ethiopia.education_levels.' . (optional($student_detail->parents)->mothers_education_level ?? ''), optional($student_detail->parents)->mothers_education_level) }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+                @if (is_show('family_head_gender'))
+                    <div class="single-info">
+                        <div class="row">
+                            <div class="col-lg-4 col-md-6">
+                                <div class="">
+                                    @lang('student.family_head_gender')
+                                </div>
+                            </div>
+                            <div class="col-lg-8 col-md-7">
+                                <div class="">
+                                    {{ config('student_ethiopia.family_head_gender.' . (optional($student_detail->parents)->family_head_gender ?? ''), optional($student_detail->parents)->family_head_gender) }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @endif
                 @if (is_show('mothers_phone'))
                     <div class="single-info">
                         <div class="row">

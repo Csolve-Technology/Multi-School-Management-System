@@ -196,6 +196,8 @@ class CityTenantProvisioner
             }
             $inserted += $cloned;
             Cache::forget('student_field_' . $schoolId);
+        } else {
+            $inserted += $this->ensureMissingStudentRegistrationFields($schoolId, $academicId);
         }
 
         if (Schema::hasTable('sm_staff_registration_fields')
@@ -208,6 +210,57 @@ class CityTenantProvisioner
         }
 
         return $inserted;
+    }
+
+    /**
+     * Add newly introduced Ethiopia reporting fields without wiping existing toggles.
+     */
+    private function ensureMissingStudentRegistrationFields(int $schoolId, ?int $academicId): int
+    {
+        $fields = config('student_ethiopia.registration_fields', []);
+        if (!$fields || !Schema::hasTable('sm_student_registration_fields')) {
+            return 0;
+        }
+
+        $existing = DB::table('sm_student_registration_fields')
+            ->where('school_id', $schoolId)
+            ->whereIn('field_name', $fields)
+            ->pluck('field_name')
+            ->all();
+
+        $missing = array_values(array_diff($fields, $existing));
+        if (!$missing) {
+            return 0;
+        }
+
+        $maxPos = (int) DB::table('sm_student_registration_fields')
+            ->where('school_id', $schoolId)
+            ->max('position');
+        $now = now();
+        $rows = [];
+        foreach ($missing as $i => $name) {
+            $rows[] = [
+                'field_name' => $name,
+                'label_name' => $name,
+                'is_show' => 1,
+                'active_status' => 1,
+                'is_required' => 0,
+                'student_edit' => 0,
+                'parent_edit' => 0,
+                'type' => 1,
+                'position' => $maxPos + $i + 1,
+                'school_id' => $schoolId,
+                'academic_id' => $academicId,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        DB::table('sm_student_registration_fields')->insert($rows);
+        Cache::forget('student_field_' . $schoolId);
+        $this->log('added ' . count($rows) . ' missing student registration field(s)');
+
+        return count($rows);
     }
 
     private function cloneTable(string $table, int $template, int $schoolId, ?int $academicId): int
@@ -309,26 +362,33 @@ class CityTenantProvisioner
         }
 
         $fields = [
-            'session', 'class', 'section', 'roll_number', 'admission_number', 'first_name', 'last_name',
+            'session', 'class', 'section', 'roll_number', 'admission_number', 'first_name', 'middle_name', 'last_name',
             'gender', 'date_of_birth', 'blood_group', 'email_address', 'caste', 'phone_number', 'religion',
-            'admission_date', 'student_category_id', 'student_group_id', 'height', 'weight', 'photo',
-            'fathers_name', 'fathers_occupation', 'fathers_phone', 'fathers_photo', 'mothers_name',
-            'mothers_occupation', 'mothers_phone', 'mothers_photo', 'guardians_name', 'guardians_email',
+            'admission_date', 'admission_type', 'student_category_id', 'student_group_id', 'height', 'weight',
+            'disability', 'disability_description', 'photo',
+            'fathers_name', 'fathers_occupation', 'fathers_education_level', 'fathers_phone', 'fathers_photo',
+            'mothers_name', 'mothers_occupation', 'mothers_education_level', 'mothers_phone', 'mothers_photo',
+            'family_head_gender',
+            'guardians_name', 'guardians_email',
             'guardians_photo', 'guardians_phone', 'guardians_occupation', 'guardians_address',
-            'current_address', 'permanent_address', 'route', 'vehicle', 'dormitory_name', 'room_number',
+            'current_address', 'permanent_address', 'region', 'zone', 'woreda', 'kebele', 'area',
+            'country_of_birth', 'region_of_birth', 'zone_of_birth', 'woreda_of_birth', 'nationality',
+            'student_economic_status', 'parent_status',
+            'route', 'vehicle', 'dormitory_name', 'room_number',
             'national_id_number', 'local_id_number', 'bank_account_number', 'bank_name',
             'previous_school_details', 'additional_notes', 'ifsc_code', 'document_file_1', 'document_file_2',
             'document_file_3', 'document_file_4', 'custom_field',
         ];
 
         $required = ['session', 'class', 'section', 'first_name', 'last_name', 'gender', 'date_of_birth', 'guardians_email', 'phone_number'];
-        $studentEdit = ['roll_number', 'first_name', 'last_name', 'gender', 'date_of_birth', 'phone_number', 'email_address'];
+        $studentEdit = ['roll_number', 'first_name', 'middle_name', 'last_name', 'gender', 'date_of_birth', 'phone_number', 'email_address', 'disability', 'disability_description', 'nationality', 'region', 'zone', 'woreda', 'kebele', 'area'];
         $parentEdit = [
-            'first_name', 'last_name', 'gender', 'date_of_birth', 'phone_number', 'email_address',
-            'fathers_name', 'fathers_occupation', 'fathers_phone', 'fathers_photo', 'mothers_name',
-            'mothers_occupation', 'mothers_phone', 'mothers_photo', 'guardians_name', 'guardians_email',
+            'first_name', 'middle_name', 'last_name', 'gender', 'date_of_birth', 'phone_number', 'email_address',
+            'fathers_name', 'fathers_occupation', 'fathers_education_level', 'fathers_phone', 'fathers_photo', 'mothers_name',
+            'mothers_occupation', 'mothers_education_level', 'mothers_phone', 'mothers_photo', 'family_head_gender',
+            'guardians_name', 'guardians_email',
             'guardians_photo', 'guardians_phone', 'guardians_occupation', 'guardians_address',
-            'current_address', 'permanent_address',
+            'current_address', 'permanent_address', 'parent_status',
         ];
 
         $now = now();

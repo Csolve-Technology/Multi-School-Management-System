@@ -216,7 +216,7 @@ class SmStudentAdmissionController extends Controller
 
             $user_stu = new User();
             $user_stu->role_id = 2;
-            $user_stu->full_name = $request->first_name . ' ' . $request->last_name;
+            $user_stu->full_name = trim($request->first_name . ' ' . ($request->middle_name ? $request->middle_name . ' ' : '') . $request->last_name);
             $user_stu->username = $request->phone_number ?: ($request->email_address ?: $request->admission_number);
             $user_stu->email = $request->email_address;
             $user_stu->phone_number = $request->phone_number;
@@ -260,10 +260,12 @@ class SmStudentAdmissionController extends Controller
                     $parent->fathers_name = $request->fathers_name;
                     $parent->fathers_mobile = $request->fathers_phone;
                     $parent->fathers_occupation = $request->fathers_occupation;
+                    $parent->fathers_education_level = $request->fathers_education_level;
                     $parent->fathers_photo = session()->get('fathers_photo') ?? fileUpload($request->file('fathers_photo'), $student_file_destination);
                     $parent->mothers_name = $request->mothers_name;
                     $parent->mothers_mobile = $request->mothers_phone;
                     $parent->mothers_occupation = $request->mothers_occupation;
+                    $parent->mothers_education_level = $request->mothers_education_level;
                     $parent->mothers_photo = session()->get('mothers_photo') ?? fileUpload($request->file('mothers_photo'), $student_file_destination);
                     $parent->guardians_name = $request->guardians_name;
                     $parent->guardians_mobile = $request->guardians_phone;
@@ -271,6 +273,7 @@ class SmStudentAdmissionController extends Controller
                     $parent->guardians_occupation = $request->guardians_occupation;
                     $parent->guardians_relation = $request->relation;
                     $parent->relation = $request->relationButton;
+                    $parent->family_head_gender = $request->family_head_gender;
                     $parent->guardians_photo = $guardians_photo;
                     $parent->guardians_address = $request->guardians_address;
                     $parent->is_guardian = $request->is_guardian;
@@ -303,19 +306,35 @@ class SmStudentAdmissionController extends Controller
             }
 
             $student->first_name = $request->first_name;
+            $student->middle_name = $request->middle_name;
             $student->last_name = $request->last_name;
-            $student->full_name = $request->first_name . ' ' . $request->last_name;
+            $student->full_name = trim($request->first_name . ' ' . ($request->middle_name ? $request->middle_name . ' ' : '') . $request->last_name);
             $student->gender_id = $request->gender;
             $student->date_of_birth = date('Y-m-d', strtotime($request->date_of_birth));
             $student->caste = $request->caste;
             $student->email = $request->email_address;
             $student->mobile = $request->phone_number;
             $student->admission_date = date('Y-m-d', strtotime($request->admission_date));
+            $student->admission_type = $request->admission_type;
             $student->student_photo = session()->get('student_photo') ?? fileUpload($request->photo, $student_file_destination);
             $student->bloodgroup_id = $request->blood_group;
             $student->religion_id = $request->religion;
             $student->height = $request->height;
             $student->weight = $request->weight;
+            $student->disability = $request->disability;
+            $student->disability_description = $request->disability === 'yes' ? $request->disability_description : null;
+            $student->country_of_birth = $request->country_of_birth;
+            $student->region_of_birth = $request->region_of_birth;
+            $student->zone_of_birth = $request->zone_of_birth;
+            $student->woreda_of_birth = $request->woreda_of_birth;
+            $student->nationality = $request->nationality;
+            $student->region = $request->region;
+            $student->zone = $request->zone;
+            $student->woreda = $request->woreda;
+            $student->kebele = $request->kebele;
+            $student->area = $request->area;
+            $student->student_economic_status = $request->student_economic_status;
+            $student->parent_status = $request->parent_status;
             $student->current_address = $request->current_address;
             $student->permanent_address = $request->permanent_address;
             $student->route_list_id = $request->route;
@@ -554,7 +573,7 @@ class SmStudentAdmissionController extends Controller
             $parent = [];
             $username = $request->phone_number ? $request->phone_number : $request->admission_number;
             $phone_number = $request->phone_number;
-            $user_stu = $this->add_user($student_detail->user_id, 2, $username, $request->email_address, $phone_number, $request->first_name . ' ' . $request->last_name);
+            $user_stu = $this->add_user($student_detail->user_id, 2, $username, $request->email_address, $phone_number, trim($request->first_name . ' ' . ($request->middle_name ? $request->middle_name . ' ' : '') . $request->last_name));
 
             if (($request->sibling_id == 0 || $request->sibling_id == 1) && $request->parent_id == "") {
                 $username = $request->guardians_phone ? $request->guardians_phone : $request->guardians_email;
@@ -594,12 +613,14 @@ class SmStudentAdmissionController extends Controller
                     $parent->fathers_name = $request->fathers_name;
                     $parent->fathers_mobile = $request->fathers_phone;
                     $parent->fathers_occupation = $request->fathers_occupation;
+                    $parent->fathers_education_level = $request->fathers_education_level;
                     if($request->fathers_photo != null ) {
                         $parent->fathers_photo = fileUpdate($parent->fathers_photo, $request->fathers_photo, $student_file_destination);
                     }
                     $parent->mothers_name = $request->mothers_name;
                     $parent->mothers_mobile = $request->mothers_phone;
                     $parent->mothers_occupation = $request->mothers_occupation;
+                    $parent->mothers_education_level = $request->mothers_education_level;
                     if($request->mothers_photo != null) {
                         $parent->mothers_photo = fileUpdate($parent->mothers_photo, $request->mothers_photo, $student_file_destination);
                     }
@@ -609,6 +630,7 @@ class SmStudentAdmissionController extends Controller
                     $parent->guardians_occupation = $request->guardians_occupation;
                     $parent->guardians_relation = $request->relation;
                     $parent->relation = $request->relationButton;
+                    $parent->family_head_gender = $request->family_head_gender;
                     if($request->guardians_photo != null) {
                         $parent->guardians_photo = $guardians_photo;
                     }
@@ -633,8 +655,9 @@ class SmStudentAdmissionController extends Controller
                 $student->roll_no = $request->roll_number;
             }
             $student->first_name = $request->first_name;
+            $student->middle_name = $request->middle_name;
             $student->last_name = $request->last_name;
-            $student->full_name = $request->first_name . ' ' . $request->last_name;
+            $student->full_name = trim($request->first_name . ' ' . ($request->middle_name ? $request->middle_name . ' ' : '') . $request->last_name);
             $student->gender_id = $request->gender;
             $student->date_of_birth = date('Y-m-d', strtotime($request->date_of_birth));
             $student->age = $request->age;
@@ -642,6 +665,7 @@ class SmStudentAdmissionController extends Controller
             $student->email = $request->email_address;
             $student->mobile = $request->phone_number;
             $student->admission_date = date('Y-m-d', strtotime($request->admission_date));
+            $student->admission_type = $request->admission_type;
             if($request->photo) {
                 $student->student_photo = fileUpdate($student->student_photo, $request->photo, $student_file_destination);
             }
@@ -649,6 +673,20 @@ class SmStudentAdmissionController extends Controller
             $student->religion_id = $request->religion;
             $student->height = $request->height;
             $student->weight = $request->weight;
+            $student->disability = $request->disability;
+            $student->disability_description = $request->disability === 'yes' ? $request->disability_description : null;
+            $student->country_of_birth = $request->country_of_birth;
+            $student->region_of_birth = $request->region_of_birth;
+            $student->zone_of_birth = $request->zone_of_birth;
+            $student->woreda_of_birth = $request->woreda_of_birth;
+            $student->nationality = $request->nationality;
+            $student->region = $request->region;
+            $student->zone = $request->zone;
+            $student->woreda = $request->woreda;
+            $student->kebele = $request->kebele;
+            $student->area = $request->area;
+            $student->student_economic_status = $request->student_economic_status;
+            $student->parent_status = $request->parent_status;
             $student->current_address = $request->current_address;
             $student->permanent_address = $request->permanent_address;
             $student->student_category_id = $request->student_category_id;

@@ -591,6 +591,7 @@
                                                                     </div>
                                                                 </div>
                                                             @endif
+                                                            @include('backEnd.studentInformation.partials.ethiopia_personal_fields', ['student' => null])
                                                             @if (is_show('photo'))
                                                                 <div class="col-lg-6 mt-4">
                                                                     <div class="primary_input">
@@ -689,7 +690,7 @@
                                                             </div>
 
                                                             <div class="col-lg-12">
-                                                                @if (is_show('current_address') || is_show('permanent_address'))
+                                                                @if (is_show('current_address') || is_show('permanent_address') || is_show('region') || is_show('zone') || is_show('woreda') || is_show('kebele') || is_show('area'))
 
                                                                     <div class="row mt-40">
                                                                         <div class="col-lg-12">
@@ -782,6 +783,7 @@
                                                                                 </div>
                                                                             </div>
                                                                         @endif
+                                                                        @include('backEnd.studentInformation.partials.ethiopia_location_fields', ['student' => null])
                                                                     </div>
                                                                 @endif
                                                             </div>
@@ -1414,6 +1416,7 @@
                                                             <div class="col-md-12 mt-15">
                                                                 <img class="d-none previewImageSize" src="" alt="" id="motherImageShow" height="100%" width="100%">
                                                             </div>
+                                                            @include('backEnd.studentInformation.partials.ethiopia_parent_fields', ['parents' => null])
                                                         </div>
                                                     </div>
                                                 </div>
@@ -2500,5 +2503,19 @@
             getFileName($(this).val(), '#placeholderGuardiansName');
             imageChangeWithFile($(this)[0], '#guardianImageShow');
         });
+
+        function toggleDisabilityDescription() {
+            var val = $('#student_disability').val();
+            if (val === 'yes') {
+                $('#disability_description_wrap').removeClass('d-none');
+            } else {
+                $('#disability_description_wrap').addClass('d-none');
+                if (val !== 'yes') {
+                    $('#disability_description').val('');
+                }
+            }
+        }
+        $(document).on('change', '#student_disability', toggleDisabilityDescription);
+        toggleDisabilityDescription();
     </script>
 @endsection
