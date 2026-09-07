@@ -99,7 +99,8 @@
             "app/Helpers/CityHelper.php",
             "app/Helpers/FeesHelper.php",
             "app/Helpers/ExamHelper.php",
-            "app/Helpers/Basic.php"
+            "app/Helpers/Basic.php",
+            "app/Helpers/ExcelImportHelper.php"
         ]
     },
     "autoload-dev": {

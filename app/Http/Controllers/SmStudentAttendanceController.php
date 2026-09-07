@@ -298,7 +298,12 @@ class SmStudentAttendanceController extends Controller
                 $max_admission_id = SmStudent::where('school_id', Auth::user()->school_id)->max('admission_no');
                 $path = $request->file('file')->getRealPath();
 
-                Excel::import(new StudentAttendanceImport($request->class, $request->section), $request->file('file'), 's3', \Maatwebsite\Excel\Excel::XLSX);
+                try {
+                    excelImportUploadedFile(new StudentAttendanceImport($request->class, $request->section), $request->file('file'));
+                } catch (\Throwable $e) {
+                    Toastr::error(excelImportErrorMessage($e), 'Failed');
+                    return redirect()->back();
+                }
                 $data = StudentAttendanceBulk::get();
 
                 if (!empty($data)) {

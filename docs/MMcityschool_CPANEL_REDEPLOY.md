@@ -193,6 +193,25 @@ Use the PHP path from **Select PHP Version** (8.1 or 8.2).
 
 ---
 
+## Fix Excel import “Class ZipArchive not found”
+
+`.xlsx` imports need the PHP **zip** extension. On cPanel:
+
+1. **Software → Select PHP Version → Extensions** → enable **zip**
+2. Or MultiPHP INI Editor / EasyApache: enable `php-zip`
+3. Then:
+
+```bash
+cd ~/public_html
+composer dump-autoload -o
+php artisan config:clear
+php artisan view:clear
+```
+
+Until zip is enabled, upload **`.csv`** or **`.xls`** instead of `.xlsx`. The app now shows a clear warning instead of HTTP 500.
+
+---
+
 ## Fix 403 after login works
 
 403 with “Permission Denied” means Laravel is up but the user lacks route permission:

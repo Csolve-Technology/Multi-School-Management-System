@@ -1,5 +1,9 @@
 <?php
 
+if (is_file(__DIR__ . '/ExcelImportHelper.php')) {
+    require_once __DIR__ . '/ExcelImportHelper.php';
+}
+
 use App\User;
 use App\SmExam;
 use App\SmStaff;

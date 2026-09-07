@@ -1444,7 +1444,13 @@ class SmStudentAdmissionController extends Controller
             try {
                 DB::beginTransaction();
                 $path = $request->file('file');
-                Excel::import(new StudentsImport, $request->file('file'), \Maatwebsite\Excel\Excel::XLSX);
+                try {
+                    excelImportUploadedFile(new StudentsImport, $request->file('file'));
+                } catch (\Throwable $e) {
+                    DB::rollBack();
+                    Toastr::error(excelImportErrorMessage($e), 'Failed');
+                    return redirect()->back();
+                }
                 $data = StudentBulkTemporary::where('user_id', Auth::user()->id)->get();
 
                 $shcool_details = SmGeneralSettings::where('school_id', auth()->user()->school_id)->first();
@@ -1728,8 +1734,9 @@ class SmStudentAdmissionController extends Controller
                     Toastr::success('Operation successful', 'Success');
                     return redirect()->back();
                 }
-            } catch (\Exception $e) {
-                Toastr::error('Operation Failed', 'Failed');
+            } catch (\Throwable $e) {
+                DB::rollBack();
+                Toastr::error(function_exists('excelImportErrorMessage') ? excelImportErrorMessage($e) : 'Operation Failed', 'Failed');
                 return redirect()->back();
             }
         }

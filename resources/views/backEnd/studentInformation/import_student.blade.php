@@ -40,6 +40,16 @@
                     </a>
                 </div>
             </div>
+            @if(!function_exists('excelZipExtensionAvailable') || !excelZipExtensionAvailable())
+                <div class="row mb-20">
+                    <div class="col-lg-12">
+                        <div class="alert alert-warning mb-0">
+                            PHP <strong>zip / ZipArchive</strong> is not enabled on this server, so <strong>.xlsx</strong> imports will fail.
+                            Please upload a <strong>.csv</strong> or <strong>.xls</strong> file, or enable <code>zip</code> in cPanel → Select PHP Version → Extensions.
+                        </div>
+                    </div>
+                </div>
+            @endif
 
             {{ Form::open([
                 'class' => 'form-horizontal',

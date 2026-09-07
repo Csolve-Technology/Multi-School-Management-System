@@ -4,3 +4,8 @@ Find MySQL and MySQL80
 Right‑click each → Stop
 (Optional) Right‑click → Properties → Startup type: Disabled so they don’t block XAMPP after reboot
 Open XAMPP Control Panel → Start MySQL
+
+php artisan migrate --force
+php artisan config:clear
+php artisan view:clear
+php artisan city:sync-defaults

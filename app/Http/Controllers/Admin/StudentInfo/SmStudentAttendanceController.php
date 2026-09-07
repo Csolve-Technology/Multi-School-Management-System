@@ -391,9 +391,9 @@ class SmStudentAttendanceController extends Controller
 
         try {
             if (moduleStatusCheck('University')) {
-                Excel::import(new UniversityStudentAttendanceImport($request->un_session_id, $request->un_faculty_id, $request->un_department_id, $request->un_academic_id, $request->un_semester_id, $request->un_semester_label_id, $request->un_section_id), $request->file('file'), 's3', \Maatwebsite\Excel\Excel::XLSX);
+                excelImportUploadedFile(new UniversityStudentAttendanceImport($request->un_session_id, $request->un_faculty_id, $request->un_department_id, $request->un_academic_id, $request->un_semester_id, $request->un_semester_label_id, $request->un_section_id), $request->file('file'));
             } else {
-                Excel::import(new StudentAttendanceImport($request->class, $request->section), $request->file('file'), 's3', \Maatwebsite\Excel\Excel::XLSX);
+                excelImportUploadedFile(new StudentAttendanceImport($request->class, $request->section), $request->file('file'));
             }
 
             $data = StudentAttendanceBulk::get();
@@ -485,8 +485,8 @@ class SmStudentAttendanceController extends Controller
                 Toastr::success('Operation successful', 'Success');
                 return redirect()->back();
             }
-        } catch (\Exception $e) {
-            Toastr::error('Operation Failed', 'Failed');
+        } catch (\Throwable $e) {
+            Toastr::error(function_exists('excelImportErrorMessage') ? excelImportErrorMessage($e) : 'Operation Failed', 'Failed');
             return redirect()->back();
         }
     }

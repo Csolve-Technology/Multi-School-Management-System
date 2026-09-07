@@ -355,7 +355,12 @@ class SmStaffAttendanceController extends Controller
             return redirect()->back();
         } else {
             try {
-                Excel::import(new StaffAttendanceBulk(), $request->file('file'), 's3', \Maatwebsite\Excel\Excel::XLSX);
+                try {
+                    excelImportUploadedFile(new StaffAttendanceBulk(), $request->file('file'));
+                } catch (\Throwable $e) {
+                    Toastr::error(excelImportErrorMessage($e), 'Failed');
+                    return redirect()->back();
+                }
                 $data = SmStaffAttendanceImport::get();
                 if (!empty($data)) {
                     DB::beginTransaction();

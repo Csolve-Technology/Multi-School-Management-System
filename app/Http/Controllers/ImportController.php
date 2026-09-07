@@ -47,7 +47,13 @@ class ImportController extends Controller
     {
         try {
             DB::beginTransaction();
-            Excel::import(new StaffsImport, $request->file('file'), 's3', \Maatwebsite\Excel\Excel::XLSX);
+            try {
+                excelImportUploadedFile(new StaffsImport, $request->file('file'));
+            } catch (\Throwable $e) {
+                DB::rollBack();
+                Toastr::error(excelImportErrorMessage($e), 'Failed');
+                return redirect()->back();
+            }
             $bulk_staffs = StaffImportBulkTemporary::where('user_id', Auth::user()->id)->get();
             if (!empty($bulk_staffs)) {
                 foreach ($bulk_staffs as $key => $singleStaff) {
@@ -139,7 +145,7 @@ class ImportController extends Controller
                 return redirect()->route('staff_directory');
             }
         } catch (\Throwable $th) {
-            Toastr::error('Operation Failed', 'Failed');
+            Toastr::error(function_exists('excelImportErrorMessage') ? excelImportErrorMessage($th) : 'Operation Failed', 'Failed');
             return redirect()->route('staff_directory');
         }
     }
