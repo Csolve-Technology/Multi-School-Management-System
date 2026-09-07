@@ -16,10 +16,9 @@ class StaffAttendanceBulk implements ToModel, WithStartRow, WithHeadingRow
         // $student = SmStaff::select('staff_no')->where('staff_no', $row['staff_no'])->where('school_id', Auth::user()->school_id)->first();
 
         return new SmStaffAttendanceImport([
-            // "attendence_date" =>$row['attendence_date'],
-            "attendence_date" => \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($row['attendence_date'])->format('Y-m-d'),
-            "in_time" => \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($row['in_time'])->format('h:i A'),
-            "out_time" => \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($row['out_time'])->format('h:i A'),
+            "attendence_date" => parseImportDate($row['attendence_date'] ?? null, date('Y-m-d')),
+            "in_time" => parseImportTime($row['in_time'] ?? null),
+            "out_time" => parseImportTime($row['out_time'] ?? null),
             "attendance_type" => $row['attendance_type'],
             "notes" => $row['notes'],
             "staff_id" => $row['staff_no'],

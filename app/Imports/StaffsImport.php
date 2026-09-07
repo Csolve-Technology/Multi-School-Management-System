@@ -12,17 +12,8 @@ class StaffsImport implements ToModel, WithStartRow, WithHeadingRow
 
     public function model(array $row)
     {
-        $dob = null;
-        if(gv($row, 'date_of_birth')){
-            $dob = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($row['date_of_birth'])->format('Y-m-d');
-        }        
-        $date_of_joining = null;
-        if(gv($row, 'date_of_joining')){
-            $date_of_joining = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($row['date_of_joining'])->format('Y-m-d');
-        }
-        if(gv($row, 'driving_license_ex_date')){
-            $driving_license_ex_date = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($row['driving_license_ex_date'])->format('Y-m-d');
-        }
+        $dob = parseImportDate(gv($row, 'date_of_birth'));
+        $date_of_joining = parseImportDate(gv($row, 'date_of_joining'));
        
         return new StaffImportBulkTemporary([
           "staff_no" => @$row['staff_no'],
