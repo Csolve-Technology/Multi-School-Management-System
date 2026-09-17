@@ -539,26 +539,65 @@ if (!function_exists('dateTimeConvert')) {
 if (!function_exists('getAcademicId')) {
     function getAcademicId()
     {
+        $tenantId = function_exists('resolveTenantSchoolId')
+            ? resolveTenantSchoolId()
+            : (Auth::check() ? (int) Auth::user()->school_id : 1);
 
+        // Cached session must belong to the active tenant — a shared-host login
+        // or break-glass switch otherwise keeps the previous school's year and
+        // hides classes/students filtered by academic_id.
         if (session()->has('sessionId')) {
-            return session()->get('sessionId');
-        } else {
-            $tenantId = resolveTenantSchoolId();
-            if (moduleStatusCheck('University')) {
-                $session_id = generalSetting()->un_academic_id;
-                if (!$session_id) {
-                    $session_id = UnAcademicYear::where('school_id', $tenantId)->where('active_status', 1)->first()->id;
-                }
-            } else {
-                $session_id = generalSetting()->session_id;
-                if (!$session_id) {
-                    $session_id = SmAcademicYear::where('school_id', $tenantId)->where('active_status', 1)->first()->id;
+            $cached = (int) session()->get('sessionId');
+            if ($cached) {
+                $belongs = moduleStatusCheck('University')
+                    ? UnAcademicYear::withoutGlobalScopes()->where('id', $cached)->where('school_id', $tenantId)->exists()
+                    : SmAcademicYear::withoutGlobalScopes()->where('id', $cached)->where('school_id', $tenantId)->exists();
+                if ($belongs) {
+                    return $cached;
                 }
             }
-
-            session()->put('sessionId', $session_id);
-            return session()->get('sessionId');
+            session()->forget(['sessionId', 'session']);
         }
+
+        $gs = generalSetting();
+        if (moduleStatusCheck('University')) {
+            $session_id = $gs ? $gs->un_academic_id : null;
+            if (!$session_id) {
+                $session_id = optional(
+                    UnAcademicYear::withoutGlobalScopes()
+                        ->where('school_id', $tenantId)
+                        ->where('active_status', 1)
+                        ->first()
+                )->id;
+            }
+        } else {
+            $session_id = $gs ? ($gs->session_id ?: $gs->academic_id) : null;
+            // Prefer the tenant's own year when GS still points at another school.
+            if ($session_id) {
+                $owns = SmAcademicYear::withoutGlobalScopes()
+                    ->where('id', $session_id)
+                    ->where('school_id', $tenantId)
+                    ->exists();
+                if (!$owns) {
+                    $session_id = null;
+                }
+            }
+            if (!$session_id) {
+                $session_id = optional(
+                    SmAcademicYear::withoutGlobalScopes()
+                        ->where('school_id', $tenantId)
+                        ->where('active_status', 1)
+                        ->orderByDesc('id')
+                        ->first()
+                )->id;
+            }
+        }
+
+        if ($session_id) {
+            session()->put('sessionId', $session_id);
+        }
+
+        return session()->get('sessionId');
     }
 }
 
@@ -3214,6 +3253,15 @@ if (!function_exists('SaasSchool')) {
             $domain = null;
         }
 
+        // Break-glass / resolveTenantSchoolId win over host resolution so an
+        // elevated city officer never keeps the public-website tenant bound.
+        if (Auth::check() && function_exists('resolveTenantSchoolId')) {
+            $tenantId = resolveTenantSchoolId();
+            if ($tenantId) {
+                $school = \App\SmSchool::find($tenantId);
+            }
+        }
+
         // Subdomain tenancy is driven by the Saas module when present, and by the
         // city platform config otherwise, so both deployments share this resolver.
         $saas_module = 'Modules/Saas/Providers/SaasServiceProvider.php';
@@ -3226,7 +3274,7 @@ if (!function_exists('SaasSchool')) {
             $subdomain_tenancy = (bool) config('city.subdomain_routing', false);
         }
 
-        if ($subdomain_tenancy) {
+        if (!$school && $subdomain_tenancy) {
             if ($domain) {
                 $school = \App\SmSchool::where(['domain' => $domain, 'active_status' => 1])->firstOrFail();
                 optional($request->route())->forgetParameter('subdomain');
@@ -3258,12 +3306,12 @@ if (!function_exists('SaasSchool')) {
                 $school = \App\SmSchool::findOrFail(cityPublicWebsiteSchoolId());
             }
         }
-        if (app()->bound('school')) {
-            return app('school');
-        } else {
-            app()->forgetInstance('school');
-            app()->instance('school', $school);
-        }
+
+        // Always rebind — never return a stale singleton from earlier in the request
+        // (e.g. public website school resolved before login).
+        app()->forgetInstance('school');
+        app()->instance('school', $school);
+
         return $school;
     }
 }

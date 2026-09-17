@@ -628,6 +628,12 @@ class CityDashboardController extends Controller
             app()->forgetInstance('school');
         }
         app()->instance('school', $school);
+        // In-memory only: route Auth::user()->school_id writes to the elevated tenant.
+        Auth::user()->school_id = $schoolId;
+        Auth::user()->setRelation('school', $school);
+        if (function_exists('refreshTenantBranding')) {
+            refreshTenantBranding($schoolId);
+        }
 
         $mode = $allowWrite ? 'write enabled' : 'read-only';
         Toastr::success("Break-glass started for {$school->school_name} ({$mode}). Expires in {$ttl} minutes.", 'Success');

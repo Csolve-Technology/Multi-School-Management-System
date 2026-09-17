@@ -112,7 +112,11 @@ class CityTenantProvisioner
             $year->save();
 
             if ($gs) {
+                // Both columns are used across the app (getAcademicId → session_id,
+                // some modules/scopes → academic_id). Leaving academic_id on the
+                // template year hides classes/students for the new tenant.
                 $gs->session_id = $year->id;
+                $gs->academic_id = $year->id;
                 $gs->save();
             }
 
@@ -177,8 +181,110 @@ class CityTenantProvisioner
 
         $inserted += $this->cloneTheme($template, $schoolId);
         $inserted += $this->ensureRegistrationFields($template, $schoolId, $academicId);
+        $inserted += $this->ensureBaseSetups($template, $schoolId);
+        $this->repairTenantAcademic($schoolId, $academicId);
 
         return $inserted;
+    }
+
+    /**
+     * Point session_id and academic_id at the tenant's own active year.
+     * Replicated general_settings keep the template school's academic_id otherwise.
+     */
+    public function repairTenantAcademic(int $schoolId, ?int $academicId = null): void
+    {
+        if (!Schema::hasTable('sm_general_settings')) {
+            return;
+        }
+
+        if (!$academicId) {
+            $academicId = (int) DB::table('sm_academic_years')
+                ->where('school_id', $schoolId)
+                ->where('active_status', 1)
+                ->orderByDesc('id')
+                ->value('id');
+        }
+        if (!$academicId) {
+            $academicId = (int) DB::table('sm_academic_years')
+                ->where('school_id', $schoolId)
+                ->orderByDesc('id')
+                ->value('id');
+        }
+        if (!$academicId) {
+            return;
+        }
+
+        $payload = ['session_id' => $academicId];
+        if (Schema::hasColumn('sm_general_settings', 'academic_id')) {
+            $payload['academic_id'] = $academicId;
+        }
+
+        $updated = DB::table('sm_general_settings')
+            ->where('school_id', $schoolId)
+            ->where(function ($q) use ($academicId) {
+                $q->where('session_id', '!=', $academicId)
+                    ->orWhereNull('session_id');
+                if (Schema::hasColumn('sm_general_settings', 'academic_id')) {
+                    $q->orWhere('academic_id', '!=', $academicId)->orWhereNull('academic_id');
+                }
+            })
+            ->update($payload);
+
+        if ($updated) {
+            $this->log('aligned session_id/academic_id → #' . $academicId);
+        }
+    }
+
+    /**
+     * Genders / religions / blood groups must exist per tenant or admission forms fail.
+     * Idempotent: only inserts names the tenant is still missing.
+     */
+    public function ensureBaseSetups(int $template, int $schoolId): int
+    {
+        if (!Schema::hasTable('sm_base_setups') || !Schema::hasColumn('sm_base_setups', 'school_id')) {
+            return 0;
+        }
+
+        $source = DB::table('sm_base_setups')->where('school_id', $template)->get();
+        if ($source->isEmpty()) {
+            return 0;
+        }
+
+        $existing = DB::table('sm_base_setups')
+            ->where('school_id', $schoolId)
+            ->get()
+            ->map(function ($row) {
+                return strtolower(trim((string) $row->base_group_id) . ':' . trim((string) $row->base_setup_name));
+            })
+            ->all();
+
+        $now = now();
+        $payload = [];
+        foreach ($source as $row) {
+            $key = strtolower(trim((string) $row->base_group_id) . ':' . trim((string) $row->base_setup_name));
+            if (in_array($key, $existing, true)) {
+                continue;
+            }
+            $data = (array) $row;
+            unset($data['id']);
+            $data['school_id'] = $schoolId;
+            $data['created_at'] = $data['created_at'] ?? $now;
+            $data['updated_at'] = $now;
+            $payload[] = $data;
+            $existing[] = $key;
+        }
+
+        if (!$payload) {
+            return 0;
+        }
+
+        foreach (array_chunk($payload, 200) as $chunk) {
+            DB::table('sm_base_setups')->insert($chunk);
+        }
+
+        $this->log('added ' . count($payload) . ' missing base setup(s)');
+
+        return count($payload);
     }
 
     /**

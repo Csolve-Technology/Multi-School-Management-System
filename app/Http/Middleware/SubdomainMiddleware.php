@@ -26,6 +26,9 @@ class SubdomainMiddleware
     {
 
         // City break-glass: bind elevated school only while the audit row is still active.
+        // Also rewrite the in-memory Auth user school_id so every Auth::user()->school_id
+        // write/read path (admission, staff, dashboard) targets the elevated tenant —
+        // without mutating the city officer's row in the database.
         $breakGlass = function_exists('activeBreakGlass') ? activeBreakGlass() : null;
         if ($breakGlass) {
             $elevated = \App\SmSchool::find((int) $breakGlass->school_id);
@@ -33,6 +36,13 @@ class SubdomainMiddleware
                 Session::put('domain', $elevated->domain);
                 app()->forgetInstance('school');
                 app()->instance('school', $elevated);
+                if (Auth::check() && (int) Auth::user()->school_id !== (int) $elevated->id) {
+                    Auth::user()->school_id = (int) $elevated->id;
+                    Auth::user()->setRelation('school', $elevated);
+                }
+                if (function_exists('refreshTenantBranding')) {
+                    refreshTenantBranding((int) $elevated->id);
+                }
                 return $next($request);
             }
         }
@@ -42,6 +52,21 @@ class SubdomainMiddleware
         Session::put('domain', $school->domain);
         app()->forgetInstance('school');
         app()->instance('school', $school);
+        // Shared-host login: keep Auth and the bound tenant identical so scopes
+        // and Auth::user()->school_id never diverge mid-request.
+        if (Auth::check() && (int) Auth::user()->school_id !== (int) $school->id
+            && function_exists('cityCanActAsSchool') && cityCanActAsSchool($school->id)) {
+            Auth::user()->school_id = (int) $school->id;
+            Auth::user()->setRelation('school', $school);
+        } elseif (Auth::check() && (int) Auth::user()->school_id !== (int) $school->id) {
+            $authSchool = Auth::user()->school;
+            if ($authSchool) {
+                Session::put('domain', $authSchool->domain);
+                app()->forgetInstance('school');
+                app()->instance('school', $authSchool);
+                $school = $authSchool;
+            }
+        }
         $settings_prefix = Str::lower(str_replace(' ', '_', $school->domain));
         $chat_settings = storage_path('app/chat/' . $settings_prefix . '_settings.json');
         if (!file_exists($chat_settings)) {

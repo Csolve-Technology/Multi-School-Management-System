@@ -45,11 +45,19 @@ class CitySyncDefaults extends Command
                 \App\SmAcademicYear::withoutGlobalScopes()
                     ->where('school_id', $schoolId)
                     ->where('active_status', 1)
+                    ->orderByDesc('id')
                     ->first()
             )->id;
 
-            $rows = $provisioner->cloneDefaults($template, (int) $schoolId, $academicId);
-            if ($rows === 0) {
+            $rows = $provisioner->cloneDefaults($template, (int) $schoolId, $academicId ? (int) $academicId : null);
+
+            // Always repair academic pointers and base setups even when tables
+            // were partially provisioned (e.g. only Orthodox was seeded).
+            $provisioner->repairTenantAcademic((int) $schoolId, $academicId ? (int) $academicId : null);
+            $base = $provisioner->ensureBaseSetups($template, (int) $schoolId);
+            $fields = $provisioner->ensureRegistrationFields($template, (int) $schoolId, $academicId ? (int) $academicId : null);
+
+            if ($rows === 0 && $base === 0 && $fields === 0) {
                 $this->line('  already provisioned');
             }
         }

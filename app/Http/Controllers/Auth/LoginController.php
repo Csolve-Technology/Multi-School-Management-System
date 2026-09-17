@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Jenssegers\Agent\Agent;
@@ -586,25 +587,58 @@ class LoginController extends Controller
             if (moduleStatusCheck('University')) {
                 $session_id = generalSetting()->un_academic_id;
                 if (!$session_id) {
-                    $session = UnAcademicYear::where('school_id', Auth::user()->school_id)->where('active_status', 1)->first();
+                    $session = UnAcademicYear::withoutGlobalScopes()->where('school_id', Auth::user()->school_id)->where('active_status', 1)->first();
                 } else {
-                    $session = UnAcademicYear::find($session_id);
+                    $session = UnAcademicYear::withoutGlobalScopes()->find($session_id);
+                    if ($session && (int) $session->school_id !== (int) Auth::user()->school_id) {
+                        $session = UnAcademicYear::withoutGlobalScopes()->where('school_id', Auth::user()->school_id)->where('active_status', 1)->first();
+                    }
                 }
 
-                session()->put('sessionId', $session->id);
-                session()->put('session', $session);
+                if ($session) {
+                    session()->put('sessionId', $session->id);
+                    session()->put('session', $session);
+                }
             } else {
                 if (!$session_id) {
-                    $session = SmAcademicYear::where('school_id', Auth::user()->school_id)->where('active_status', 1)->first();
+                    $session = SmAcademicYear::withoutGlobalScopes()->where('school_id', Auth::user()->school_id)->where('active_status', 1)->first();
                 } else {
-                    $session = SmAcademicYear::find($session_id);
+                    $session = SmAcademicYear::withoutGlobalScopes()->find($session_id);
+                    if ($session && (int) $session->school_id !== (int) Auth::user()->school_id) {
+                        $session = null;
+                    }
                 }
                 if (!$session) {
-                    $session = SmAcademicYear::where('school_id', Auth::user()->school_id)->first();
+                    $session = SmAcademicYear::withoutGlobalScopes()->where('school_id', Auth::user()->school_id)->where('active_status', 1)->orderByDesc('id')->first()
+                        ?: SmAcademicYear::withoutGlobalScopes()->where('school_id', Auth::user()->school_id)->first();
                 }
 
-                session()->put('sessionId', $session->id);
-                session()->put('session', $session);
+                if ($session) {
+                    session()->put('sessionId', $session->id);
+                    session()->put('session', $session);
+
+                    // Keep general_settings.academic_id in sync with the active session
+                    // so modules that read academic_id (not session_id) stay tenant-correct.
+                    $gs = generalSetting();
+                    $needsSync = $gs && (
+                        (int) ($gs->session_id ?? 0) !== (int) $session->id
+                        || (Schema::hasColumn('sm_general_settings', 'academic_id')
+                            && (int) ($gs->academic_id ?? 0) !== (int) $session->id)
+                    );
+                    if ($needsSync) {
+                        $payload = ['session_id' => $session->id];
+                        if (Schema::hasColumn('sm_general_settings', 'academic_id')) {
+                            $payload['academic_id'] = $session->id;
+                        }
+                        DB::table('sm_general_settings')
+                            ->where('school_id', Auth::user()->school_id)
+                            ->update($payload);
+                        session()->forget('generalSetting');
+                        if (function_exists('refreshTenantBranding')) {
+                            refreshTenantBranding((int) Auth::user()->school_id);
+                        }
+                    }
+                }
             }
 
 

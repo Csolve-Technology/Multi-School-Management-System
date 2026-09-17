@@ -183,7 +183,9 @@ class HomeController extends Controller
                 }
             }
             $user_id = Auth::id();
-            $school_id = Auth::user()->school_id;
+            $school_id = function_exists('resolveTenantSchoolId')
+                ? resolveTenantSchoolId()
+                : Auth::user()->school_id;
 
             if(isSubscriptionEnabled()){
                 $last_payment = SmSubscriptionPayment::where('school_id',Auth::user()->school_id)

@@ -83,6 +83,7 @@ return [
         'sm_student_registration_fields',
         'sm_staff_registration_fields',
         'sm_custom_fields',
+        'sm_base_setups',
     ],
 
 ];

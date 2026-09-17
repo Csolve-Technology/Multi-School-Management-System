@@ -3,7 +3,6 @@
 namespace App\Scopes;
 
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Scope;
 use Illuminate\Support\Facades\Session;
@@ -15,27 +14,29 @@ class ActiveStatusSchoolScope implements Scope
     public function apply(Builder $builder, Model $model)
     {
         $table = $model->getTable();
-        if (Auth::check()) {
-            $breakGlassSchoolId = function_exists('cityBreakGlassSchoolId') ? cityBreakGlassSchoolId() : null;
-            if ($breakGlassSchoolId) {
-                $builder->where($table.'.active_status', 1)->where($table.'.school_id', $breakGlassSchoolId);
-                return;
-            }
-            if (app()->bound('school')) {
-                if (moduleStatusCheck('Saas') == true && Auth::user()->is_administrator == "yes" && Session::get('isSchoolAdmin') == false && Auth::user()->role_id == 1) {
-                    $builder->where($table.'.active_status', 1);
-                } else {
-                    $builder->where($table.'.active_status', 1)->where($table.'.school_id', app('school')->id);
-                }
-            } else {
-                if (moduleStatusCheck('Saas') == true && Auth::user()->is_administrator == "yes" && Session::get('isSchoolAdmin') == false && Auth::user()->role_id == 1) {
-                    $builder->where($table.'.active_status', 1);
-                } else {
-                    $builder->where($table.'.active_status', 1)->where($table.'.school_id', Auth::user()->school_id);
-                }
-            }
-        } else {
-            $builder->where($table.'.active_status', 1);
+        if (!Auth::check()) {
+            $builder->where($table . '.active_status', 1);
+            return;
         }
+
+        $breakGlassSchoolId = function_exists('cityBreakGlassSchoolId') ? cityBreakGlassSchoolId() : null;
+        if ($breakGlassSchoolId) {
+            $builder->where($table . '.active_status', 1)->where($table . '.school_id', $breakGlassSchoolId);
+            return;
+        }
+
+        if (moduleStatusCheck('Saas') == true
+            && Auth::user()->is_administrator == 'yes'
+            && Session::get('isSchoolAdmin') == false
+            && Auth::user()->role_id == 1) {
+            $builder->where($table . '.active_status', 1);
+            return;
+        }
+
+        $schoolId = function_exists('resolveTenantSchoolId')
+            ? resolveTenantSchoolId()
+            : (int) Auth::user()->school_id;
+
+        $builder->where($table . '.active_status', 1)->where($table . '.school_id', $schoolId);
     }
 }
