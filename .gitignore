@@ -10,6 +10,7 @@ Homestead.yaml
 npm-debug.log
 yarn-error.log
 /uploads
+/public/uploads
 /storage/app/uploads
 docker-compose.override.yml
 /.idea
@@ -20,3 +21,16 @@ copy.php
 change-list.txt
 .DS_Store
 storage.zip
+
+# Local and server-specific files. Keep these on each machine.
+# .htaccess.production stays in the repo as the cPanel template.
+/env
+/.htaccess
+/error_log
+/test credential
+/storage/*.key
+/bootstrap/cache/*.php
+/storage/framework/sessions/*
+!/storage/framework/sessions/.gitignore
+/storage/framework/views/*
+!/storage/framework/views/.gitignore
