@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
 use Modules\Saas\Entities\SaasSettings;
 use Modules\MenuManage\Entities\Sidebar;
+use Modules\RolePermission\Entities\AssignPermission;
 use Modules\RolePermission\Entities\Permission;
 
 trait SidebarDataStore
@@ -461,6 +462,183 @@ trait SidebarDataStore
         if (db_engine() != 'mysql') {
             Permission::whereIn('route', ['backup-settings'])->update(['is_menu' => 0, 'menu_status' => 0, 'status' => 0]);
         }
+    }
+
+    /**
+     * Report menus were generated only for the original school. Every other
+     * school admin gets the same section, and each report still reads that
+     * admin's own school_id.
+     */
+    function ensureReportMenu($user = null, $role_id = null)
+    {
+        $user = $user ?: auth()->user();
+        if (!$user) {
+            return;
+        }
+        if (function_exists('isCityOfficerInCityMode') && isCityOfficerInCityMode()) {
+            return;
+        }
+
+        $role_id = (int) ($role_id ?: $user->role_id);
+        if (!in_array($role_id, [1, 5], true)) {
+            return;
+        }
+
+        $schoolId = (int) ($user->school_id ?: 1);
+        if (!\App\SmSchool::where('id', $schoolId)->exists()) {
+            return;
+        }
+
+        $sectionPermIds = Permission::where('route', 'report_section')
+            ->where('user_id', $user->id)
+            ->where('role_id', $role_id)
+            ->pluck('id');
+        if ($sectionPermIds->isNotEmpty()
+            && Sidebar::where('user_id', $user->id)
+                ->where('role_id', $role_id)
+                ->where('active_status', 1)
+                ->whereIn('permission_id', $sectionPermIds)
+                ->exists()
+            && Sidebar::where('user_id', $user->id)
+                ->where('role_id', $role_id)
+                ->where('active_status', 1)
+                ->whereHas('permissionInfo', function ($q) {
+                    $q->where('parent_route', 'students_report');
+                })
+                ->exists()) {
+            return;
+        }
+
+        $groups = [
+            'report_section' => null,
+            'students_report' => 'report_section',
+            'exam_report' => 'report_section',
+            'staff_report' => 'report_section',
+            'fees_report' => 'report_section',
+            'accounts_report' => 'report_section',
+        ];
+
+        $sectionIds = [];
+        foreach ($groups as $route => $parentRoute) {
+            $perm = Permission::where('route', $route)
+                ->where('user_id', $user->id)
+                ->where('role_id', $role_id)
+                ->where('permission_section', 1)
+                ->first();
+
+            if (!$perm) {
+                $template = Permission::where('route', $route)
+                    ->where('permission_section', 1)
+                    ->where('is_menu', 1)
+                    ->orderBy('id')
+                    ->first();
+                if (!$template) {
+                    continue;
+                }
+                $perm = $template->replicate();
+                $perm->user_id = $user->id;
+                $perm->role_id = $role_id;
+                $perm->school_id = $schoolId;
+                $perm->parent_route = $parentRoute;
+                $perm->is_admin = 1;
+                $perm->is_menu = 1;
+                $perm->menu_status = 1;
+                $perm->status = 1;
+                $perm->permission_section = 1;
+                $perm->save();
+            }
+
+            $sectionIds[$route] = (int) $perm->id;
+        }
+
+        if (empty($sectionIds['report_section'])) {
+            return;
+        }
+
+        Sidebar::updateOrCreate([
+            'permission_id' => $sectionIds['report_section'],
+            'user_id' => $user->id,
+            'role_id' => $role_id,
+        ], [
+            'position' => 8,
+            'level' => 1,
+            'parent' => null,
+            'active_status' => 1,
+            'ignore' => 0,
+            'school_id' => $schoolId,
+        ]);
+
+        $order = 1;
+        foreach (['students_report', 'exam_report', 'staff_report', 'fees_report', 'accounts_report'] as $route) {
+            if (empty($sectionIds[$route])) {
+                continue;
+            }
+            Sidebar::updateOrCreate([
+                'permission_id' => $sectionIds[$route],
+                'user_id' => $user->id,
+                'role_id' => $role_id,
+            ], [
+                'position' => $order++,
+                'level' => 1,
+                'parent' => $sectionIds['report_section'],
+                'active_status' => 1,
+                'ignore' => 0,
+                'school_id' => $schoolId,
+            ]);
+        }
+
+        $skip = function_exists('ignorePermissionRoutes') ? ignorePermissionRoutes() : [];
+        $children = Permission::whereNull('user_id')
+            ->whereNull('role_id')
+            ->whereIn('parent_route', ['students_report', 'exam_report', 'staff_report', 'fees_report', 'accounts_report'])
+            ->where('is_menu', 1)
+            ->where('menu_status', 1)
+            ->whereNotIn('route', $skip)
+            ->orderBy('id')
+            ->get()
+            ->unique('route');
+
+        $grantIds = array_values($sectionIds);
+        foreach ($children as $child) {
+            $parentId = $sectionIds[$child->parent_route] ?? null;
+            if (!$parentId) {
+                continue;
+            }
+            Sidebar::updateOrCreate([
+                'permission_id' => $child->id,
+                'user_id' => $user->id,
+                'role_id' => $role_id,
+            ], [
+                'position' => $child->position ?: 1,
+                'level' => $child->type,
+                'parent' => $parentId,
+                'active_status' => 1,
+                'ignore' => 0,
+                'school_id' => $schoolId,
+            ]);
+            $grantIds[] = (int) $child->id;
+        }
+
+        if ($role_id !== 1 && $grantIds) {
+            $existing = AssignPermission::where('school_id', $schoolId)
+                ->where('role_id', $role_id)
+                ->whereIn('permission_id', $grantIds)
+                ->pluck('permission_id')
+                ->all();
+            $missing = array_diff($grantIds, $existing);
+            foreach ($missing as $permissionId) {
+                AssignPermission::create([
+                    'permission_id' => $permissionId,
+                    'role_id' => $role_id,
+                    'school_id' => $schoolId,
+                    'status' => 1,
+                    'menu_status' => 1,
+                ]);
+            }
+        }
+
+        Cache::forget('sidebars' . $user->id);
+        Cache::forget('sidebar_role_' . $role_id);
     }
 
     function deActiveForSaas()

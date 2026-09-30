@@ -26,6 +26,7 @@ class SidebarComponent extends Component
         $roleId = function_exists('cityEffectiveRoleId') ? cityEffectiveRoleId() : auth()->user()->role_id;
         $this->defaultSidebarStore($roleId);
         $this->modulePermissionSidebar($roleId);
+        $this->ensureReportMenu(auth()->user(), $roleId);
         $this->deActiveForPgsql();
         $this->deActiveForSaas();
         session()->put('role_permission_user_type', '');

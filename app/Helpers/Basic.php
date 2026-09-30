@@ -277,6 +277,9 @@ if (!function_exists('sidebarMenuLabel')) {
 if (!function_exists('validRouteUrl')) {
     function validRouteUrl($route, $children_id = null)
     {
+        if ($route === 'dashboard') {
+            $route = 'admin-dashboard';
+        }
         $url = null;
         try {
             if (routeIsExist($route, $children_id)) {
