@@ -1,0 +1,3 @@
+[22-Sep-2026 01:27:16 Africa/Addis_Ababa] PHP Fatal error:  Allowed memory size of 1073741824 bytes exhausted (tried to allocate 67108864 bytes) in /home/mmcityue/public_html/vendor/laravel/framework/src/Illuminate/Container/Util.php on line 62
+[22-Sep-2026 01:27:38 Africa/Addis_Ababa] PHP Fatal error:  Allowed memory size of 1073741824 bytes exhausted (tried to allocate 67108864 bytes) in /home/mmcityue/public_html/vendor/laravel/framework/src/Illuminate/Container/Util.php on line 62
+[22-Sep-2026 02:52:21 Africa/Addis_Ababa] PHP Fatal error:  Allowed memory size of 1073741824 bytes exhausted (tried to allocate 67108864 bytes) in /home/mmcityue/public_html/vendor/laravel/framework/src/Illuminate/Container/Util.php on line 62

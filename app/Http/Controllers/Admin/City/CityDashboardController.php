@@ -9,6 +9,7 @@ use App\Models\Organization;
 use App\Models\SchoolDailyMetric;
 use App\Models\SchoolExamMetric;
 use App\Models\SchoolPromotionMetric;
+use App\Services\CityLiveDashboard;
 use App\Services\CityTenantProvisioner;
 use App\SmFeesPayment;
 use App\SmGeneralSettings;
@@ -30,27 +31,27 @@ class CityDashboardController extends Controller
 {
     public function index(Request $request)
     {
-        $schoolIds = $this->dashboardSchoolIds();
-        $date = $this->resolvedDate($request);
+        $live = $this->livePayload($request);
+        $metrics = $live['metrics'];
+        $feesMtdBySchool = $live['feesMtdBySchool'];
+        $examBySchool = $live['examBySchool'];
+        $promoBySchool = $live['promoBySchool'];
+        $date = $live['filters']['date'];
+        $academicYear = $live['filters']['academic_year'];
+        $examTerm = $live['filters']['exam_term'];
+        $schoolId = $live['filters']['school_id'];
+        $level = $live['filters']['level'];
+        $className = $live['filters']['class_name'];
+        $gender = $live['filters']['gender'];
         $usingLatestFallback = false;
-
-        $metrics = SchoolDailyMetric::with('school')
-            ->where('metric_date', $date)
-            ->whereIn('school_id', $schoolIds)
-            ->orderBy('school_id')
-            ->get();
-
-        if ($metrics->isEmpty()) {
-            $latestIds = SchoolDailyMetric::select(DB::raw('MAX(id) as id'))
-                ->whereIn('school_id', $schoolIds)
-                ->groupBy('school_id')
-                ->pluck('id');
-
-            $metrics = SchoolDailyMetric::with('school')->whereIn('id', $latestIds)->get();
-            $usingLatestFallback = $metrics->isNotEmpty();
-        }
-
-        $feesMtdBySchool = $this->feesMtdBySchool($schoolIds, $date);
+        $trend = $live['trend'];
+        $academicYearOptions = $live['academicYearOptions'];
+        $examTermOptions = $live['examTermOptions'];
+        $schoolOptions = $live['schoolOptions'];
+        $levelOptions = $live['levelOptions'];
+        $classOptions = $live['classOptions'];
+        $cityTop5 = $live['cityTop5'];
+        $filterQuery = $live['filters'];
 
         $totals = [
             'schools' => $metrics->count(),
@@ -81,10 +82,6 @@ class CityDashboardController extends Controller
             ? round($totals['students_active'] / $totals['teachers_total'], 1)
             : null;
 
-        $academicYear = trim((string) $request->get('academic_year', ''));
-        $examTerm = trim((string) $request->get('exam_term', ''));
-        $examBySchool = $this->examMetricsForFilters($schoolIds, $academicYear ?: null, $examTerm ?: null);
-        $promoBySchool = $this->promotionMetricsForFilters($schoolIds, $academicYear ?: null, $examBySchool);
         $ranks = $this->computeRanks($metrics, $examBySchool, $promoBySchool, $feesMtdBySchool);
 
         $examRows = $examBySchool->filter();
@@ -101,24 +98,6 @@ class CityDashboardController extends Controller
 
         $glance = $this->glanceLeaders($metrics, $examBySchool, $promoBySchool, $ranks);
         $rankBoards = $this->rankBoards($metrics, $examBySchool, $promoBySchool, $ranks);
-        $cityTop5 = $this->cityTopPerformers($examBySchool);
-        $academicYearOptions = $this->academicYearOptions($schoolIds);
-        $examTermOptions = $this->examTermOptions($schoolIds);
-
-        $trendFrom = Carbon::parse($date)->subDays(29)->toDateString();
-        $trend = SchoolDailyMetric::query()
-            ->whereIn('school_id', $schoolIds)
-            ->whereBetween('metric_date', [$trendFrom, $date])
-            ->selectRaw('metric_date,
-                SUM(students_active) as students_active,
-                SUM(teachers_total) as teachers_total,
-                SUM(staff_total) as staff_total,
-                SUM(attendance_present) as attendance_present,
-                SUM(attendance_total) as attendance_total,
-                SUM(fees_collected) as fees_collected')
-            ->groupBy('metric_date')
-            ->orderBy('metric_date')
-            ->get();
 
         $breakGlass = activeBreakGlass();
         $orgs = cityOrganizationsForUser();
@@ -141,23 +120,71 @@ class CityDashboardController extends Controller
             'ranks',
             'glance',
             'rankBoards',
-            'cityTop5'
+            'cityTop5',
+            'schoolId',
+            'level',
+            'className',
+            'gender',
+            'schoolOptions',
+            'levelOptions',
+            'classOptions',
+            'filterQuery'
         ));
     }
 
-    public function schools()
+    public function schools(Request $request)
     {
         $allowed = cityAllowedSchoolIds();
         $ids = count($allowed) ? $allowed : (cityManagedSchoolIds() ?: [0]);
+        $q = trim((string) $request->query('q', ''));
+        $level = strtolower(trim((string) $request->query('level', '')));
+        if (!in_array($level, ['secondary', 'primary', 'preprimary', 'other'], true)) {
+            $level = '';
+        }
+
         $schools = SmSchool::with('organization')
             ->whereIn('id', $ids)
             ->where('active_status', 1)
+            ->when($q !== '', function ($query) use ($q) {
+                $like = '%'.addcslashes($q, '%_\\').'%';
+                $query->where(function ($w) use ($like) {
+                    $w->where('school_name', 'like', $like)
+                        ->orWhere('domain', 'like', $like)
+                        ->orWhere('email', 'like', $like);
+                });
+            })
             ->orderBy('school_name')
             ->get();
+
+        if ($level !== '') {
+            $schools = $schools->filter(function ($school) use ($level) {
+                return $this->directoryLevel($school->school_name) === $level;
+            })->values();
+        }
+
+        $counts = (new CityLiveDashboard())->directoryCounts($schools->pluck('id')->map(function ($id) {
+            return (int) $id;
+        })->all());
         $canOnboard = cityCanOnboardSchools();
         $canManage = $canOnboard;
 
-        return view('backEnd.city.schools', compact('schools', 'canOnboard', 'canManage'));
+        return view('backEnd.city.schools', compact('schools', 'counts', 'canOnboard', 'canManage', 'q', 'level'));
+    }
+
+    private function directoryLevel(string $name): string
+    {
+        $n = strtolower($name);
+        if (str_contains($n, 'preprimary') || str_contains($n, 'pre-primary') || str_contains($n, 'pre primary')) {
+            return 'preprimary';
+        }
+        if (str_contains($n, 'secondary')) {
+            return 'secondary';
+        }
+        if (str_contains($n, 'primary')) {
+            return 'primary';
+        }
+
+        return 'other';
     }
 
     public function onboardForm()
@@ -423,44 +450,23 @@ class CityDashboardController extends Controller
             return redirect()->route('city.schools');
         }
 
-        $date = $this->resolvedDate($request);
-        $academicYear = trim((string) $request->get('academic_year', ''));
-        $examTerm = trim((string) $request->get('exam_term', ''));
-
-        $daily = SchoolDailyMetric::where('school_id', $schoolId)
-            ->where('metric_date', $date)
-            ->first();
-
-        $trendFrom = Carbon::parse($date)->subDays(29)->toDateString();
-        $trend = SchoolDailyMetric::where('school_id', $schoolId)
-            ->whereBetween('metric_date', [$trendFrom, $date])
-            ->orderBy('metric_date')
-            ->get();
-
-        $examBySchool = $this->examMetricsForFilters([$schoolId], $academicYear ?: null, $examTerm ?: null);
-        $exam = $examBySchool->get($schoolId);
-        $promoBySchool = $this->promotionMetricsForFilters([$schoolId], $academicYear ?: null, $examBySchool);
-        $promo = $promoBySchool->get($schoolId);
-
-        $examHistory = Schema::hasTable('school_exam_metrics')
-            ? SchoolExamMetric::where('school_id', $schoolId)->orderByDesc('academic_id')->orderByDesc('exam_type_id')->get()
-            : collect();
-
-        $topByClass = collect();
-        if ($exam && Schema::hasTable('city_exam_top_performers')) {
-            $topByClass = CityExamTopPerformer::where('school_id', $schoolId)
-                ->where('academic_id', $exam->academic_id)
-                ->where('exam_type_id', $exam->exam_type_id)
-                ->orderBy('class_name')
-                ->orderBy('position')
-                ->get()
-                ->groupBy(function ($row) {
-                    return $row->class_name ?: ('Class '.$row->class_id);
-                });
-        }
-
-        $academicYearOptions = $this->academicYearOptions([$schoolId]);
-        $examTermOptions = $this->examTermOptions([$schoolId]);
+        $live = $this->livePayload($request, [$schoolId]);
+        $date = $live['filters']['date'];
+        $academicYear = $live['filters']['academic_year'];
+        $examTerm = $live['filters']['exam_term'];
+        $className = $live['filters']['class_name'];
+        $gender = $live['filters']['gender'];
+        $daily = $live['metrics']->first();
+        $trend = $live['trend'];
+        $exam = $live['examBySchool']->get($schoolId);
+        $promo = $live['promoBySchool']->get($schoolId);
+        $examHistory = $live['examHistory'];
+        $topByClass = $live['topByClass'];
+        $academicYearOptions = $live['academicYearOptions'];
+        $examTermOptions = $live['examTermOptions'];
+        $classOptions = $live['classOptions'];
+        $filterQuery = $live['filters'];
+        $profile = (new CityLiveDashboard())->schoolProfile($schoolId, $filterQuery);
         $canManage = cityCanOnboardSchools();
         $studentCount = Schema::hasTable('sm_students')
             ? SmStudent::withoutGlobalScopes()->where('school_id', $schoolId)->count()
@@ -479,6 +485,11 @@ class CityDashboardController extends Controller
             'examTerm',
             'academicYearOptions',
             'examTermOptions',
+            'classOptions',
+            'className',
+            'gender',
+            'filterQuery',
+            'profile',
             'canManage',
             'studentCount'
         ));
@@ -486,20 +497,12 @@ class CityDashboardController extends Controller
 
     public function export(Request $request)
     {
-        $schoolIds = $this->dashboardSchoolIds();
-        $date = $this->resolvedDate($request);
-        $feesMtdBySchool = $this->feesMtdBySchool($schoolIds, $date);
-
-        $metrics = SchoolDailyMetric::with('school')
-            ->where('metric_date', $date)
-            ->whereIn('school_id', $schoolIds)
-            ->orderBy('school_id')
-            ->get();
-
-        $academicYear = trim((string) $request->get('academic_year', ''));
-        $examTerm = trim((string) $request->get('exam_term', ''));
-        $examBySchool = $this->examMetricsForFilters($schoolIds, $academicYear ?: null, $examTerm ?: null);
-        $promoBySchool = $this->promotionMetricsForFilters($schoolIds, $academicYear ?: null, $examBySchool);
+        $live = $this->livePayload($request);
+        $date = $live['filters']['date'];
+        $feesMtdBySchool = $live['feesMtdBySchool'];
+        $metrics = $live['metrics'];
+        $examBySchool = $live['examBySchool'];
+        $promoBySchool = $live['promoBySchool'];
         $ranks = $this->computeRanks($metrics, $examBySchool, $promoBySchool, $feesMtdBySchool);
 
         $filename = 'city-metrics-' . $date . '.csv';
@@ -695,6 +698,32 @@ class CityDashboardController extends Controller
             BreakGlassLog::where('id', $logId)->whereNull('ended_at')->update(['ended_at' => now()]);
         }
         session()->forget(['break_glass_log_id', 'break_glass_school_id']);
+    }
+
+    /**
+     * @param int[]|null $onlySchoolIds
+     */
+    private function livePayload(Request $request, ?array $onlySchoolIds = null): array
+    {
+        $schoolIds = $onlySchoolIds ?: $this->dashboardSchoolIds();
+        $filters = [
+            'date' => $this->resolvedDate($request),
+            'academic_year' => trim((string) $request->get('academic_year', '')),
+            'exam_term' => trim((string) $request->get('exam_term', '')),
+            'school_id' => (int) $request->get('school_id', 0),
+            'level' => trim((string) $request->get('level', '')),
+            'class_name' => trim((string) $request->get('class_name', '')),
+            'gender' => trim((string) $request->get('gender', '')),
+        ];
+
+        if ($onlySchoolIds) {
+            $filters['school_id'] = (int) $onlySchoolIds[0];
+            $filters['level'] = '';
+        } elseif ($filters['school_id'] && !in_array($filters['school_id'], $schoolIds, true)) {
+            $filters['school_id'] = 0;
+        }
+
+        return (new CityLiveDashboard())->build($schoolIds, $filters);
     }
 
     private function resolvedDate(Request $request): string

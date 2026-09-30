@@ -1,0 +1,1 @@
+<?php echo @$body; ?><?php /**PATH /home/mmcityue/public_html/resources/views/backEnd/email/emailBody.blade.php ENDPATH**/ ?>

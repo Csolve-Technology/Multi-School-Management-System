@@ -1,8 +1,13 @@
+@php
+    $deleteModalId = $deleteModalId ?? 'cityDeleteSchoolModal';
+    $deleteButtonId = $deleteButtonId ?? 'delete-school';
+    $deleteLabel = $deleteLabel ?? 'Delete school';
+@endphp
 @if(!empty($canManage) && userPermission('city.schools.destroy') && (int)$school->id !== cityPlatformSchoolId() && (int)$school->id !== cityTemplateSchoolId())
-    <button type="button" class="primary-btn small bg-danger text-white" id="delete-school" data-toggle="modal" data-target="#cityDeleteSchoolModal">
-        Delete school
+    <button type="button" class="primary-btn small bg-danger text-white" id="{{ $deleteButtonId }}" data-toggle="modal" data-target="#{{ $deleteModalId }}">
+        {{ $deleteLabel }}
     </button>
-    <div class="modal fade admin-query" id="cityDeleteSchoolModal" tabindex="-1" role="dialog">
+    <div class="modal fade admin-query" id="{{ $deleteModalId }}" tabindex="-1" role="dialog">
         <div class="modal-dialog modal-dialog-centered" role="document">
             <div class="modal-content">
                 <div class="modal-header">
