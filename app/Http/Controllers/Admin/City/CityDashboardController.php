@@ -497,6 +497,27 @@ class CityDashboardController extends Controller
 
     public function export(Request $request)
     {
+        $catalog = $this->exportColumnCatalog();
+        $selected = array_values(array_intersect(array_keys($catalog), (array) $request->input('columns', [])));
+        $filters = [
+            'date' => $request->get('date', ''),
+            'academic_year' => $request->get('academic_year', ''),
+            'exam_term' => $request->get('exam_term', ''),
+            'school_id' => $request->get('school_id', ''),
+            'level' => $request->get('level', ''),
+            'class_name' => $request->get('class_name', ''),
+            'gender' => $request->get('gender', ''),
+        ];
+
+        if (!$request->boolean('download') || $selected === []) {
+            return view('backEnd.city.export', [
+                'catalog' => $catalog,
+                'checked' => $request->boolean('download') ? $selected : array_keys($catalog),
+                'filters' => $filters,
+                'needsChoice' => $request->boolean('download') && $selected === [],
+            ]);
+        }
+
         $live = $this->livePayload($request);
         $date = $live['filters']['date'];
         $feesMtdBySchool = $live['feesMtdBySchool'];
@@ -504,6 +525,9 @@ class CityDashboardController extends Controller
         $examBySchool = $live['examBySchool'];
         $promoBySchool = $live['promoBySchool'];
         $ranks = $this->computeRanks($metrics, $examBySchool, $promoBySchool, $feesMtdBySchool);
+        $labels = array_map(function ($key) use ($catalog) {
+            return $catalog[$key]['label'];
+        }, $selected);
 
         $filename = 'city-metrics-' . $date . '.csv';
         $headers = [
@@ -511,63 +535,106 @@ class CityDashboardController extends Controller
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
         ];
 
-        $callback = function () use ($metrics, $feesMtdBySchool, $examBySchool, $promoBySchool, $ranks) {
+        $callback = function () use ($metrics, $feesMtdBySchool, $examBySchool, $promoBySchool, $ranks, $selected, $labels) {
             $out = fopen('php://output', 'w');
-            fputcsv($out, [
-                'School', 'Domain',
-                'Students Active', 'Students Total', 'Students Male', 'Students Female',
-                'Parents', 'Teachers', 'Other Staff', 'Student-Teacher Ratio',
-                'Classes', 'Sections',
-                'Attendance Present', 'Attendance Total', 'Attendance %',
-                'Attendance 7d Present', 'Attendance 7d Total', 'Attendance 7d %',
-                'Fees Collected (day)', 'Fees Collected (MTD)', 'Fees Due',
-                'Exam term', 'Students examined', 'Avg GPA', 'Avg marks %', 'Pass rate', 'Fail rate',
-                'Result completeness', 'City result rank',
-                'Promoted', 'Failed', 'Promotion rate', 'City promotion rank',
-            ]);
+            fputcsv($out, $labels);
             foreach ($metrics as $m) {
                 $exam = $examBySchool->get($m->school_id);
                 $promo = $promoBySchool->get($m->school_id);
-                fputcsv($out, [
-                    optional($m->school)->school_name,
-                    optional($m->school)->domain,
-                    $m->students_active,
-                    $m->students_total,
-                    $m->students_male,
-                    $m->students_female,
-                    $m->parents_total,
-                    $m->teachers_total,
-                    $m->staff_total,
-                    $m->studentTeacherRatio(),
-                    $m->classes_total,
-                    $m->sections_total,
-                    $m->attendance_present,
-                    $m->attendance_total,
-                    $m->attendanceRate(),
-                    $m->attendance_7d_present,
-                    $m->attendance_7d_total,
-                    $m->attendance7dRate(),
-                    $m->fees_collected,
-                    $feesMtdBySchool[$m->school_id] ?? 0,
-                    $m->fees_due,
-                    $exam->exam_type_title ?? '',
-                    $exam->students_examined ?? '',
-                    $exam->avg_gpa ?? '',
-                    $exam->avg_marks_percent ?? '',
-                    $exam->exams_pass_rate ?? '',
-                    $exam->exams_fail_rate ?? '',
-                    $exam->result_completeness ?? '',
-                    $ranks['result'][$m->school_id] ?? '',
-                    $promo->promoted_count ?? '',
-                    $promo->failed_count ?? '',
-                    $promo->promotion_rate ?? '',
-                    $ranks['promotion'][$m->school_id] ?? '',
-                ]);
+                $row = $this->exportMetricRow($m, $exam, $promo, $feesMtdBySchool[$m->school_id] ?? 0, $ranks);
+                $line = [];
+                foreach ($selected as $key) {
+                    $line[] = $row[$key] ?? '';
+                }
+                fputcsv($out, $line);
             }
             fclose($out);
         };
 
         return response()->stream($callback, 200, $headers);
+    }
+
+    /**
+     * @return array<string, array{group: string, label: string}>
+     */
+    private function exportColumnCatalog(): array
+    {
+        return [
+            'school' => ['group' => 'School', 'label' => 'School'],
+            'domain' => ['group' => 'School', 'label' => 'Domain'],
+            'students_active' => ['group' => 'Enrolment', 'label' => 'Students Active'],
+            'students_total' => ['group' => 'Enrolment', 'label' => 'Students Total'],
+            'students_male' => ['group' => 'Enrolment', 'label' => 'Students Male'],
+            'students_female' => ['group' => 'Enrolment', 'label' => 'Students Female'],
+            'parents' => ['group' => 'Enrolment', 'label' => 'Parents'],
+            'teachers' => ['group' => 'Enrolment', 'label' => 'Teachers'],
+            'staff' => ['group' => 'Enrolment', 'label' => 'Other Staff'],
+            'ratio' => ['group' => 'Enrolment', 'label' => 'Student-Teacher Ratio'],
+            'classes' => ['group' => 'Enrolment', 'label' => 'Classes'],
+            'sections' => ['group' => 'Enrolment', 'label' => 'Sections'],
+            'attendance_present' => ['group' => 'Attendance', 'label' => 'Attendance Present'],
+            'attendance_total' => ['group' => 'Attendance', 'label' => 'Attendance Total'],
+            'attendance_rate' => ['group' => 'Attendance', 'label' => 'Attendance %'],
+            'attendance_7d_present' => ['group' => 'Attendance', 'label' => 'Attendance 7d Present'],
+            'attendance_7d_total' => ['group' => 'Attendance', 'label' => 'Attendance 7d Total'],
+            'attendance_7d_rate' => ['group' => 'Attendance', 'label' => 'Attendance 7d %'],
+            'fees_day' => ['group' => 'Fees', 'label' => 'Fees Collected (day)'],
+            'fees_mtd' => ['group' => 'Fees', 'label' => 'Fees Collected (MTD)'],
+            'fees_due' => ['group' => 'Fees', 'label' => 'Fees Due'],
+            'exam_term' => ['group' => 'Exams', 'label' => 'Exam term'],
+            'students_examined' => ['group' => 'Exams', 'label' => 'Students examined'],
+            'avg_gpa' => ['group' => 'Exams', 'label' => 'Avg GPA'],
+            'avg_marks' => ['group' => 'Exams', 'label' => 'Avg marks %'],
+            'pass_rate' => ['group' => 'Exams', 'label' => 'Pass rate'],
+            'fail_rate' => ['group' => 'Exams', 'label' => 'Fail rate'],
+            'result_completeness' => ['group' => 'Exams', 'label' => 'Result completeness'],
+            'result_rank' => ['group' => 'Exams', 'label' => 'City result rank'],
+            'promoted' => ['group' => 'Promotion', 'label' => 'Promoted'],
+            'failed' => ['group' => 'Promotion', 'label' => 'Failed'],
+            'promotion_rate' => ['group' => 'Promotion', 'label' => 'Promotion rate'],
+            'promotion_rank' => ['group' => 'Promotion', 'label' => 'City promotion rank'],
+        ];
+    }
+
+    private function exportMetricRow($metric, $exam, $promo, $feesMtd, array $ranks): array
+    {
+        $schoolId = $metric->school_id;
+
+        return [
+            'school' => optional($metric->school)->school_name,
+            'domain' => optional($metric->school)->domain,
+            'students_active' => $metric->students_active,
+            'students_total' => $metric->students_total,
+            'students_male' => $metric->students_male,
+            'students_female' => $metric->students_female,
+            'parents' => $metric->parents_total,
+            'teachers' => $metric->teachers_total,
+            'staff' => $metric->staff_total,
+            'ratio' => $metric->studentTeacherRatio(),
+            'classes' => $metric->classes_total,
+            'sections' => $metric->sections_total,
+            'attendance_present' => $metric->attendance_present,
+            'attendance_total' => $metric->attendance_total,
+            'attendance_rate' => $metric->attendanceRate(),
+            'attendance_7d_present' => $metric->attendance_7d_present,
+            'attendance_7d_total' => $metric->attendance_7d_total,
+            'attendance_7d_rate' => $metric->attendance7dRate(),
+            'fees_day' => $metric->fees_collected,
+            'fees_mtd' => $feesMtd,
+            'fees_due' => $metric->fees_due,
+            'exam_term' => $exam->exam_type_title ?? '',
+            'students_examined' => $exam->students_examined ?? '',
+            'avg_gpa' => $exam->avg_gpa ?? '',
+            'avg_marks' => $exam->avg_marks_percent ?? '',
+            'pass_rate' => $exam->exams_pass_rate ?? '',
+            'fail_rate' => $exam->exams_fail_rate ?? '',
+            'result_completeness' => $exam->result_completeness ?? '',
+            'result_rank' => $ranks['result'][$schoolId] ?? '',
+            'promoted' => $promo->promoted_count ?? '',
+            'failed' => $promo->failed_count ?? '',
+            'promotion_rate' => $promo->promotion_rate ?? '',
+            'promotion_rank' => $ranks['promotion'][$schoolId] ?? '',
+        ];
     }
 
     public function enterSchool(Request $request, $schoolId)

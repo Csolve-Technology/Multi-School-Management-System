@@ -397,7 +397,7 @@
                 <p class="ceo-kicker">City Education Office</p>
                 <h1>Education dashboard</h1>
                 <p class="ceo-scope">{{ implode(' · ', $scopeBits) }}</p>
-            </div>
+                </div>
             <nav class="ceo-actions">
                 <a class="is-primary" href="{{ route('city.schools') }}">Schools</a>
                 <a href="{{ route('city.export', $filterQuery) }}">Export CSV</a>
@@ -422,7 +422,7 @@
                                 <option value="{{ $schoolOption->id }}" {{ (int)$schoolId === (int)$schoolOption->id ? 'selected' : '' }}>{{ $schoolOption->school_name }}</option>
                             @endforeach
                         </select>
-                    </div>
+        </div>
                     <div class="ceo-field">
                         <label for="ceo-level">Level</label>
                         <select id="ceo-level" name="level">
@@ -435,12 +435,12 @@
                     <div class="ceo-field">
                         <label for="ceo-year">Academic year</label>
                         <select id="ceo-year" name="academic_year">
-                            <option value="">Each school’s current year</option>
-                            @foreach($academicYearOptions as $year)
-                                <option value="{{ $year }}" {{ (string)$academicYear === (string)$year ? 'selected' : '' }}>{{ $year }}</option>
-                            @endforeach
-                        </select>
-                    </div>
+                                <option value="">Each school’s current year</option>
+                                @foreach($academicYearOptions as $year)
+                                    <option value="{{ $year }}" {{ (string)$academicYear === (string)$year ? 'selected' : '' }}>{{ $year }}</option>
+                                @endforeach
+                            </select>
+                        </div>
                     <div class="ceo-field">
                         <label for="ceo-class">Class</label>
                         <select id="ceo-class" name="class_name">
@@ -461,12 +461,12 @@
                     <div class="ceo-field">
                         <label for="ceo-term">Exam term</label>
                         <select id="ceo-term" name="exam_term">
-                            <option value="">Latest term with results</option>
-                            @foreach($examTermOptions as $term)
-                                <option value="{{ $term }}" {{ (string)$examTerm === (string)$term ? 'selected' : '' }}>{{ $term }}</option>
-                            @endforeach
-                        </select>
-                    </div>
+                                <option value="">Latest term with results</option>
+                                @foreach($examTermOptions as $term)
+                                    <option value="{{ $term }}" {{ (string)$examTerm === (string)$term ? 'selected' : '' }}>{{ $term }}</option>
+                                @endforeach
+                            </select>
+                        </div>
                     <div class="ceo-field">
                         <label for="ceo-date">Attendance date</label>
                         <input id="ceo-date" type="date" name="date" value="{{ $date }}">
@@ -557,10 +557,10 @@
                             <b>{{ $label }}</b>
                             <div class="ceo-track {{ $key === 'primary' ? 'teal' : '' }}"><i style="width: {{ max($bar, $levelCounts[$key] ? 4 : 0) }}%"></i></div>
                             <em>{{ number_format($levelStudents[$key]) }} · {{ $levelCounts[$key] }}</em>
-                        </div>
+                    </div>
                     @endif
                 @endforeach
-            </div>
+                </div>
             <article class="ceo-lead">
                 <span>Highest result</span>
                 <strong>{{ $glance['result']['school'] ?? '—' }}</strong>
@@ -597,7 +597,7 @@
                             <span title="{{ optional($m->school)->school_name }}">{{ optional($m->school)->school_name }}</span>
                             <div class="ceo-track"><i style="width: {{ round(($m->students_active / $maxStudents) * 100, 1) }}%"></i></div>
                             <span class="val">{{ number_format($m->students_active) }}</span>
-                        </div>
+                    </div>
                     @empty
                         <p class="ceo-empty">No active students match these filters.</p>
                     @endforelse
@@ -616,7 +616,7 @@
                             <span title="{{ optional($m->school)->school_name }}">{{ optional($m->school)->school_name }}</span>
                             <div class="ceo-track teal"><i style="width: {{ $m->attendanceRate() }}%"></i></div>
                             <span class="val">{{ $m->attendanceRate() }}%</span>
-                        </div>
+                    </div>
                     @empty
                         <p class="ceo-empty">No attendance was recorded for the selected students on this date.</p>
                     @endforelse
@@ -660,7 +660,7 @@
                         @php $rate = $row->attendanceRate(); @endphp
                         <div class="ceo-trend-col" title="{{ \Carbon\Carbon::parse($row->metric_date)->format('d M Y') }}: {{ $rate !== null ? $rate.'%' : 'No register' }}">
                             <div class="ceo-trend-bar {{ $rate !== null ? 'has' : '' }}" style="height: {{ $rate !== null ? max(8, $rate) : 4 }}%"></div>
-                        </div>
+                    </div>
                     @endforeach
                 </div>
                 <div class="ceo-trend-scale">
@@ -668,7 +668,7 @@
                     <span>{{ \Carbon\Carbon::parse($date)->format('d M Y') }}</span>
                 </div>
             </section>
-        </div>
+            </div>
 
         <section class="ceo-panel">
             <div class="ceo-panel-head">
@@ -679,9 +679,9 @@
             </div>
             <div class="ceo-table-wrap">
                 <table class="ceo-table">
-                    <thead>
-                        <tr>
-                            <th>School</th>
+                                <thead>
+                                    <tr>
+                                        <th>School</th>
                             <th class="num">Students</th>
                             <th class="num">Teachers</th>
                             <th class="num">Staff</th>
@@ -695,53 +695,53 @@
                             <th class="num">Fees MTD</th>
                             <th>Attention</th>
                             <th>Access</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($metrics as $m)
-                            @php
-                                $exam = $examBySchool->get($m->school_id);
-                                $promo = $promoBySchool->get($m->school_id);
-                                $hasExam = $exam && $exam->hasResults();
-                                $hasPromo = $promo && $promo->hasData();
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse($metrics as $m)
+                                        @php
+                                            $exam = $examBySchool->get($m->school_id);
+                                            $promo = $promoBySchool->get($m->school_id);
+                                            $hasExam = $exam && $exam->hasResults();
+                                            $hasPromo = $promo && $promo->hasData();
                                 $alerts = [];
                                 $notes = [];
                                 if ($m->attendanceBelowThreshold()) { $alerts[] = 'Attendance under 80%'; }
                                 if (!$hasExam) { $notes[] = 'No exam results'; }
                                 elseif ($exam->exams_pass_rate !== null && $exam->exams_pass_rate < 50) { $alerts[] = 'Pass rate under 50%'; }
                                 if ($hasPromo && $promo->promotion_rate < 70) { $alerts[] = 'Promotion under 70%'; }
-                            @endphp
+                                        @endphp
                             <tr class="{{ $alerts ? 'ceo-row-alert' : '' }}">
                                 <td class="ceo-school">
                                     <a href="{{ route('city.schools.show', array_merge(['schoolId' => $m->school_id], array_diff_key($filterQuery, array_flip(['school_id', 'level'])))) }}">
-                                        {{ optional($m->school)->school_name }}
-                                    </a>
+                                                    {{ optional($m->school)->school_name }}
+                                                </a>
                                     <small>{{ $levelMeta[$levelOf(optional($m->school)->school_name)] ?? '' }}</small>
-                                </td>
+                                            </td>
                                 <td class="num">{{ number_format($m->students_active) }}<br><small style="color:#5d6b7c">of {{ number_format($m->students_total) }}</small></td>
                                 <td class="num">{{ number_format($m->teachers_total) }}</td>
                                 <td class="num">{{ number_format($m->staff_total) }}</td>
                                 <td class="num">{{ $m->studentTeacherRatio() !== null ? $m->studentTeacherRatio().':1' : '—' }}</td>
                                 <td class="num">
-                                    @if($m->attendance_total)
-                                        {{ $m->attendanceRate() }}%
-                                        @if($m->attendance_7d_total)
+                                                @if($m->attendance_total)
+                                                    {{ $m->attendanceRate() }}%
+                                                    @if($m->attendance_7d_total)
                                             <br><small style="color:#5d6b7c">7-day {{ $m->attendance7dRate() }}%</small>
-                                        @endif
-                                    @else
-                                        —
-                                    @endif
-                                </td>
+                                                    @endif
+                                                @else
+                                                    —
+                                                @endif
+                                            </td>
                                 <td class="num">
-                                    @if($hasExam)
+                                                @if($hasExam)
                                         {{ number_format($exam->avg_gpa, 2) }}
-                                        @if($exam->avg_marks_percent !== null)
+                                                    @if($exam->avg_marks_percent !== null)
                                             <br><small style="color:#5d6b7c">{{ number_format($exam->avg_marks_percent, 1) }}%</small>
-                                        @endif
-                                    @else
-                                        —
-                                    @endif
-                                </td>
+                                                    @endif
+                                                @else
+                                                    —
+                                                @endif
+                                            </td>
                                 <td class="num">{{ $hasExam && $exam->exams_pass_rate !== null ? number_format($exam->exams_pass_rate, 1).'%' : '—' }}</td>
                                 <td class="num">{{ $ranks['result'][$m->school_id] ?? '—' }}</td>
                                 <td class="num">{{ $hasPromo && $promo->promotion_rate !== null ? number_format($promo->promotion_rate, 1).'%' : '—' }}</td>
@@ -749,8 +749,8 @@
                                 <td class="num">
                                     {{ number_format($feesMtdBySchool[$m->school_id] ?? 0, 0) }}
                                     <br><small style="color:#5d6b7c">due {{ number_format($m->fees_due, 0) }}</small>
-                                </td>
-                                <td>
+                                            </td>
+                                            <td>
                                     @foreach($alerts as $flag)
                                         <span class="ceo-chip warn">{{ $flag }}</span>
                                     @endforeach
@@ -760,21 +760,21 @@
                                     @if(!$alerts && !$notes)
                                         <span class="ceo-chip ok">No alerts</span>
                                     @endif
-                                </td>
-                                <td>
-                                    @include('backEnd.city.partials.break_glass_enter_modal', [
-                                        'breakGlassSchoolId' => $m->school_id,
-                                        'breakGlassSchoolName' => optional($m->school)->school_name,
-                                    ])
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
+                                            </td>
+                                            <td>
+                                                @include('backEnd.city.partials.break_glass_enter_modal', [
+                                                    'breakGlassSchoolId' => $m->school_id,
+                                                    'breakGlassSchoolName' => optional($m->school)->school_name,
+                                                ])
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
                                 <td colspan="14">No schools match these filters.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
             </div>
         </section>
 
@@ -810,7 +810,7 @@
                         </div>
                     </div>
                 </article>
-            @endforeach
+                @endforeach
         </section>
 
         <div class="ceo-grid-2">
@@ -820,35 +820,35 @@
                         <h2>Top students</h2>
                         <p class="ceo-sub">Highest GPA in the selected exam term, across the filtered schools.</p>
                     </div>
-                </div>
+            </div>
                 <div class="ceo-table-wrap">
                     <table class="ceo-table" style="min-width:640px;">
-                        <thead>
-                            <tr>
-                                <th>#</th>
-                                <th>Student</th>
-                                <th>School</th>
-                                <th>Class</th>
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Student</th>
+                                        <th>School</th>
+                                        <th>Class</th>
                                 <th class="num">GPA</th>
                                 <th class="num">Marks</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($cityTop5 as $i => $row)
-                                <tr>
-                                    <td>{{ $i + 1 }}</td>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse($cityTop5 as $i => $row)
+                                        <tr>
+                                            <td>{{ $i + 1 }}</td>
                                     <td>{{ $row->student_name }}<br><small style="color:#5d6b7c">{{ $row->admission_no ?: 'No admission no.' }}</small></td>
-                                    <td>{{ optional($row->school)->school_name }}</td>
-                                    <td>{{ $row->class_name }}{{ $row->section_name ? ' / '.$row->section_name : '' }}</td>
+                                            <td>{{ optional($row->school)->school_name }}</td>
+                                            <td>{{ $row->class_name }}{{ $row->section_name ? ' / '.$row->section_name : '' }}</td>
                                     <td class="num">{{ number_format($row->gpa, 2) }}</td>
                                     <td class="num">{{ number_format($row->total_mark, 1) }}</td>
-                                </tr>
-                            @empty
+                                        </tr>
+                                    @empty
                                 <tr><td colspan="6">No exam results for the selected term.</td></tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
             </section>
             <section class="ceo-panel">
                 <div class="ceo-panel-head">
@@ -859,16 +859,16 @@
                 </div>
                 <div class="ceo-table-wrap">
                     <table class="ceo-table" style="min-width:520px;">
-                        <thead>
-                            <tr>
-                                <th>Date</th>
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
                                 <th class="num">Present</th>
                                 <th class="num">Marked</th>
                                 <th class="num">Rate</th>
                                 <th class="num">Fees</th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                                    </tr>
+                                </thead>
+                                <tbody>
                             @forelse($activeDays->reverse() as $row)
                                 <tr>
                                     <td>{{ \Carbon\Carbon::parse($row->metric_date)->format('d M Y') }}</td>
@@ -876,12 +876,12 @@
                                     <td class="num">{{ number_format($row->attendance_total) }}</td>
                                     <td class="num">{{ $row->attendanceRate() !== null ? $row->attendanceRate().'%' : '—' }}</td>
                                     <td class="num">{{ number_format($row->fees_collected, 0) }}</td>
-                                </tr>
-                            @empty
+                                        </tr>
+                                    @empty
                                 <tr><td colspan="5">No attendance or fee records in the last 30 days.</td></tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+                                    @endforelse
+                                </tbody>
+                            </table>
                 </div>
             </section>
         </div>
