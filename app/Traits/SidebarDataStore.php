@@ -32,10 +32,15 @@ trait SidebarDataStore
             cityEnsureBreakGlassSidebar($user);
         }
 
+        // Only treat the sidebar as built when the core Dashboard section exists.
+        // Report-only rows (from ensureReportMenu / SQL backfill) must not skip
+        // the full default menu for school admins.
         $exit = Sidebar::when(!$is_role_based_sidebar, function ($q) use ($user, $role_id) {
             $q->where('user_id', $user->id)->where('role_id', $role_id);
         }, function ($q) use ($role_id) {
             $q->where('role_id', $role_id)->whereNull('user_id');
+        })->whereHas('permissionInfo', function ($q) {
+            $q->where('route', 'dashboard_section');
         })->first();
 
 
@@ -493,15 +498,31 @@ trait SidebarDataStore
             ->where('user_id', $user->id)
             ->where('role_id', $role_id)
             ->pluck('id');
+        $studentsReportIds = Permission::where('route', 'students_report')
+            ->where('user_id', $user->id)
+            ->where('role_id', $role_id)
+            ->where('permission_section', 1)
+            ->pluck('id');
+        // Require report children to hang under THIS user's report_section.
+        // Older rows often still point at the main school's permission ids.
         if ($sectionPermIds->isNotEmpty()
+            && $studentsReportIds->isNotEmpty()
             && Sidebar::where('user_id', $user->id)
                 ->where('role_id', $role_id)
                 ->where('active_status', 1)
                 ->whereIn('permission_id', $sectionPermIds)
+                ->whereNull('parent')
                 ->exists()
             && Sidebar::where('user_id', $user->id)
                 ->where('role_id', $role_id)
                 ->where('active_status', 1)
+                ->whereIn('permission_id', $studentsReportIds)
+                ->whereIn('parent', $sectionPermIds)
+                ->exists()
+            && Sidebar::where('user_id', $user->id)
+                ->where('role_id', $role_id)
+                ->where('active_status', 1)
+                ->whereIn('parent', $studentsReportIds)
                 ->whereHas('permissionInfo', function ($q) {
                     $q->where('parent_route', 'students_report');
                 })

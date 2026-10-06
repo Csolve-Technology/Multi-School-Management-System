@@ -82,6 +82,27 @@
         .row-gap-10 input.input-control-input {
             font-size: 11px;
         }
+        .login_wrapper .input-control.has-password-toggle .input-control-input {
+            padding-right: 44px;
+        }
+        .login_wrapper .password-toggle {
+            position: absolute;
+            top: 50%;
+            right: 0;
+            transform: translateY(-50%);
+            z-index: 2;
+            border: 0;
+            background: transparent;
+            color: #6b7280;
+            padding: 8px 10px;
+            cursor: pointer;
+            line-height: 1;
+        }
+        .login_wrapper .password-toggle:hover,
+        .login_wrapper .password-toggle:focus {
+            color: #415094;
+            outline: none;
+        }
         @media only screen and (max-width: 767px){
                 section.login {
                     place-content: center;
@@ -136,10 +157,14 @@
                                 {{ $errors->first('email') }}
                             </span>
                         @endif
-                        <div class="input-control">
-                            <label for="#" class="input-control-icon"><i class="fal fa-lock-alt"></i></label>
-                            <input type="password" name='password' class="input-control-input"
-                                placeholder='@lang('auth.enter_password')'>
+                        <div class="input-control has-password-toggle">
+                            <label for="password" class="input-control-icon"><i class="fal fa-lock-alt"></i></label>
+                            <input type="password" name="password" id="password" class="input-control-input"
+                                placeholder="@lang('auth.enter_password')" autocomplete="current-password">
+                            <button type="button" class="password-toggle" id="password-toggle"
+                                aria-label="Show password" aria-pressed="false">
+                                <i class="fal fa-eye" aria-hidden="true"></i>
+                            </button>
                         </div>
                         @if ($errors->has('password'))
                             <span class="text-danger text-left mb-15" role="alert">
@@ -240,6 +265,16 @@
         $(document).ready(function() {
             $("#email-address").keyup(function() {
                 $("#username-hidden").val($(this).val());
+            });
+
+            $("#password-toggle").on("click", function() {
+                var input = $("#password");
+                var icon = $(this).find("i");
+                var showing = input.attr("type") === "text";
+                input.attr("type", showing ? "password" : "text");
+                icon.toggleClass("fa-eye fa-eye-slash");
+                $(this).attr("aria-pressed", showing ? "false" : "true");
+                $(this).attr("aria-label", showing ? "Show password" : "Hide password");
             });
         });
     </script>

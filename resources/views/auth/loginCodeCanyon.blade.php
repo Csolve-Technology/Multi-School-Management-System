@@ -170,13 +170,17 @@ $css = 'background:' . $login_background->color;
                                 </span>
                                 @endif
 
-                                <div class="form-group input-group mb-4">
+                                <div class="form-group input-group mb-4" style="position: relative;">
                                     <span class="input-group-addon">
                                         <i class="ti-key"></i>
                                     </span>
                                     <input class="form-control{{ $errors->has('password') ? ' is-invalid' : '' }}"
                                         type="password" name='password' id="password"
-                                        placeholder="@lang('auth.enter_password')" />
+                                        placeholder="@lang('auth.enter_password')" autocomplete="current-password" />
+                                    <button type="button" id="password-toggle" aria-label="Show password" aria-pressed="false"
+                                        style="position:absolute;right:12px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#415094;cursor:pointer;z-index:2;padding:0;">
+                                        <i class="ti-eye" aria-hidden="true"></i>
+                                    </button>
                                 </div>
                                 @if ($errors->has('password'))
                                 <span class="text-danger text-left mb-15" role="alert">
@@ -255,6 +259,14 @@ $css = 'background:' . $login_background->color;
         $(document).ready(function () {
             $("#email-address").keyup(function () {
                 $("#username-hidden").val($(this).val());
+            });
+
+            $("#password-toggle").on("click", function () {
+                var input = $("#password");
+                var showing = input.attr("type") === "text";
+                input.attr("type", showing ? "password" : "text");
+                $(this).attr("aria-pressed", showing ? "false" : "true");
+                $(this).attr("aria-label", showing ? "Show password" : "Hide password");
             });
         });
     </script>
