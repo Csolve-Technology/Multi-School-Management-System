@@ -1010,7 +1010,7 @@ class CityLiveDashboard
 
         $out = collect();
         foreach ($groups as $rows) {
-            $ranked = $rows->sort(function ($a, $b) {
+            $ranked = $rows->sort(function ($a, $b) use ($perClass) {
                 $posA = isset($a->position) ? (int) $a->position : 0;
                 $posB = isset($b->position) ? (int) $b->position : 0;
                 if ($perClass && $posA > 0 && $posB > 0 && $posA !== $posB) {
