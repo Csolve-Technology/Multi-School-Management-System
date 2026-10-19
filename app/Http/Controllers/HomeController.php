@@ -561,8 +561,17 @@ class HomeController extends Controller
 
     public function userCustomMenu ($slug = null)
     {
-        $custom_menus = \Modules\CustomMenu\Entities\CustomMenu::where('active_status', 1)->where('slug',$slug)->first();
-        if($custom_menus->menu_type == 'url'){
+        if (!moduleStatusCheck('CustomMenu') || !class_exists(\Modules\CustomMenu\Entities\CustomMenu::class)) {
+            Toastr::error('This menu is not available.', 'Failed');
+            return redirect()->back();
+        }
+
+        $custom_menus = \Modules\CustomMenu\Entities\CustomMenu::where('active_status', 1)->where('slug', $slug)->first();
+        if (!$custom_menus) {
+            Toastr::error('Menu not found.', 'Failed');
+            return redirect()->back();
+        }
+        if ($custom_menus->menu_type == 'url') {
             return redirect()->to($custom_menus->url_link);
         }
         $menu_item = $custom_menus;

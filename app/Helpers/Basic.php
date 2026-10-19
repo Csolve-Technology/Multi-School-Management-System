@@ -289,8 +289,12 @@ if (!function_exists('validRouteUrl')) {
                     $url = \route($route);
                 }
 
-            } else{
-                $url = route('user-custom-menu.index',$route);
+            } elseif (moduleStatusCheck('CustomMenu') && class_exists(\Modules\CustomMenu\Entities\CustomMenu::class)) {
+                // Only fall back to Custom Menu when that module is installed and enabled.
+                $url = route('user-custom-menu.index', $route);
+            } else {
+                // Section headers (report_section, general_settings, etc.) are not real routes.
+                $url = 'javascript:void(0)';
             }
         } catch (\Exception $e) {
         }

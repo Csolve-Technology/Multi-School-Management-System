@@ -6,7 +6,6 @@ use App\GlobalVariable;
 use App\InfixModuleManager;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Database\Eloquent\Model;
-use Modules\CustomMenu\Entities\CustomMenu;
 use Modules\RolePermission\Entities\InfixRole;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
@@ -28,8 +27,10 @@ class Permission extends Model
     }
 
 
-    public function customMenu(){
-        return $this->belongsTo(CustomMenu::class, 'custom_menu_id', 'id');
+    public function customMenu()
+    {
+        // String relation avoids autoload fatal when CustomMenu module is not installed.
+        return $this->belongsTo('Modules\CustomMenu\Entities\CustomMenu', 'custom_menu_id', 'id');
     }
 
     public function childs()
