@@ -18,44 +18,116 @@
 <section class="admin-visitor-area up_admin_visitor">
   <div class="container-fluid p-0">
 
-    <div class="white-box">
-      <div class="row mt-40">
+    <div class="row">
+      <div class="col-lg-12">
+        <div class="white-box">
+          <div class="row">
+            <div class="col-lg-8 col-md-6">
+              <div class="main-title">
+                <h3 class="mb-15">@lang('common.select_criteria')</h3>
+              </div>
+            </div>
+          </div>
+
+          {{ Form::open(['class' => 'form-horizontal', 'method' => 'GET', 'route' => 'member-list']) }}
+          <div class="row">
+            <input type="hidden" name="url" id="url" value="{{ URL::to('/') }}">
+
+            @include('backEnd.common.search_criteria', [
+                'div' => 'col-lg-3',
+                'required' => [],
+                'visiable' => ['class', 'section'],
+                'selected' => [
+                    'class_id' => $class_id ?? null,
+                    'section_id' => $section_id ?? null,
+                ],
+            ])
+
+            <div class="col-lg-3">
+              <div class="primary_input">
+                <label class="primary_input_label" for="">@lang('student.search_by_name')</label>
+                <input class="primary_input_field" type="text" name="name"
+                  value="{{ isset($name) ? $name : '' }}"
+                  placeholder="@lang('student.search_by_name')">
+              </div>
+            </div>
+
+            <div class="col-lg-12 mt-20 text-right">
+              <a href="{{ route('member-list') }}" class="primary-btn small tr-bg mr-10">
+                @lang('common.cancel')
+              </a>
+              <button type="submit" class="primary-btn small fix-gr-bg">
+                <span class="ti-search pr-2"></span>
+                @lang('common.search')
+              </button>
+            </div>
+          </div>
+          {{ Form::close() }}
+        </div>
+      </div>
+    </div>
+
+    <div class="white-box mt-40">
+      <div class="row">
         <div class="col-lg-12">
           @include('backEnd.partials.alertMessage')
+          <div class="row">
+            <div class="col-lg-4 no-gutters">
+              <div class="main-title">
+                <h3 class="mb-15">@lang('library.members')</h3>
+              </div>
+            </div>
+          </div>
           <div class="row">
            <div class="col-lg-12">
             <x-table>
             <table id="table_id" class="table" cellspacing="0" width="100%">
               <thead>
                 <tr>
-                  <th width="15%">@lang('library.member_id')</th>
-                  <th width="15%">@lang('library.full_name')</th>
-                  <th width="15%">@lang('library.member_type')</th>
-                  <th width="15%">@lang('common.phone')</th>
-                  <th width="15%">@lang('common.email')</th>
-                  <th width="15%">@lang('common.action')</th>
+                  <th width="12%">@lang('library.member_id')</th>
+                  <th width="18%">@lang('library.full_name')</th>
+                  <th width="12%">@lang('library.member_type')</th>
+                  <th width="12%">@lang('common.class')</th>
+                  <th width="10%">@lang('common.section')</th>
+                  <th width="12%">@lang('common.phone')</th>
+                  <th width="12%">@lang('common.email')</th>
+                  <th width="12%">@lang('common.action')</th>
                 </tr>
               </thead>
-  
+
               <tbody>
                  @foreach($activeMembers as $value)
                 <tr>
                   <td>{{$value->member_ud_id}}</td>
-  
+
                   <td>
-  
+
                     @if($value->member_type == '2')
                         {{$value->studentDetails != ""? $value->studentDetails->full_name:''}}
                     @elseif($value->member_type == '3')
-                   
+
                         {{$value->parentsDetails != ""? $value->parentsDetails->fathers_name ? $value->parentsDetails->fathers_name : $value->parentsDetails->guardians_name  :'No Name'}}
                     @else
                         {{$value->staffDetails != ""? $value->staffDetails->full_name:''}}
                     @endif
-  
+
                   </td>
-  
-                  <td>{{$value->memberTypes->name}}</td>
+
+                  <td>{{@$value->memberTypes->name}}</td>
+                  <td>
+                    @if($value->member_type == '2')
+                      {{ @$value->studentDetails->studentRecord->class->class_name }}
+                    @else
+                      —
+                    @endif
+                  </td>
+                  <td>
+                    @if($value->member_type == '2')
+                      {{ @$value->studentDetails->studentRecord->section->section_name }}
+                    @else
+                      —
+                    @endif
+                  </td>
                   <td>
                     @if($value->member_type == '2')
                         {{$value->studentDetails != ""? $value->studentDetails->mobile:''}}
@@ -64,7 +136,7 @@
                     @else
                         {{$value->staffDetails != ""? $value->staffDetails->mobile:''}}
                     @endif
-  
+
                     </td>
                   <td>
                     @if($value->member_type == '2')

@@ -47,6 +47,16 @@
                     </div>
                 @endif
             @endif
+            @if (!isset($editData) && userPermission('library-member'))
+                <div class="row">
+                    <div class="col-lg-12 text-right mb-20">
+                        <a href="{{ route('library-member-bulk') }}" class="primary-btn small fix-gr-bg">
+                            <span class="ti-plus pr-2"></span>
+                            @lang('library.bulk_add_members')
+                        </a>
+                    </div>
+                </div>
+            @endif
             <div class="row">
 
                 <div class="col-lg-3">

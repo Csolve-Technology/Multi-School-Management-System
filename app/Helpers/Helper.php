@@ -1569,7 +1569,11 @@ if (!function_exists('systemLanguage')) {
         if (session()->has('systemLanguage')) {
             return session()->get('systemLanguage');
         } else {
-            $systemLanguage = SmLanguage::where('school_id', resolveTenantSchoolId())->get();
+            // Prefer English / Amharic / Afan Oromo first in the top-bar switcher.
+            $systemLanguage = SmLanguage::where('school_id', resolveTenantSchoolId())
+                ->orderByRaw("CASE language_universal WHEN 'en' THEN 0 WHEN 'am' THEN 1 WHEN 'om' THEN 2 ELSE 3 END")
+                ->orderBy('id')
+                ->get();
             session()->put('systemLanguage', $systemLanguage);
             return session()->get('systemLanguage');
         }

@@ -2,12 +2,16 @@
 namespace App\Providers;
 
 use App\SmParent;
+use App\SmStudent;
 use App\Models\Plugin;
 use App\SmNotification;
+use App\Models\StudentRecord;
 use App\SmGeneralSettings;
 use App\Models\CustomMixin;
 use Spatie\Valuestore\Valuestore;
 use App\Models\MaintenanceSetting;
+use App\Observers\SmStudentObserver;
+use App\Observers\StudentRecordObserver;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
@@ -28,7 +32,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot()
     {
-        
+        StudentRecord::observe(StudentRecordObserver::class);
+        SmStudent::observe(SmStudentObserver::class);
+
         try{
             Paginator::useBootstrapFour();
             Builder::defaultStringLength(191);

@@ -512,14 +512,18 @@ class StudentRecord extends Model
 
     public function getRollNoAttribute($value)
     {
+        // Prefer per-section roll on the record (auto-assigned alphabetically).
+        if ($value !== null && $value !== '') {
+            return $value;
+        }
+
         if (generalSetting()->multiple_roll) {
             return $value;
         }
 
-        $this->load('studentDetail');
+        $this->loadMissing('studentDetail');
 
-
-        return $this->studentDetail->roll_no;
+        return $this->studentDetail->roll_no ?? null;
     }
     public function credit()
     {

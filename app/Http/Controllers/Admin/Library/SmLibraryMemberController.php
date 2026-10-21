@@ -10,12 +10,14 @@ use App\YearCheck;
 use App\SmBookIssue;
 use App\ApiBaseMethod;
 use App\SmLibraryMember;
+use App\Models\StudentRecord;
 use Illuminate\Http\Request;
 use App\Traits\NotificationSend;
 use Illuminate\Support\Facades\App;
 use App\Http\Controllers\Controller;
 use Brian2694\Toastr\Facades\Toastr;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use App\Scopes\StatusAcademicSchoolScope;
 use Illuminate\Support\Facades\Validator;
 use Modules\RolePermission\Entities\InfixRole;
@@ -160,6 +162,146 @@ class SmLibraryMemberController extends Controller
 
 
 
+
+    public function bulkCreate()
+    {
+        try {
+            $classes = SmClass::get();
+            return view('backEnd.library.bulkMembers', compact('classes'));
+        } catch (\Exception $e) {
+            Toastr::error('Operation Failed', 'Failed');
+            return redirect()->back();
+        }
+    }
+
+    /**
+     * Register all active students in the selected class(es)/section(s) as library members.
+     * Existing members are skipped (inactive ones are reactivated).
+     */
+    public function bulkStore(Request $request)
+    {
+        $request->validate([
+            'class_ids' => 'required|array|min:1',
+            'class_ids.*' => 'integer',
+            'section_ids' => 'nullable|array',
+            'section_ids.*' => 'integer',
+        ], [
+            'class_ids.required' => 'Please select at least one class.',
+        ]);
+
+        try {
+            $schoolId = Auth::user()->school_id;
+            $userId = Auth::user()->id;
+            $academicId = getAcademicId();
+            $classIds = array_map('intval', $request->class_ids);
+            $sectionIds = $request->filled('section_ids')
+                ? array_map('intval', $request->section_ids)
+                : [];
+
+            $studentIds = StudentRecord::query()
+                ->where('school_id', $schoolId)
+                ->where('academic_id', $academicId)
+                ->where('active_status', 1)
+                ->where('is_promote', 0)
+                ->whereIn('class_id', $classIds)
+                ->when(count($sectionIds) > 0, function ($q) use ($sectionIds) {
+                    $q->whereIn('section_id', $sectionIds);
+                })
+                ->pluck('student_id')
+                ->unique()
+                ->filter()
+                ->values();
+
+            if ($studentIds->isEmpty()) {
+                Toastr::error('No active students found for the selected class/section.', 'Failed');
+                return redirect()->back()->withInput();
+            }
+
+            $students = SmStudent::whereIn('id', $studentIds)
+                ->where('school_id', $schoolId)
+                ->where('active_status', 1)
+                ->whereNotNull('user_id')
+                ->get(['id', 'user_id', 'admission_no', 'full_name']);
+
+            $added = 0;
+            $reactivated = 0;
+            $skipped = 0;
+
+            DB::beginTransaction();
+
+            foreach ($students as $student) {
+                $existing = SmLibraryMember::withoutGlobalScopes()
+                    ->where('school_id', $schoolId)
+                    ->where('student_staff_id', $student->user_id)
+                    ->first();
+
+                if ($existing) {
+                    if ((int) $existing->active_status === 1) {
+                        $skipped++;
+                        continue;
+                    }
+
+                    $existing->active_status = 1;
+                    $existing->member_type = 2;
+                    $existing->academic_id = $academicId;
+                    $existing->updated_by = $userId;
+                    $existing->save();
+                    $reactivated++;
+                    continue;
+                }
+
+                $member = new SmLibraryMember();
+                $member->member_type = 2; // Student
+                $member->student_staff_id = $student->user_id;
+                $member->member_ud_id = $this->generateMemberUdId($student);
+                $member->active_status = 1;
+                $member->created_by = $userId;
+                $member->updated_by = $userId;
+                $member->school_id = $schoolId;
+                $member->academic_id = $academicId;
+                $member->save();
+                $added++;
+            }
+
+            DB::commit();
+
+            $message = "Bulk registration complete: {$added} added";
+            if ($reactivated > 0) {
+                $message .= ", {$reactivated} reactivated";
+            }
+            if ($skipped > 0) {
+                $message .= ", {$skipped} already members";
+            }
+
+            Toastr::success($message, 'Success');
+            return redirect()->route('library-member');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Toastr::error('Operation Failed', 'Failed');
+            return redirect()->back()->withInput();
+        }
+    }
+
+    protected function generateMemberUdId(SmStudent $student): string
+    {
+        $base = $student->admission_no
+            ? 'STU-' . $student->admission_no
+            : 'STU-' . $student->id;
+
+        $candidate = (string) $base;
+        $suffix = 1;
+
+        while (
+            SmLibraryMember::withoutGlobalScopes()
+                ->where('member_ud_id', $candidate)
+                ->exists()
+        ) {
+            $candidate = $base . '-' . $suffix;
+            $suffix++;
+        }
+
+        return $candidate;
+    }
 
     public function cancelMembership(Request $request, $id)
     {

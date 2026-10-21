@@ -1623,6 +1623,9 @@ Route::group(['middleware' => ['XSS', 'subscriptionAccessUrl']], function  (){
         Route::get('member-list', 'Admin\Library\SmBookController@memberList')->name('member-list')->middleware('userRolePermission:member-list');
         Route::get('issue-books/{member_type}/{id}', 'Admin\Library\SmBookController@issueBooks')->name('issue-books');
         Route::post('save-issue-book-data', 'Admin\Library\SmBookController@saveIssueBookData')->name('save-issue-book-data');
+        Route::get('ajax-books-by-category', 'Admin\Library\SmBookController@ajaxBooksByCategory')->name('ajax-books-by-category');
+        Route::post('bulk-save-issue-book-data', 'Admin\Library\SmBookController@bulkSaveIssueBookData')->name('bulk-save-issue-book-data');
+        Route::post('bulk-return-books', 'Admin\Library\SmBookController@bulkReturnBooks')->name('bulk-return-books');
         Route::get('return-book-view/{id}', 'Admin\Library\SmBookController@returnBookView')->name('return-book-view')->middleware('userRolePermission:return-book-view');
         Route::get('return-book/{id}', 'Admin\Library\SmBookController@returnBook')->name('return-book');
         Route::get('all-issed-book', 'Admin\Library\SmBookController@allIssuedBook')->name('all-issed-book')->middleware('userRolePermission:all-issed-book');
@@ -1640,6 +1643,8 @@ Route::group(['middleware' => ['XSS', 'subscriptionAccessUrl']], function  (){
         // Route::resource('library-member', 'Admin\Library\SmLibraryMemberController');
         Route::get('library-member', 'Admin\Library\SmLibraryMemberController@index')->name('library-member')->middleware('userRolePermission:library-member');
         Route::post('library-member', 'Admin\Library\SmLibraryMemberController@store')->name('library-member-store')->middleware('userRolePermission:library-member-store');
+        Route::get('library-member-bulk', 'Admin\Library\SmLibraryMemberController@bulkCreate')->name('library-member-bulk')->middleware('userRolePermission:library-member');
+        Route::post('library-member-bulk', 'Admin\Library\SmLibraryMemberController@bulkStore')->name('library-member-bulk-store')->middleware('userRolePermission:library-member-store');
 
         Route::get('cancel-membership/{id}', 'Admin\Library\SmLibraryMemberController@cancelMembership')->name('cancel-membership')->middleware('userRolePermission:cancel-membership');
 

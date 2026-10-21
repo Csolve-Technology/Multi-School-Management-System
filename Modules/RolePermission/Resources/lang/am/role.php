@@ -1,0 +1,21 @@
+<?php
+
+return array (
+  'role' => 'ሚና',
+  'role_&_permission' => 'ሚና እና ፈቃድ',
+  'role_permission' => 'Role Permission',
+  'role_list' => 'Role List',
+  'add_role' => 'Add Role',
+  'edit_role' => 'Edit Role',
+  'update_role' => 'Update Role',
+  'delete_role' => 'Delete Role',
+  'assign_permission' => 'Assign Permission',
+  'login_permission' => 'የመግቢያ ፈቃድ',
+  'student_permission' => 'Student Permission',
+  'parents_permission' => 'Parent Permission',
+  'student_password' => 'Student Password',
+  'parents_password' => 'Parent Password',
+  'update_password' => 'Update Password',
+  'due_fees_login_permission' => 'ያልተከፈለ ክፍያ የመግቢያ ፈቃድ',
+  'fees_due_users_login_permission' => 'Fees Due User Login Permission',
+);

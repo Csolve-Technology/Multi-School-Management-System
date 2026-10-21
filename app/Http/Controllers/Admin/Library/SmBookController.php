@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin\Library;
 
 use App\SmBook;
+use App\SmClass;
 use App\SmStaff;
 use App\SmParent;
 use App\SmStudent;
@@ -208,9 +209,79 @@ class SmBookController extends Controller
     {
 
         try {
-            $activeMembers = SmLibraryMember::with('roles', 'studentDetails', 'staffDetails', 'parentsDetails', 'memberTypes')->where('school_id', Auth::user()->school_id)->where('active_status', '=', 1)->get();
+            $class_id = $request->class_id;
+            $section_id = $request->section_id;
+            $name = trim((string) $request->name);
+            $classes = SmClass::get();
 
-            return view('backEnd.library.memberLists', compact('activeMembers'));
+            $activeMembersQuery = SmLibraryMember::with(
+                'roles',
+                'studentDetails.studentRecord.class',
+                'studentDetails.studentRecord.section',
+                'staffDetails',
+                'parentsDetails',
+                'memberTypes'
+            )
+                ->where('school_id', Auth::user()->school_id)
+                ->where('active_status', '=', 1);
+
+            if ($class_id || $section_id) {
+                // Class/section filters apply to student members only.
+                $activeMembersQuery->where('member_type', 2)
+                    ->whereHas('studentDetails', function ($studentQuery) use ($class_id, $section_id, $name) {
+                        $studentQuery->where('active_status', 1)
+                            ->when($name !== '', function ($q) use ($name) {
+                                $q->where(function ($nameQuery) use ($name) {
+                                    $nameQuery->where('full_name', 'like', '%' . $name . '%')
+                                        ->orWhere('first_name', 'like', '%' . $name . '%')
+                                        ->orWhere('last_name', 'like', '%' . $name . '%')
+                                        ->orWhere('admission_no', 'like', '%' . $name . '%');
+                                });
+                            })
+                            ->whereHas('studentRecords', function ($recordQuery) use ($class_id, $section_id) {
+                                $recordQuery->where('active_status', 1)
+                                    ->where('is_promote', 0)
+                                    ->where('academic_id', getAcademicId())
+                                    ->where('school_id', Auth::user()->school_id)
+                                    ->when($class_id, function ($q) use ($class_id) {
+                                        $q->where('class_id', $class_id);
+                                    })
+                                    ->when($section_id, function ($q) use ($section_id) {
+                                        $q->where('section_id', $section_id);
+                                    });
+                            });
+                    });
+            } elseif ($name !== '') {
+                // Name-only search across student / staff / parent members.
+                $activeMembersQuery->where(function ($memberQuery) use ($name) {
+                    $memberQuery->where(function ($studentMember) use ($name) {
+                        $studentMember->where('member_type', 2)
+                            ->whereHas('studentDetails', function ($studentQuery) use ($name) {
+                                $studentQuery->where(function ($nameQuery) use ($name) {
+                                    $nameQuery->where('full_name', 'like', '%' . $name . '%')
+                                        ->orWhere('first_name', 'like', '%' . $name . '%')
+                                        ->orWhere('last_name', 'like', '%' . $name . '%')
+                                        ->orWhere('admission_no', 'like', '%' . $name . '%');
+                                });
+                            });
+                    })->orWhere(function ($staffMember) use ($name) {
+                        $staffMember->whereNotIn('member_type', [2, 3])
+                            ->whereHas('staffDetails', function ($staffQuery) use ($name) {
+                                $staffQuery->where('full_name', 'like', '%' . $name . '%');
+                            });
+                    })->orWhere(function ($parentMember) use ($name) {
+                        $parentMember->where('member_type', 3)
+                            ->whereHas('parentsDetails', function ($parentQuery) use ($name) {
+                                $parentQuery->where('fathers_name', 'like', '%' . $name . '%')
+                                    ->orWhere('guardians_name', 'like', '%' . $name . '%');
+                            });
+                    });
+                });
+            }
+
+            $activeMembers = $activeMembersQuery->orderBy('id', 'ASC')->get();
+
+            return view('backEnd.library.memberLists', compact('activeMembers', 'classes', 'class_id', 'section_id', 'name'));
         } catch (\Exception $e) {
             Toastr::error('Operation Failed', 'Failed');
             return redirect()->back();
@@ -238,10 +309,184 @@ class SmBookController extends Controller
             }
 
             $books = SmBook::where('school_id', Auth::user()->school_id)->get();
-            $totalIssuedBooks = SmBookIssue::where('school_id', Auth::user()->school_id)->where('member_id', '=', $student_staff_id)->get();
+            $bookCategories = SmBookCategory::where('school_id', Auth::user()->school_id)
+                ->orderBy('category_name', 'ASC')
+                ->get();
+            $totalIssuedBooks = SmBookIssue::with('books')
+                ->where('school_id', Auth::user()->school_id)
+                ->where('member_id', '=', $student_staff_id)
+                ->orderBy('id', 'DESC')
+                ->get();
+            $activeIssuedBooks = $totalIssuedBooks->where('issue_status', 'I')->values();
 
-            return view('backEnd.library.issueBooks', compact('memberDetails', 'books', 'getMemberDetails', 'totalIssuedBooks'));
+            return view('backEnd.library.issueBooks', compact(
+                'memberDetails',
+                'books',
+                'bookCategories',
+                'getMemberDetails',
+                'totalIssuedBooks',
+                'activeIssuedBooks'
+            ));
         } catch (\Exception $e) {
+            Toastr::error('Operation Failed', 'Failed');
+            return redirect()->back();
+        }
+    }
+
+    public function ajaxBooksByCategory(Request $request)
+    {
+        $request->validate([
+            'category_id' => 'required|integer',
+            'member_id' => 'required|integer',
+        ]);
+
+        $alreadyIssuedIds = SmBookIssue::where('school_id', Auth::user()->school_id)
+            ->where('member_id', $request->member_id)
+            ->where('issue_status', 'I')
+            ->pluck('book_id')
+            ->all();
+
+        $books = SmBook::where('school_id', Auth::user()->school_id)
+            ->where('book_category_id', $request->category_id)
+            ->where('active_status', 1)
+            ->where('quantity', '>', 0)
+            ->whereNotIn('id', $alreadyIssuedIds)
+            ->orderBy('book_title', 'ASC')
+            ->get(['id', 'book_title', 'book_number', 'quantity', 'isbn_no']);
+
+        return response()->json(['books' => $books]);
+    }
+
+    public function bulkSaveIssueBookData(Request $request)
+    {
+        $request->validate([
+            'member_id' => 'required|integer',
+            'book_ids' => 'required|array|min:1',
+            'book_ids.*' => 'integer',
+            'due_date' => 'required|after_or_equal:' . date('m/d/Y'),
+        ], [
+            'book_ids.required' => 'Please select at least one book.',
+        ]);
+
+        try {
+            $memberId = (int) $request->member_id;
+            $dueDate = date('Y-m-d', strtotime($request->due_date));
+            $issued = 0;
+            $skipped = 0;
+
+            DB::beginTransaction();
+
+            foreach (array_unique($request->book_ids) as $bookId) {
+                $alreadyIssued = SmBookIssue::where('member_id', $memberId)
+                    ->where('book_id', $bookId)
+                    ->where('issue_status', 'I')
+                    ->exists();
+
+                if ($alreadyIssued) {
+                    $skipped++;
+                    continue;
+                }
+
+                $book = SmBook::where('school_id', Auth::user()->school_id)->find($bookId);
+                if (!$book || (int) $book->quantity <= 0) {
+                    $skipped++;
+                    continue;
+                }
+
+                $bookIssue = new SmBookIssue();
+                $bookIssue->book_id = $bookId;
+                $bookIssue->member_id = $memberId;
+                $bookIssue->given_date = date('Y-m-d');
+                $bookIssue->due_date = $dueDate;
+                $bookIssue->issue_status = 'I';
+                $bookIssue->school_id = Auth::user()->school_id;
+                $bookIssue->created_by = auth()->user()->id;
+
+                if (moduleStatusCheck('University')) {
+                    $bookIssue->un_academic_id = getAcademicId();
+                } else {
+                    $bookIssue->academic_id = getAcademicId();
+                }
+
+                $bookIssue->save();
+
+                $book->quantity = (int) $book->quantity - 1;
+                $book->update();
+                $issued++;
+            }
+
+            DB::commit();
+
+            if ($issued === 0) {
+                Toastr::warning('No books were issued. Selected books may already be issued or unavailable.', 'Failed');
+                return redirect()->back();
+            }
+
+            $message = "{$issued} book(s) issued successfully";
+            if ($skipped > 0) {
+                $message .= ", {$skipped} skipped";
+            }
+            Toastr::success($message, 'Success');
+            return redirect()->back();
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Toastr::error('Operation Failed', 'Failed');
+            return redirect()->back();
+        }
+    }
+
+    public function bulkReturnBooks(Request $request)
+    {
+        $request->validate([
+            'member_id' => 'required|integer',
+            'issue_ids' => 'required|array|min:1',
+            'issue_ids.*' => 'integer',
+        ], [
+            'issue_ids.required' => 'Please select at least one issued book to return.',
+        ]);
+
+        try {
+            $returned = 0;
+            $skipped = 0;
+
+            DB::beginTransaction();
+
+            $issues = SmBookIssue::where('school_id', Auth::user()->school_id)
+                ->where('member_id', $request->member_id)
+                ->whereIn('id', $request->issue_ids)
+                ->where('issue_status', 'I')
+                ->get();
+
+            foreach ($issues as $issue) {
+                $issue->issue_status = 'R';
+                $issue->updated_by = Auth::user()->id;
+                $issue->update();
+
+                $book = SmBook::find($issue->book_id);
+                if ($book) {
+                    $book->quantity = (int) $book->quantity + 1;
+                    $book->update();
+                }
+                $returned++;
+            }
+
+            $skipped = count($request->issue_ids) - $returned;
+
+            DB::commit();
+
+            if ($returned === 0) {
+                Toastr::warning('No books were returned.', 'Failed');
+                return redirect()->back();
+            }
+
+            $message = "{$returned} book(s) returned successfully";
+            if ($skipped > 0) {
+                $message .= ", {$skipped} skipped";
+            }
+            Toastr::success($message, 'Success');
+            return redirect()->back();
+        } catch (\Exception $e) {
+            DB::rollBack();
             Toastr::error('Operation Failed', 'Failed');
             return redirect()->back();
         }
