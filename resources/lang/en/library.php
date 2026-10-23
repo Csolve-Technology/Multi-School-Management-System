@@ -13,6 +13,7 @@ return [
    'returned'=>'Returned',
    'members'=>'Member List',
    'member_list'=>'Issue/Return Book',
+   'member_list_search_hint'=>'Select a class/section or search by name, then click Search to load members. This keeps the page fast when many students are registered as library members.',
    'all_issued_book'=>'All Issued Book',
    'edit_book'=>'Edit Book',
    'book'=>'Book',

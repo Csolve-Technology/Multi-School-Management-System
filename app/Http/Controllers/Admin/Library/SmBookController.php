@@ -213,75 +213,90 @@ class SmBookController extends Controller
             $section_id = $request->section_id;
             $name = trim((string) $request->name);
             $classes = SmClass::get();
+            $hasFilter = $class_id || $section_id || $name !== '';
+            $activeMembers = collect();
 
-            $activeMembersQuery = SmLibraryMember::with(
-                'roles',
-                'studentDetails.studentRecord.class',
-                'studentDetails.studentRecord.section',
-                'staffDetails',
-                'parentsDetails',
-                'memberTypes'
-            )
-                ->where('school_id', Auth::user()->school_id)
-                ->where('active_status', '=', 1);
+            // Avoid loading every member on first open (timeouts after bulk registration).
+            // Require class / section / name before querying.
+            if ($hasFilter) {
+                $activeMembersQuery = SmLibraryMember::with([
+                    'memberTypes:id,name',
+                    'studentDetails:id,user_id,full_name,first_name,last_name,mobile,email,admission_no,active_status',
+                    'studentDetails.studentRecord:id,student_id,class_id,section_id,academic_id,school_id,active_status,is_promote,is_default',
+                    'studentDetails.studentRecord.class:id,class_name',
+                    'studentDetails.studentRecord.section:id,section_name',
+                    'staffDetails:id,user_id,full_name,mobile,email',
+                    'parentsDetails:id,user_id,fathers_name,guardians_name,fathers_mobile,guardians_email',
+                ])
+                    ->where('school_id', Auth::user()->school_id)
+                    ->where('active_status', 1);
 
-            if ($class_id || $section_id) {
-                // Class/section filters apply to student members only.
-                $activeMembersQuery->where('member_type', 2)
-                    ->whereHas('studentDetails', function ($studentQuery) use ($class_id, $section_id, $name) {
-                        $studentQuery->where('active_status', 1)
-                            ->when($name !== '', function ($q) use ($name) {
-                                $q->where(function ($nameQuery) use ($name) {
-                                    $nameQuery->where('full_name', 'like', '%' . $name . '%')
-                                        ->orWhere('first_name', 'like', '%' . $name . '%')
-                                        ->orWhere('last_name', 'like', '%' . $name . '%')
-                                        ->orWhere('admission_no', 'like', '%' . $name . '%');
-                                });
-                            })
-                            ->whereHas('studentRecords', function ($recordQuery) use ($class_id, $section_id) {
-                                $recordQuery->where('active_status', 1)
-                                    ->where('is_promote', 0)
-                                    ->where('academic_id', getAcademicId())
-                                    ->where('school_id', Auth::user()->school_id)
-                                    ->when($class_id, function ($q) use ($class_id) {
-                                        $q->where('class_id', $class_id);
-                                    })
-                                    ->when($section_id, function ($q) use ($section_id) {
-                                        $q->where('section_id', $section_id);
+                if ($class_id || $section_id) {
+                    $activeMembersQuery->where('member_type', 2)
+                        ->whereHas('studentDetails', function ($studentQuery) use ($class_id, $section_id, $name) {
+                            $studentQuery->where('active_status', 1)
+                                ->when($name !== '', function ($q) use ($name) {
+                                    $q->where(function ($nameQuery) use ($name) {
+                                        $nameQuery->where('full_name', 'like', '%' . $name . '%')
+                                            ->orWhere('first_name', 'like', '%' . $name . '%')
+                                            ->orWhere('last_name', 'like', '%' . $name . '%')
+                                            ->orWhere('admission_no', 'like', '%' . $name . '%');
                                     });
-                            });
-                    });
-            } elseif ($name !== '') {
-                // Name-only search across student / staff / parent members.
-                $activeMembersQuery->where(function ($memberQuery) use ($name) {
-                    $memberQuery->where(function ($studentMember) use ($name) {
-                        $studentMember->where('member_type', 2)
-                            ->whereHas('studentDetails', function ($studentQuery) use ($name) {
-                                $studentQuery->where(function ($nameQuery) use ($name) {
-                                    $nameQuery->where('full_name', 'like', '%' . $name . '%')
-                                        ->orWhere('first_name', 'like', '%' . $name . '%')
-                                        ->orWhere('last_name', 'like', '%' . $name . '%')
-                                        ->orWhere('admission_no', 'like', '%' . $name . '%');
+                                })
+                                ->whereHas('studentRecords', function ($recordQuery) use ($class_id, $section_id) {
+                                    $recordQuery->where('active_status', 1)
+                                        ->where('is_promote', 0)
+                                        ->where('academic_id', getAcademicId())
+                                        ->where('school_id', Auth::user()->school_id)
+                                        ->when($class_id, function ($q) use ($class_id) {
+                                            $q->where('class_id', $class_id);
+                                        })
+                                        ->when($section_id, function ($q) use ($section_id) {
+                                            $q->where('section_id', $section_id);
+                                        });
                                 });
-                            });
-                    })->orWhere(function ($staffMember) use ($name) {
-                        $staffMember->whereNotIn('member_type', [2, 3])
-                            ->whereHas('staffDetails', function ($staffQuery) use ($name) {
-                                $staffQuery->where('full_name', 'like', '%' . $name . '%');
-                            });
-                    })->orWhere(function ($parentMember) use ($name) {
-                        $parentMember->where('member_type', 3)
-                            ->whereHas('parentsDetails', function ($parentQuery) use ($name) {
-                                $parentQuery->where('fathers_name', 'like', '%' . $name . '%')
-                                    ->orWhere('guardians_name', 'like', '%' . $name . '%');
-                            });
+                        });
+                } else {
+                    $activeMembersQuery->where(function ($memberQuery) use ($name) {
+                        $memberQuery->where(function ($studentMember) use ($name) {
+                            $studentMember->where('member_type', 2)
+                                ->whereHas('studentDetails', function ($studentQuery) use ($name) {
+                                    $studentQuery->where(function ($nameQuery) use ($name) {
+                                        $nameQuery->where('full_name', 'like', '%' . $name . '%')
+                                            ->orWhere('first_name', 'like', '%' . $name . '%')
+                                            ->orWhere('last_name', 'like', '%' . $name . '%')
+                                            ->orWhere('admission_no', 'like', '%' . $name . '%');
+                                    });
+                                });
+                        })->orWhere(function ($staffMember) use ($name) {
+                            $staffMember->whereNotIn('member_type', [2, 3])
+                                ->whereHas('staffDetails', function ($staffQuery) use ($name) {
+                                    $staffQuery->where('full_name', 'like', '%' . $name . '%');
+                                });
+                        })->orWhere(function ($parentMember) use ($name) {
+                            $parentMember->where('member_type', 3)
+                                ->whereHas('parentsDetails', function ($parentQuery) use ($name) {
+                                    $parentQuery->where('fathers_name', 'like', '%' . $name . '%')
+                                        ->orWhere('guardians_name', 'like', '%' . $name . '%');
+                                });
+                        });
                     });
-                });
+                }
+
+                $activeMembers = $activeMembersQuery
+                    ->orderBy('id', 'ASC')
+                    ->limit(500)
+                    ->get();
             }
 
-            $activeMembers = $activeMembersQuery->orderBy('id', 'ASC')->get();
-
-            return view('backEnd.library.memberLists', compact('activeMembers', 'classes', 'class_id', 'section_id', 'name'));
+            return view('backEnd.library.memberLists', compact(
+                'activeMembers',
+                'classes',
+                'class_id',
+                'section_id',
+                'name',
+                'hasFilter'
+            ));
         } catch (\Exception $e) {
             Toastr::error('Operation Failed', 'Failed');
             return redirect()->back();

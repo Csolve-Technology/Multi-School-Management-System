@@ -80,6 +80,11 @@
           </div>
           <div class="row">
            <div class="col-lg-12">
+            @if(empty($hasFilter))
+              <div class="alert alert-info mb-0">
+                @lang('library.member_list_search_hint')
+              </div>
+            @else
             <x-table>
             <table id="table_id" class="table" cellspacing="0" width="100%">
               <thead>
@@ -96,7 +101,7 @@
               </thead>
 
               <tbody>
-                 @foreach($activeMembers as $value)
+                 @forelse($activeMembers as $value)
                 <tr>
                   <td>{{$value->member_ud_id}}</td>
 
@@ -151,10 +156,15 @@
                       <a class="primary-btn fix-gr-bg nowrap" href="{{route('issue-books',[@$value->member_type,@$value->student_staff_id])}}">@lang('library.issue_return_Book')</a>
                   </td>
                     </tr>
-                    @endforeach
+                    @empty
+                    <tr>
+                      <td colspan="8" class="text-center">@lang('common.no_data_available_in_table')</td>
+                    </tr>
+                    @endforelse
                   </tbody>
                 </table>
               </x-table>
+            @endif
               </div>
             </div>
           </div>
