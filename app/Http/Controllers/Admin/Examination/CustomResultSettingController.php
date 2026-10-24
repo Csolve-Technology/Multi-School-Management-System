@@ -27,7 +27,7 @@ class CustomResultSettingController extends Controller
     public function index()
     {
         try {
-            $exams = SmExamType::get();
+            $exams = SmExamType::with('examTerm')->get();
             $custom_settings = CustomResultSetting::query();
             $custom_settings->where('school_id',Auth::user()->school_id);
             if(moduleStatusCheck('University')){
@@ -35,7 +35,12 @@ class CustomResultSettingController extends Controller
             }else{
                 $custom_settings = $custom_settings->where('academic_id',getAcademicId());
             }
-            $custom_settings = $custom_settings->get();
+            // Only percentage rows (exclude merit-list-only settings with no exam term).
+            $custom_settings = $custom_settings
+                ->whereNotNull('exam_type_id')
+                ->where('exam_type_id', '!=', 0)
+                ->with('examTypeName')
+                ->get();
             
             $check_exist= CustomResultSetting::where('academic_year','=',generalSetting()->session_id)
                 ->first();

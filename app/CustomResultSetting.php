@@ -11,9 +11,12 @@ use Illuminate\Database\Eloquent\Model;
 class CustomResultSetting extends Model
 {
 
-    public function examTypeName(){
-        return $this->belongsTo('App\SmExamType','exam_type_id','id');
-
+    public function examTypeName()
+    {
+        // Exam terms are scoped by academic year; mark-contribution must still
+        // resolve the term title for the saved exam_type_id.
+        return $this->belongsTo('App\SmExamType', 'exam_type_id', 'id')
+            ->withoutGlobalScopes();
     }
     public static function getGpa($marks){
         try {

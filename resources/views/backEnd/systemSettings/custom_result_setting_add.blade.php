@@ -41,7 +41,7 @@
                                         @php
                                             $average=0;
                                         @endphp
-                                        @foreach($exams as $exam)
+                                        @forelse($exams as $exam)
                                             <div class="col-lg-12 mt-15">
                                                 <div class="row">
                                                     <div class="col-lg-7 d-flex">
@@ -55,7 +55,7 @@
                                                             <div class="row">
                                                                 <div class="col-lg-12">
                                                                     <div class="primary_input ">
-                                                                        <input type="text" data-id="{{$exam->id}}"  name="exam_type_percent[{{$exam->id}}]" value="{{ isset($exam->id) == @$exam->examTerm->exam_type_id? $exam->examTerm->exam_percentage: $average }}" class="primary_input_field maxPercent">
+                                                                        <input type="text" data-id="{{$exam->id}}"  name="exam_type_percent[{{$exam->id}}]" value="{{ @$exam->examTerm->exam_type_id == $exam->id ? $exam->examTerm->exam_percentage : $average }}" class="primary_input_field maxPercent">
                                                                         
                                                                     </div>
                                                                 </div>
@@ -64,7 +64,15 @@
                                                     </div>
                                                 </div>
                                             </div>
-                                        @endforeach
+                                        @empty
+                                            <div class="col-lg-12">
+                                                <div class="alert alert-warning mb-0">
+                                                    No Exam Terms found for the current academic year.
+                                                    Create Exam Types under Examination → Exam Type for this year first, then return here.
+                                                </div>
+                                            </div>
+                                        @endforelse
+                                        @if($exams->count() > 0)
                                         <div class="col-lg-12 mt-15 border-top">
                                             <div class="row">
                                                 <div class="col-lg-7 d-flex">
@@ -89,6 +97,7 @@
                                                 </div>
                                             </div>
                                         </div>
+                                        @endif
                                     </div>
                                     <div class="row">
                                         @php
@@ -133,17 +142,22 @@
                             @php
                                 $total_percentage = 0;
                             @endphp
-                            @foreach($custom_settings as $key=>$custom_setting)
-                                @if (!$custom_setting->exam_type_id == 0)
+                            @forelse($custom_settings as $key=>$custom_setting)
                                     <tr>
-                                        <td>{{@$custom_setting->examTypeName->title}}</td>
+                                        <td>{{ @$custom_setting->examTypeName->title ?: ('Exam #'.$custom_setting->exam_type_id) }}</td>
                                         <td class="text-right">{{@$custom_setting->exam_percentage}}%</td>
                                         @php
                                             $total_percentage+=@$custom_setting->exam_percentage;
                                         @endphp
                                     </tr>
-                                @endif
-                            @endforeach
+                            @empty
+                                <tr>
+                                    <td colspan="2" class="text-center">
+                                        No mark contribution saved yet for this academic year.
+                                        Fill Setup Final Exam Rule on the left and click Store/Update.
+                                    </td>
+                                </tr>
+                            @endforelse
                             </tbody>
                             <tfoot>
                             <tr class="border-top">
