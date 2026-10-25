@@ -58,7 +58,7 @@
                                     @if ($sub_menu->type == 'dCourseCategory') href="{{ route('view-course-category', $sub_menu->element_id) }}" @endif
                                     @if ($sub_menu->type == 'dNewsCategory') href="{{ route('view-news-category', $sub_menu->element_id) }}" @endif
                                     @if ($sub_menu->type == 'dNews') href="{{ route('news-Details', $sub_menu->element_id) }}" @endif
-                                    @if ($sub_menu->type == 'customLink') href="{{ $sub_menu->link }}" @endif
+                                    @if ($sub_menu->type == 'customLink') href="{{ frontendMenuLink($sub_menu->link) }}" @endif
                                     >
                                     @if ($sub_menu->link == '/login')
                                         @if (!auth()->check())
@@ -100,7 +100,7 @@
                                                         @if ($child_sub_menu->type == 'dCourseCategory') href="{{ route('view-course-category', $child_sub_menu->element_id) }}" @endif
                                                         @if ($child_sub_menu->type == 'dNewsCategory') href="{{ route('view-news-category', $child_sub_menu->element_id) }}" @endif
                                                         @if ($child_sub_menu->type == 'dNews') href="{{ route('news-Details', $child_sub_menu->element_id) }}" @endif
-                                                        @if ($child_sub_menu->type == 'customLink') href="{{ $child_sub_menu->link }}" @endif
+                                                        @if ($child_sub_menu->type == 'customLink') href="{{ frontendMenuLink($child_sub_menu->link) }}" @endif
                                                         >
                                                         @if ($child_sub_menu->link == '/login')
                                                             @if (!auth()->check())
@@ -139,7 +139,7 @@
                         @if ($menu->type == 'dCourseCategory') href="{{ route('view-course-category', $menu->element_id) }}" @endif
                         @if ($menu->type == 'dNewsCategory') href="{{ route('view-news-category', $menu->element_id) }}" @endif
                         @if ($menu->type == 'dNews') href="{{ route('news-Details', $menu->element_id) }}" @endif
-                        @if ($menu->type == 'customLink') href="{{ $menu->link }}" @endif
+                        @if ($menu->type == 'customLink') href="{{ frontendMenuLink($menu->link) }}" @endif
                     >
                     @if ($menu->link == '/login')
                         @if (!auth()->check())

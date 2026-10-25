@@ -36,29 +36,47 @@
             @includeIf('university::exam.student_exam_tab')
         @else
         <div class="white-box">
+            @if($records->isEmpty())
+                <div class="alert alert-warning mb-0">
+                    No class record found for the current academic year. Please contact the school admin.
+                </div>
+            @else
+            @php
+                $defaultTabKey = $records->search(function ($r) {
+                    return (int) $r->is_default === 1;
+                });
+                if ($defaultTabKey === false) {
+                    $defaultTabKey = 0;
+                }
+            @endphp
             <ul class="nav nav-tabs tabs_scroll_nav ml-0" role="tablist">
 
                 @foreach ($records as $key => $record)
                     <li class="nav-item">
-                        <a class="nav-link @if ($record->is_default == 1) active @endif " href="#tab{{ $key }}" role="tab"
-                            data-toggle="tab">{{ $record->class->class_name }} ({{ $record->section->section_name }}) </a>
+                        <a class="nav-link @if ($key === $defaultTabKey) active @endif " href="#tab{{ $key }}" role="tab"
+                            data-toggle="tab">{{ @$record->class->class_name }} ({{ @$record->section->section_name }}) </a>
                     </li>
                 @endforeach
 
             </ul>
             <div class="tab-content">
                 @foreach ($records as $key => $record)
-                    <div role="tabpanel" class="tab-pane mt-60 fade @if ($record->is_default == 1) active show @endif" id="tab{{ $key }}">
+                    <div role="tabpanel" class="tab-pane mt-60 fade @if ($key === $defaultTabKey) active show @endif" id="tab{{ $key }}">
                         <div class="container-fluid p-0 ">
                             <div class="row">
                                 <div class="col-lg-12">
                                     <div class="no-search no-paginate no-table-info mb-2">
+                                        @php $hasAnyResult = false; @endphp
                                         @foreach ($exam_terms as $exam)
                                             @php
                                                 $today = date('Y-m-d H:i:s');
                                                 $get_results = App\SmStudent::getExamResult(@$exam->id, @$record);
+                                                $publishDate = @$exam->examSettings->publish_date;
+                                                // Show when publish date is not configured, or already reached.
+                                                $isPublished = empty($publishDate) || $publishDate <= $today;
                                             @endphp
                                             @if ($get_results)
+                                                @php $hasAnyResult = true; @endphp
                                                 <div class="main-title mt-5">
                                                     <h3 class="mb-0">{{ @$exam->title }}</h3>
                                                 </div>
@@ -72,8 +90,7 @@
                                                     $optional_subject = 0;
                                                     $optional_gpa = 0;
                                                 @endphp
-                                                @if(@$exam->examSettings && $exam->examSettings->publish_date)
-                                                    @if ($exam->examSettings->publish_date <= $today)
+                                                @if ($isPublished)
                                                     <x-table>
                                                         <table id="" class="table mb-5" cellspacing="0"
                                                             width="100%">
@@ -107,7 +124,9 @@
                                                                             }
                                                                         }
                                                                         $temp_gpa[] = $mark->total_gpa_point;
-                                                                        $get_subject_marks = subjectFullMark($mark->exam_type_id, $mark->subject_id, $mark->studentRecord->class_id, $mark->studentRecord->section_id);
+                                                                        $resultClassId = optional($mark->studentRecord)->class_id ?? $record->class_id;
+                                                                        $resultSectionId = optional($mark->studentRecord)->section_id ?? $record->section_id;
+                                                                        $get_subject_marks = subjectFullMark($mark->exam_type_id, $mark->subject_id, $resultClassId, $resultSectionId);
                                                                         
                                                                         $subject_marks = App\SmStudent::fullMarksBySubject($exam->id, $mark->subject_id);
                                                                         $schedule_by_subject = App\SmStudent::scheduleBySubject($exam->id, $mark->subject_id, @$record);
@@ -119,11 +138,11 @@
                                                                         }
                                                                         if (@$mark->is_absent == 0) {
                                                                             if(@generalSetting()->result_type == 'mark'){
-                                                                                $grand_total += @subjectPercentageMark(@$mark->total_marks, @subjectFullMark($mark->exam_type_id, $mark->subject_id, $mark->studentRecord->class_id, $mark->studentRecord->section_id));
+                                                                                $grand_total += @subjectPercentageMark(@$mark->total_marks, @subjectFullMark($mark->exam_type_id, $mark->subject_id, $resultClassId, $resultSectionId));
                                                                             }else{
                                                                                 $grand_total += @$mark->total_marks;
                                                                             }
-                                                                            if ($mark->marks < $subject_marks->pass_mark) {
+                                                                            if ($mark->marks < @$subject_marks->pass_mark) {
                                                                                 $result_subject++;
                                                                                 $result++;
                                                                             }
@@ -141,12 +160,12 @@
                                                                             @if (@generalSetting()->result_type == 'mark')
                                                                                 ({{subject100PercentMark()}})
                                                                             @else
-                                                                                ({{ @subjectFullMark($mark->exam_type_id, $mark->subject_id, $mark->studentRecord->class_id, $mark->studentRecord->section_id) }})
+                                                                                ({{ @subjectFullMark($mark->exam_type_id, $mark->subject_id, $resultClassId, $resultSectionId) }})
                                                                             @endif
                                                                         </td>
                                                                         <td>
                                                                             @if (@generalSetting()->result_type == 'mark')
-                                                                                {{@subjectPercentageMark(@$mark->total_marks, @subjectFullMark($mark->exam_type_id, $mark->subject_id, $mark->studentRecord->class_id, $mark->studentRecord->section_id))}}
+                                                                                {{@subjectPercentageMark(@$mark->total_marks, @subjectFullMark($mark->exam_type_id, $mark->subject_id, $resultClassId, $resultSectionId))}}
                                                                             @else
                                                                                 {{@$mark->total_marks}}
                                                                             @endif
@@ -154,8 +173,8 @@
                                                                         @if(@generalSetting()->result_type == 'mark')
                                                                             <td>
                                                                                 @php
-                                                                                    $totalMark = subjectPercentageMark(@$mark->total_marks, @subjectFullMark($mark->exam_type_id, $mark->subject_id, $mark->studentRecord->class_id, $mark->studentRecord->section_id));
-                                                                                    $passMark = $mark->subject->pass_mark;
+                                                                                    $totalMark = subjectPercentageMark(@$mark->total_marks, @subjectFullMark($mark->exam_type_id, $mark->subject_id, $resultClassId, $resultSectionId));
+                                                                                    $passMark = @$mark->subject->pass_mark;
                                                                                 @endphp
                                                                                 @if ($passMark <= $totalMark)
                                                                                     @lang('exam.pass')
@@ -188,10 +207,12 @@
                                                                         <th>
                                                                             @lang('exam.grade'):
                                                                             @php
-                                                                                if (in_array($failgpaname->grade_name, $temp_grade)) {
-                                                                                    echo $failgpaname->grade_name;
+                                                                                $failGradeName = @$failgpaname->grade_name;
+                                                                                if ($failGradeName && in_array($failGradeName, $temp_grade)) {
+                                                                                    echo $failGradeName;
                                                                                 } else {
-                                                                                    $final_gpa_point = ($total_gpa_point - $optional_gpa) / ($total_subject - $optional_subject);
+                                                                                    $divisor = max(1, ($total_subject - $optional_subject));
+                                                                                    $final_gpa_point = ($total_gpa_point - $optional_gpa) / $divisor;
                                                                                     $average_grade = 0;
                                                                                     $average_grade_max = 0;
                                                                                     if ($result == 0 && $grand_total_marks != 0) {
@@ -213,7 +234,7 @@
                                                                                             echo @$average_grade->grade_name;
                                                                                         }
                                                                                     } else {
-                                                                                        echo $failgpaname->grade_name;
+                                                                                        echo $failGradeName;
                                                                                     }
                                                                                 }
                                                                             @endphp
@@ -221,10 +242,10 @@
                                                                         <th>
                                                                             @lang('exam.gpa')
                                                                             @php
-                                                                                $final_gpa_point = 0;
-                                                                                $final_gpa_point = ($total_gpa_point - $optional_gpa) / ($total_subject - $optional_subject);
+                                                                                $divisor = max(1, ($total_subject - $optional_subject));
+                                                                                $final_gpa_point = ($total_gpa_point - $optional_gpa) / $divisor;
                                                                                 $float_final_gpa_point = number_format($final_gpa_point, 2);
-                                                                                if ($float_final_gpa_point >= $maxgpa) {
+                                                                                if ($maxgpa && $float_final_gpa_point >= $maxgpa) {
                                                                                     echo $maxgpa;
                                                                                 } else {
                                                                                     echo $float_final_gpa_point;
@@ -236,10 +257,18 @@
                                                             </tfoot>
                                                         </table>
                                                     </x-table>
-                                                    @endif
+                                                @else
+                                                    <div class="alert alert-info mt-2">
+                                                        Result for {{ @$exam->title }} will be available after {{ dateConvert($publishDate) }}.
+                                                    </div>
                                                 @endif
                                             @endif
                                         @endforeach
+                                        @if (!$hasAnyResult)
+                                            <div class="alert alert-info mb-0 mt-3">
+                                                No exam results found for this class yet.
+                                            </div>
+                                        @endif
                                     </div>
 
                                 </div>
@@ -248,7 +277,8 @@
 
                     </div>
                 @endforeach
-            </div>  
+            </div>
+            @endif
         </div>
         @endif
     </section>

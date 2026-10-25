@@ -4345,6 +4345,50 @@ if (!function_exists('insertMenuManage')) {
         }
     }
 }
+
+if (!function_exists('frontendMenuLink')) {
+    /**
+     * Resolve a header-menu href. Relative paths go through url(); absolute
+     * localhost / same-host URLs are rebuilt so subdirectory installs work.
+     */
+    function frontendMenuLink($link)
+    {
+        if ($link === null || $link === '' || $link === '#') {
+            return '#';
+        }
+
+        $link = trim((string) $link);
+
+        if (preg_match('#^(mailto:|tel:|javascript:)#i', $link)) {
+            return $link;
+        }
+
+        if (preg_match('#^(https?:)?//#i', $link)) {
+            $parts = parse_url($link);
+            $path = $parts['path'] ?? '/';
+            $host = $parts['host'] ?? '';
+            $appHost = parse_url(config('app.url'), PHP_URL_HOST);
+            $isLocalHost = in_array(strtolower($host), ['localhost', '127.0.0.1'], true);
+            $isSameHost = $appHost && strcasecmp($host, $appHost) === 0;
+
+            // Baked demo URLs like http://localhost/blog-list miss the app base path.
+            if ($isLocalHost || $isSameHost) {
+                $target = $path;
+                if (!empty($parts['query'])) {
+                    $target .= '?' . $parts['query'];
+                }
+                if (!empty($parts['fragment'])) {
+                    $target .= '#' . $parts['fragment'];
+                }
+                return url($target);
+            }
+
+            return $link;
+        }
+
+        return url($link);
+    }
+}
 // if (!function_exists('asset_path')) {
 //     function asset_path($path = null)
 //     {

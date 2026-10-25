@@ -1026,14 +1026,38 @@ class SmStudentPanelController extends Controller
         try {
 
             $student_detail = Auth::user()->student;
-            $optional_subject_setup = SmClassOptionalSubject::where('class_id', '=', $student_detail->class_id)->first();
-            $records = StudentRecord::where('student_id', $student_detail->id)->where('academic_id', getAcademicId())->get();
+            if (!$student_detail) {
+                Toastr::error('Student profile not found', 'Failed');
+                return redirect()->back();
+            }
+
+            $records = StudentRecord::with(['class', 'section'])
+                ->where('student_id', $student_detail->id)
+                ->where('school_id', Auth::user()->school_id)
+                ->where('academic_id', getAcademicId())
+                ->where('active_status', 1)
+                ->get();
+
+            // If no active record for current year, still try any active record for this school/year.
+            if ($records->isEmpty()) {
+                $records = StudentRecord::with(['class', 'section'])
+                    ->where('student_id', $student_detail->id)
+                    ->where('school_id', Auth::user()->school_id)
+                    ->where('academic_id', getAcademicId())
+                    ->get();
+            }
+
+            $defaultRecord = $records->firstWhere('is_default', 1) ?: $records->first();
+            $classId = $defaultRecord->class_id ?? $student_detail->class_id;
+            $sectionId = $defaultRecord->section_id ?? $student_detail->section_id;
+
+            $optional_subject_setup = SmClassOptionalSubject::where('class_id', '=', $classId)->first();
             $student_optional_subject = SmOptionalSubjectAssign::where('student_id', $student_detail->id)
                 ->where('session_id', '=', $student_detail->session_id)
                 ->first();
 
-            $exams = SmExamSchedule::where('class_id', $student_detail->class_id)
-                ->where('section_id', $student_detail->section_id)
+            $exams = SmExamSchedule::where('class_id', $classId)
+                ->where('section_id', $sectionId)
                 ->where('academic_id', getAcademicId())
                 ->where('school_id', Auth::user()->school_id)
                 ->get();
@@ -1058,8 +1082,10 @@ class SmStudentPanelController extends Controller
                 ->where('school_id', Auth::user()->school_id)
                 ->max('gpa');
 
-            $exam_terms = SmExamType::where('school_id', Auth::user()->school_id)
+            $exam_terms = SmExamType::with('examSettings')
+                ->where('school_id', Auth::user()->school_id)
                 ->where('academic_id', getAcademicId())
+                ->where('active_status', 1)
                 ->get();
 
             if (moduleStatusCheck('University')) {

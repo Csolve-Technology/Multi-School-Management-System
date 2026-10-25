@@ -401,9 +401,66 @@ class CityTenantProvisioner
             DB::table($table)->insert($chunk);
         }
 
+        if ($table === 'sm_header_menu_managers') {
+            $this->remapHeaderMenuParents($schoolId);
+        }
+
         $this->log('cloned ' . count($payload) . ' row(s) into ' . $table);
 
         return count($payload);
+    }
+
+    /**
+     * Flat-copy keeps template parent_id values. Remap each child to the new
+     * school's menu row that shares the same title/theme as the old parent.
+     */
+    private function remapHeaderMenuParents(int $schoolId): void
+    {
+        $menus = DB::table('sm_header_menu_managers')
+            ->where('school_id', $schoolId)
+            ->get(['id', 'parent_id', 'title', 'theme']);
+
+        if ($menus->isEmpty()) {
+            return;
+        }
+
+        $byThemeTitle = [];
+        foreach ($menus as $menu) {
+            $byThemeTitle[$menu->theme . '|' . $menu->title] = (int) $menu->id;
+        }
+
+        foreach ($menus as $menu) {
+            if (!$menu->parent_id) {
+                continue;
+            }
+
+            $oldParent = DB::table('sm_header_menu_managers')
+                ->where('id', $menu->parent_id)
+                ->first(['id', 'title', 'theme', 'school_id']);
+
+            if (!$oldParent) {
+                continue;
+            }
+
+            // Already points at a menu in this school.
+            if ((int) $oldParent->school_id === $schoolId) {
+                continue;
+            }
+
+            $key = $menu->theme . '|' . $oldParent->title;
+            if (!isset($byThemeTitle[$key])) {
+                continue;
+            }
+
+            $newParentId = $byThemeTitle[$key];
+            if ($newParentId === (int) $menu->parent_id) {
+                continue;
+            }
+
+            DB::table('sm_header_menu_managers')
+                ->where('id', $menu->id)
+                ->update(['parent_id' => $newParentId]);
+        }
     }
 
     /**

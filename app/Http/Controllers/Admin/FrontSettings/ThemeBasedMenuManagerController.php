@@ -83,11 +83,21 @@ class ThemeBasedMenuManagerController extends Controller
     private function indexData(){
         $data['pages'] = SmPage::where('is_dynamic', 1)->where('school_id', app('school')->id)->get();
         $data['static_pages'] = Page::whereNotIn('name', ['header_menu', 'footer_menu'])->where('school_id', app('school')->id)->get();
-        $data['menus'] = SmHeaderMenuManager::with('childs')
-                    ->where('school_id', app('school')->id)
+        $schoolId = app('school')->id;
+        $data['menus'] = SmHeaderMenuManager::where('school_id', $schoolId)
                     ->where('theme', activeTheme())
                     ->where('parent_id', null)
                     ->orderBy('position')
+                    ->with([
+                        'childs' => function ($q) use ($schoolId) {
+                            $q->where('school_id', $schoolId)->orderBy('position')
+                                ->with([
+                                    'childs' => function ($q2) use ($schoolId) {
+                                        $q2->where('school_id', $schoolId)->orderBy('position');
+                                    },
+                                ]);
+                        },
+                    ])
                     ->get();
         return $data;
     }

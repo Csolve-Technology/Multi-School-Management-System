@@ -22,8 +22,23 @@ class HeaderContentMenu extends Component
      */
     public function render(): View|Closure|string
     {
-        $menus = SmHeaderMenuManager::where('school_id', app('school')->id)->where('theme', 'edulia')->whereNull('parent_id')->orderBy('position')->get();
+        $schoolId = app('school')->id;
+        $menus = SmHeaderMenuManager::where('school_id', $schoolId)
+            ->where('theme', 'edulia')
+            ->whereNull('parent_id')
+            ->orderBy('position')
+            ->with([
+                'childs' => function ($q) use ($schoolId) {
+                    $q->where('school_id', $schoolId)->orderBy('position')
+                        ->with([
+                            'childs' => function ($q2) use ($schoolId) {
+                                $q2->where('school_id', $schoolId)->orderBy('position');
+                            },
+                        ]);
+                },
+            ])
+            ->get();
 
-        return view('components.'.activeTheme().'.header-content-menu',compact('menus'));
+        return view('components.'.activeTheme().'.header-content-menu', compact('menus'));
     }
 }

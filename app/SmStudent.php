@@ -576,36 +576,39 @@ class SmStudent extends Model
 
     public static function getExamResult($exam_id, $record)
     {
-        $eligible_subjects = SmAssignSubject::where('class_id', $record->class_id)
-                            ->where('section_id', $record->section_id)
-                            
-                            ->where('academic_id', getAcademicId())
-                            ->where('school_id', Auth::user()->school_id)
-                            ->select('subject_id')
-                            ->distinct(['section_id', 'subject_id'])
-                            ->get();
-
-        foreach ($eligible_subjects as $subject) {
-            $getMark = SmResultStore::where([
-                ['exam_type_id', $exam_id],   
-                ['student_id', $record->student_id],
-                ['student_record_id', $record->id],
-                ['subject_id', $subject->subject_id],
-            ])->first();
-
-            if ($getMark == "") {
-                continue;
-            }
-
-            $result = SmResultStore::where([
-                ['exam_type_id', $exam_id],
-                ['student_id', $record->student_id],
-                ['student_record_id', $record->id],
-            ])->get();
-
-            return $result;
+        if (!$record || !$exam_id) {
+            return [];
         }
-        return [];
+
+        $schoolId = $record->school_id
+            ?? (Auth::check() ? Auth::user()->school_id : null);
+
+        $base = function () use ($exam_id, $record, $schoolId) {
+            $q = SmResultStore::where('exam_type_id', $exam_id)
+                ->where('student_id', $record->student_id);
+            if ($schoolId) {
+                $q->where('school_id', $schoolId);
+            }
+            return $q;
+        };
+
+        // Prefer results tied to this student record.
+        $result = $base()->where('student_record_id', $record->id)->get();
+
+        // Fallback: older/mismatched data may store class/section without the current record id.
+        if ($result->isEmpty() && $record->class_id && $record->section_id) {
+            $result = $base()
+                ->where('class_id', $record->class_id)
+                ->where('section_id', $record->section_id)
+                ->get();
+        }
+
+        // Last resort: any marks for this student + exam (handles null class/section on store rows).
+        if ($result->isEmpty()) {
+            $result = $base()->get();
+        }
+
+        return $result->isNotEmpty() ? $result : [];
     }
 
     public static function un_getExamResult($exam_id, $record, $request)
