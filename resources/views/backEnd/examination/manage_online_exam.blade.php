@@ -151,12 +151,22 @@
                                 ->where('online_exam_id', $online_exam->id)
                                 ->first();
                             @endphp
-                            @if (empty($is_set_online_exam_questions))
+                            @if (!empty($is_set_online_exam_questions) && (int) $online_exam->status === 0)
                                 @if (userPermission('manage_online_exam_question'))
-                                    <a href="{{ route('online_exam_publish', $online_exam->id) }}" class="primary-btn small fix-gr-bg">
+                                    <a href="javascript:void(0)"
+                                       class="primary-btn small fix-gr-bg publish-online-exam-btn"
+                                       data-id="{{ $online_exam->id }}"
+                                       data-url="{{ route('online_exam_publish', $online_exam->id) }}">
                                         @lang('exam.published_now')
                                     </a>
                                 @endif
+                            @elseif ((int) $online_exam->status === 1)
+                                <a href="javascript:void(0)"
+                                   class="primary-btn small fix-gr-bg view-online-exam-code-btn"
+                                   data-id="{{ $online_exam->id }}"
+                                   data-url="{{ route('online_exam_code', $online_exam->id) }}">
+                                    @lang('exam.view_exam_code')
+                                </a>
                             @endif
                         </div>
                     </div>
@@ -258,6 +268,7 @@
         </div>
     </div>
 </div>
+@include('backEnd.examination.partials.publish_exam_code_modal')
 @endsection
 @include('backEnd.partials.data_table_js')
 @push('script')

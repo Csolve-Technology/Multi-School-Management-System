@@ -99,9 +99,13 @@
                                                                             <span class="btn primary-btn small  fix-gr-bg"
                                                                             style="background:green">@lang('exam.already_submitted')</span>
                                                                         @elseif($startTime <= $now && $now <= $endTime)
-                                                                            <a class="btn primary-btn small  fix-gr-bg"
+                                                                            <a class="btn primary-btn small fix-gr-bg take-online-exam-btn"
                                                                                 style="background:green"
-                                                                                href="{{route($route, [@$online_exam->id])}}">@lang('exam.take_exam')</a>
+                                                                                href="javascript:void(0)"
+                                                                                data-exam-id="{{ $online_exam->id }}"
+                                                                                data-exam-title="{{ $online_exam->title }}"
+                                                                                data-has-code="{{ !empty($online_exam->exam_code) ? 1 : 0 }}"
+                                                                                data-take-url="{{ route($route, [$online_exam->id]) }}">@lang('exam.take_exam')</a>
                                                                         
                                                                         @elseif($startTime >= $now && $now <= $endTime)
                                                                             <span class="btn primary-btn small  fix-gr-bg"
@@ -119,9 +123,13 @@
                                                                 @endif
                                                             @else
                                                                 @if($startTime <= $now && $now <= $endTime)
-                                                                    <a class="btn primary-btn small  fix-gr-bg"
+                                                                    <a class="btn primary-btn small fix-gr-bg take-online-exam-btn"
                                                                     style="background:green;"
-                                                                    href="{{route($route, [@$online_exam->id])}}">@lang('exam.take_exam')</a>
+                                                                    href="javascript:void(0)"
+                                                                    data-exam-id="{{ $online_exam->id }}"
+                                                                    data-exam-title="{{ $online_exam->title }}"
+                                                                    data-has-code="{{ !empty($online_exam->exam_code) ? 1 : 0 }}"
+                                                                    data-take-url="{{ route($route, [$online_exam->id]) }}">@lang('exam.take_exam')</a>
                                                                 @elseif($startTime >= $now && $now <= $endTime)
                                                                     <span class="btn primary-btn small  fix-gr-bg"
                                                                         style="background:blue">@lang('common.waiting')</span>
@@ -171,5 +179,110 @@
             </div>
         </div>
     </div>
+
+    <div class="modal fade admin-query" id="studentExamCodeModal">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h4 class="modal-title">@lang('exam.enter_exam_code')</h4>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-2"><strong id="student_exam_code_title"></strong></p>
+                    <p class="text-muted mb-3">@lang('exam.enter_exam_code_hint')</p>
+                    <div class="primary_input mb-2">
+                        <label class="primary_input_label" for="student_exam_code_input">@lang('exam.exam_code') <span class="text-danger">*</span></label>
+                        <input type="text"
+                               id="student_exam_code_input"
+                               class="primary_input_field text-uppercase"
+                               maxlength="6"
+                               autocomplete="off"
+                               placeholder="XXXXXX">
+                        <span class="text-danger" id="student_exam_code_error"></span>
+                    </div>
+                    <input type="hidden" id="student_exam_code_exam_id" value="">
+                    <input type="hidden" id="student_exam_code_take_url" value="">
+                    <div class="mt-40 d-flex justify-content-between">
+                        <button type="button" class="primary-btn tr-bg" data-dismiss="modal">@lang('common.cancel')</button>
+                        <button type="button" class="primary-btn fix-gr-bg" id="verifyExamCodeBtn">@lang('exam.verify_and_start')</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 @endsection
 @include('backEnd.partials.data_table_js')
+@push('script')
+<script>
+    $(document).on('click', '.take-online-exam-btn', function (e) {
+        e.preventDefault();
+        var hasCode = String($(this).data('has-code')) === '1';
+        var takeUrl = $(this).data('take-url');
+        var examId = $(this).data('exam-id');
+        var title = $(this).data('exam-title') || '';
+
+        if (!hasCode) {
+            window.location.href = takeUrl;
+            return;
+        }
+
+        $('#student_exam_code_title').text(title);
+        $('#student_exam_code_exam_id').val(examId);
+        $('#student_exam_code_take_url').val(takeUrl);
+        $('#student_exam_code_input').val('');
+        $('#student_exam_code_error').text('');
+        $('#studentExamCodeModal').modal('show');
+        setTimeout(function () { $('#student_exam_code_input').focus(); }, 300);
+    });
+
+    function submitStudentExamCode() {
+        var examId = $('#student_exam_code_exam_id').val();
+        var code = ($('#student_exam_code_input').val() || '').trim();
+        var $btn = $('#verifyExamCodeBtn');
+        var $error = $('#student_exam_code_error');
+
+        $error.text('');
+        if (!code || code.length < 4) {
+            $error.text("@lang('exam.exam_code_required')");
+            return;
+        }
+
+        $btn.prop('disabled', true).addClass('disabled');
+
+        $.ajax({
+            url: "{{ route('student_online_exam_verify_code') }}",
+            type: 'POST',
+            data: {
+                _token: $('meta[name="csrf-token"]').attr('content'),
+                online_exam_id: examId,
+                exam_code: code
+            },
+            success: function (res) {
+                if (res.success && res.redirect) {
+                    toastr.success(res.message || "@lang('exam.exam_code_verified')");
+                    window.location.href = res.redirect;
+                } else {
+                    $error.text(res.message || "@lang('exam.invalid_exam_code')");
+                }
+            },
+            error: function (xhr) {
+                var msg = (xhr.responseJSON && xhr.responseJSON.message)
+                    ? xhr.responseJSON.message
+                    : "@lang('exam.invalid_exam_code')";
+                $error.text(msg);
+            },
+            complete: function () {
+                $btn.prop('disabled', false).removeClass('disabled');
+            }
+        });
+    }
+
+    $('#verifyExamCodeBtn').on('click', submitStudentExamCode);
+    $('#student_exam_code_input').on('keydown', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            submitStudentExamCode();
+        }
+    });
+</script>
+@endpush

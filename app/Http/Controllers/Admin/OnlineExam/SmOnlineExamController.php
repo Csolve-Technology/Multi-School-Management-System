@@ -405,22 +405,42 @@ class SmOnlineExamController extends Controller
         }
     }
 
-    public function onlineExamPublish($id)
+    public function onlineExamPublish(Request $request, $id)
     {
         try {
             $time_zone_setup = SmGeneralSettings::join('sm_time_zones', 'sm_time_zones.id', '=', 'sm_general_settings.time_zone_id')
                 ->where('school_id', Auth::user()->school_id)->first();
-            date_default_timezone_set($time_zone_setup->time_zone);
+            if ($time_zone_setup && !empty($time_zone_setup->time_zone)) {
+                date_default_timezone_set($time_zone_setup->time_zone);
+            }
             $present_date_time = date("Y-m-d H:i:s");
             $publish = SmOnlineExam::find($id);
+
+            if (!$publish) {
+                if ($request->ajax() || $request->wantsJson()) {
+                    return response()->json(['success' => false, 'message' => 'Exam not found'], 404);
+                }
+                Toastr::error('Exam not found', 'Failed');
+                return redirect()->back();
+            }
+
             $class_id = $publish->class_id;
             $section_id = $publish->section_id;
             if ($present_date_time > $publish->end_date_time) {
+                if ($request->ajax() || $request->wantsJson()) {
+                    return response()->json(['success' => false, 'message' => 'Please update exam time'], 422);
+                }
                 Toastr::error('Please update exam time', 'Failed');
                 return redirect()->back();
             }
+
+            // One shared code per exam session — keep existing code if already set.
+            if (empty($publish->exam_code)) {
+                $publish->exam_code = SmOnlineExam::generateUniqueExamCode($publish->school_id);
+            }
             $publish->status = 1;
             $publish->save();
+
             $student_ids = StudentRecord::where('class_id', $class_id)
                 ->where('section_id', $section_id)
                 ->where('is_promote', 0)
@@ -430,8 +450,6 @@ class SmOnlineExamController extends Controller
                 ->unique();
 
             $students = SmStudent::whereIn('id', $student_ids)
-                ->where('class_id', $class_id)
-                ->where('section_id', $section_id)
                 ->where('academic_id', getAcademicId())
                 ->where('school_id', Auth::user()->school_id)
                 ->get();
@@ -447,22 +465,64 @@ class SmOnlineExamController extends Controller
                 $notification->academic_id = getAcademicId();
                 $notification->save();
 
-                $parent = SmParent::find($student->parent_id);
-                $notidication = new SmNotification();
-                $notidication->role_id = 3;
-                $notidication->message = "New online exam published for your child";
-                $notidication->date = date('Y-m-d');
-                $notidication->user_id = $parent->user_id;
-                $notification->school_id = Auth::user()->school_id;
-                $notidication->academic_id = getAcademicId();
-                $notidication->save();
+                if ($student->parent_id) {
+                    $parent = SmParent::find($student->parent_id);
+                    if ($parent) {
+                        $notidication = new SmNotification();
+                        $notidication->role_id = 3;
+                        $notidication->message = "New online exam published for your child";
+                        $notidication->date = date('Y-m-d');
+                        $notidication->user_id = $parent->user_id;
+                        $notidication->school_id = Auth::user()->school_id;
+                        $notidication->academic_id = getAcademicId();
+                        $notidication->save();
+                    }
+                }
+            }
+
+            $summary = $publish->fresh()->examSummary();
+
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Exam published successfully',
+                    'exam' => $summary,
+                ]);
             }
 
             Toastr::success('Operation successful', 'Success');
-            return redirect()->route('online-exam');
+            return redirect()->route('online-exam')->with('published_exam_code', $summary);
         } catch (\Exception $e) {
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => 'Operation Failed'], 500);
+            }
             Toastr::error('Operation Failed', 'Failed');
             return redirect()->back();
+        }
+    }
+
+    public function onlineExamCode($id)
+    {
+        try {
+            $exam = SmOnlineExam::find($id);
+            if (!$exam) {
+                return response()->json(['success' => false, 'message' => 'Exam not found'], 404);
+            }
+
+            if ((int) $exam->status !== 1) {
+                return response()->json(['success' => false, 'message' => 'Exam is not published yet'], 422);
+            }
+
+            if (empty($exam->exam_code)) {
+                $exam->assignExamCode();
+            }
+
+            return response()->json([
+                'success' => true,
+                'exam' => $exam->fresh()->examSummary(),
+            ]);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Operation Failed'], 500);
         }
     }
 

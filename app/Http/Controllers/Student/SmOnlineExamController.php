@@ -128,25 +128,78 @@ class SmOnlineExamController extends Controller
         try {
 
             $online_exam = SmOnlineExam::find($id);
+            if (!$online_exam) {
+                Toastr::error('Exam not found', 'Failed');
+                return redirect()->route('student_online_exam');
+            }
+
+            // Require a verified exam code for published exams that have one.
+            if (!empty($online_exam->exam_code) && !session('online_exam_code_ok_' . $online_exam->id)) {
+                Toastr::error(__('exam.exam_code_required'), 'Failed');
+                return redirect()->route('student_online_exam');
+            }
 
             $assigned_questions = SmOnlineExamQuestionAssign::where('online_exam_id', $online_exam->id)
             ->where('academic_id', getAcademicId())->where('school_id', Auth::user()->school_id)
             ->get();
             return view('backEnd.studentPanel.take_online_exam', compact('online_exam', 'assigned_questions'));
-            
-            // if (moduleStatusCheck('MultipleImageQuestion')== TRUE) {
-            //     $assigned_questions = SmOnlineExamQuestionAssign::where('online_exam_id', $online_exam->id)
-            //     ->where('academic_id', getAcademicId())->where('school_id', Auth::user()->school_id)
-            //     ->simplePaginate(1);
-            //     return view('multipleimagequestion::take_exam', compact('online_exam', 'assigned_questions'));
-            // } else {
-            //     $assigned_questions = SmOnlineExamQuestionAssign::where('online_exam_id', $online_exam->id)->where('academic_id', getAcademicId())->where('school_id', Auth::user()->school_id)->get();
-            //     return view('backEnd.studentPanel.take_online_exam', compact('online_exam', 'assigned_questions'));
-            // }
 
         } catch (\Exception $e) {
             Toastr::error('Operation Failed', 'Failed');
             return redirect()->back();
+        }
+    }
+
+    public function verifyOnlineExamCode(Request $request)
+    {
+        $request->validate([
+            'online_exam_id' => 'required|integer',
+            'exam_code' => 'required|string|min:4|max:12',
+        ]);
+
+        try {
+            $exam = SmOnlineExam::where('id', $request->online_exam_id)
+                ->where('school_id', Auth::user()->school_id)
+                ->where('status', 1)
+                ->first();
+
+            if (!$exam) {
+                return response()->json([
+                    'success' => false,
+                    'message' => __('exam.exam_not_available'),
+                ], 404);
+            }
+
+            $takeRoute = moduleStatusCheck('OnlineExam') ? 'om-take_online_exam' : 'take_online_exam';
+            $redirect = route($takeRoute, [$exam->id]);
+
+            if (empty($exam->exam_code)) {
+                session(['online_exam_code_ok_' . $exam->id => true]);
+                return response()->json([
+                    'success' => true,
+                    'redirect' => $redirect,
+                ]);
+            }
+
+            if (!$exam->codeMatches($request->exam_code)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => __('exam.invalid_exam_code'),
+                ], 422);
+            }
+
+            session(['online_exam_code_ok_' . $exam->id => true]);
+
+            return response()->json([
+                'success' => true,
+                'message' => __('exam.exam_code_verified'),
+                'redirect' => $redirect,
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Operation Failed',
+            ], 500);
         }
     }
     public function autoMarking($online_exam_id, $student_id, $question_id, $user_choose,$ajax_post)

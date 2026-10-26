@@ -120,16 +120,16 @@
     </style>
 
     <div class="sch-page">
-        @if(session('onboarded_credentials'))
-            <div class="alert alert-success">
-                <strong>School admin login (shown once):</strong>
-                {{ session('onboarded_credentials')['email'] }}
-                / {{ session('onboarded_credentials')['password'] }}
-                @if(!empty(session('onboarded_credentials')['domain']))
-                    · domain {{ session('onboarded_credentials')['domain'] }}
-                @endif
-            </div>
-        @endif
+    @if(session('onboarded_credentials'))
+        <div class="alert alert-success">
+            <strong>School admin login (shown once):</strong>
+            {{ session('onboarded_credentials')['email'] }}
+            / {{ session('onboarded_credentials')['password'] }}
+            @if(!empty(session('onboarded_credentials')['domain']))
+                · domain {{ session('onboarded_credentials')['domain'] }}
+            @endif
+        </div>
+    @endif
 
         <header class="sch-top">
             <div>
@@ -163,25 +163,25 @@
             <div>
                 <label for="sch-date">Date</label>
                 <input id="sch-date" type="date" name="date" value="{{ $date }}">
-            </div>
+                    </div>
             <div>
                 <label for="sch-year">Academic year</label>
                 <select id="sch-year" name="academic_year">
-                    <option value="">Current year</option>
-                    @foreach($academicYearOptions as $year)
-                        <option value="{{ $year }}" {{ (string)$academicYear === (string)$year ? 'selected' : '' }}>{{ $year }}</option>
-                    @endforeach
-                </select>
-            </div>
+                            <option value="">Current year</option>
+                            @foreach($academicYearOptions as $year)
+                                <option value="{{ $year }}" {{ (string)$academicYear === (string)$year ? 'selected' : '' }}>{{ $year }}</option>
+                            @endforeach
+                        </select>
+                    </div>
             <div>
                 <label for="sch-term">Exam term</label>
                 <select id="sch-term" name="exam_term">
-                    <option value="">Latest term with results</option>
-                    @foreach($examTermOptions as $term)
-                        <option value="{{ $term }}" {{ (string)$examTerm === (string)$term ? 'selected' : '' }}>{{ $term }}</option>
-                    @endforeach
-                </select>
-            </div>
+                            <option value="">Latest term with results</option>
+                            @foreach($examTermOptions as $term)
+                                <option value="{{ $term }}" {{ (string)$examTerm === (string)$term ? 'selected' : '' }}>{{ $term }}</option>
+                            @endforeach
+                        </select>
+                    </div>
             <div>
                 <label for="sch-class">Class</label>
                 <select id="sch-class" name="class_name">
@@ -198,10 +198,10 @@
                     <option value="male" {{ $gender === 'male' ? 'selected' : '' }}>Male</option>
                     <option value="female" {{ $gender === 'female' ? 'selected' : '' }}>Female</option>
                 </select>
-            </div>
+                    </div>
             <button type="submit">Apply</button>
             <a class="sch-reset" href="{{ route('city.schools.show', $school->id) }}">Reset</a>
-        </form>
+                </form>
 
         <section class="sch-strip" aria-label="School figures">
             <div class="sch-stat">
@@ -223,17 +223,17 @@
                 <span>Student attendance</span>
                 <strong>{{ $daily && $daily->attendanceRate() !== null ? $daily->attendanceRate().'%' : '—' }}</strong>
                 <em>{{ $daily && $daily->attendance_7d_total ? '7-day '.$daily->attendance7dRate().'%' : \Carbon\Carbon::parse($date)->format('d M Y') }}</em>
-            </div>
+                    </div>
             <div class="sch-stat">
                 <span>Staff attendance</span>
                 <strong>{{ $staffDay['rate'] !== null ? $staffDay['rate'].'%' : '—' }}</strong>
                 <em>{{ $teacherDay['rate'] !== null ? 'Teachers '.$teacherDay['rate'].'%' : 'No staff register' }}</em>
-            </div>
+                </div>
             <div class="sch-stat">
                 <span>Average GPA</span>
                 <strong>{{ $exam && $exam->hasResults() ? number_format($exam->avg_gpa, 2) : '—' }}</strong>
                 <em>{{ $exam && $exam->exams_pass_rate !== null ? 'Pass '.number_format($exam->exams_pass_rate, 1).'%' : 'No results this year' }}</em>
-            </div>
+                    </div>
         </section>
 
         <div class="sch-grid">
@@ -261,8 +261,8 @@
                                 <i class="m" style="width: {{ $maleW }}%"></i>
                                 <i class="f" style="width: {{ $femaleW }}%"></i>
                                 <i class="o" style="width: {{ $otherW }}%"></i>
-                            </div>
-                        </div>
+                    </div>
+                </div>
                         <span class="n">{{ number_format($row['students']) }}</span>
                     </div>
                 @empty
@@ -289,7 +289,7 @@
                 <div class="sch-kv"><span>Parents linked</span><strong>{{ $daily ? number_format($daily->parents_total) : '—' }}</strong></div>
                 <div class="sch-kv"><span>Classes / sections</span><strong>{{ $daily ? number_format($daily->classes_total).' / '.number_format($daily->sections_total) : '—' }}</strong></div>
             </section>
-        </div>
+                </div>
 
         <div class="sch-pair">
             <section class="sch-card">
@@ -303,7 +303,7 @@
                         @php $rate = $row->attendanceRate(); @endphp
                         <div title="{{ \Carbon\Carbon::parse($row->metric_date)->format('d M') }}: {{ $rate !== null ? $rate.'%' : 'No register' }}">
                             <i class="{{ $rate !== null ? 'on' : '' }}" style="height: {{ $rate !== null ? max(8, $rate) : 4 }}%"></i>
-                        </div>
+                    </div>
                     @endforeach
                 </div>
                 <div class="sch-scale">
@@ -324,7 +324,7 @@
                             <i class="{{ $row->rate !== null ? 'on' : '' }}" style="height: {{ $row->rate !== null ? max(8, $row->rate) : 4 }}%"></i>
                         </div>
                     @endforeach
-                </div>
+                    </div>
                 <div class="sch-scale">
                     <span>{{ \Carbon\Carbon::parse($staffTrend->first()->date ?? $date)->format('d M') }}</span>
                     <span>{{ \Carbon\Carbon::parse($date)->format('d M') }}</span>
@@ -372,17 +372,17 @@
             </p>
             <div class="sch-table-wrap">
                 <table class="sch-table">
-                    <thead>
-                        <tr>
+                                <thead>
+                                    <tr>
                             <th>Year</th>
                             <th>Term</th>
                             <th class="num">Examined</th>
                             <th class="num">GPA</th>
                             <th class="num">Marks</th>
                             <th class="num">Pass</th>
-                        </tr>
-                    </thead>
-                    <tbody>
+                                    </tr>
+                                </thead>
+                                <tbody>
                         @forelse($examHistory as $row)
                             <tr>
                                 <td>{{ $row->academic_year ?: '—' }} {{ $row->academic_title }}</td>
@@ -391,13 +391,13 @@
                                 <td class="num">{{ $row->avg_gpa !== null ? number_format($row->avg_gpa, 2) : '—' }}</td>
                                 <td class="num">{{ $row->avg_marks_percent !== null ? number_format($row->avg_marks_percent, 1).'%' : '—' }}</td>
                                 <td class="num">{{ $row->exams_pass_rate !== null ? number_format($row->exams_pass_rate, 1).'%' : '—' }}</td>
-                            </tr>
-                        @empty
+                                        </tr>
+                                    @empty
                             <tr><td colspan="6">None for this selection.</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
         </section>
 
         <div class="sch-pair">
@@ -461,7 +461,7 @@
                             @endforelse
                         </tbody>
                     </table>
-                </div>
+            </div>
                 <h2 style="margin-top:18px;">Registers with activity</h2>
                 <p class="lead">Student attendance and fees on days that have a record.</p>
                 <div class="sch-table-wrap">

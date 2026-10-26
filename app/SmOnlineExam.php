@@ -5,14 +5,71 @@ namespace App;
 use Illuminate\Database\Eloquent\Model;
 use App\Scopes\StatusAcademicSchoolScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Support\Facades\Auth;
 use Modules\OnlineExam\Entities\InfixStudentTakeOnlineExam;
 
 class SmOnlineExam extends Model
 {
     use HasFactory;
+
+    /** Unambiguous alphabet (no 0/O, 1/I/L) for classroom exam codes. */
+    public const EXAM_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
     protected static function boot(){
         parent::boot();
         static::addGlobalScope(new StatusAcademicSchoolScope);
+    }
+
+    /**
+     * Cryptographically secure 6-character exam code, unique per school.
+     */
+    public static function generateUniqueExamCode(?int $schoolId = null): string
+    {
+        $schoolId = $schoolId ?: (Auth::check() ? (int) Auth::user()->school_id : 1);
+        $alphabet = self::EXAM_CODE_ALPHABET;
+        $max = strlen($alphabet) - 1;
+
+        for ($attempt = 0; $attempt < 50; $attempt++) {
+            $code = '';
+            for ($i = 0; $i < 6; $i++) {
+                $code .= $alphabet[random_int(0, $max)];
+            }
+
+            $exists = static::withoutGlobalScopes()
+                ->where('school_id', $schoolId)
+                ->where('exam_code', $code)
+                ->exists();
+
+            if (!$exists) {
+                return $code;
+            }
+        }
+
+        throw new \RuntimeException('Unable to generate a unique exam code.');
+    }
+
+    public function assignExamCode(bool $force = false): string
+    {
+        if (!$force && !empty($this->exam_code)) {
+            return $this->exam_code;
+        }
+
+        $this->exam_code = static::generateUniqueExamCode($this->school_id);
+        $this->save();
+
+        return $this->exam_code;
+    }
+
+    public function codeMatches(string $input): bool
+    {
+        if (empty($this->exam_code)) {
+            return false;
+        }
+
+        return hash_equals(
+            strtoupper($this->exam_code),
+            strtoupper(trim($input))
+        );
     }
 
 
@@ -86,6 +143,35 @@ class SmOnlineExam extends Model
     public function smStudentTakeOnlineExam()
     {
         return $this->hasMany('App\SmStudentTakeOnlineExam', 'online_exam_id', 'id');
+    }
+
+    public function questionCount(): int
+    {
+        return (int) $this->assignQuestions()->count();
+    }
+
+    public function examSummary(): array
+    {
+        $className = optional($this->class)->class_name;
+        $sectionName = optional($this->section)->section_name;
+        $subjectName = optional($this->subject)->subject_name;
+
+        return [
+            'id' => $this->id,
+            'title' => $this->title,
+            'class_section' => trim(($className ?: '') . ($sectionName ? ' (' . $sectionName . ')' : '')),
+            'subject' => $subjectName,
+            'date' => $this->date ? dateConvert($this->date) : '',
+            'time' => trim(
+                ($this->start_time ? date('h:i A', strtotime($this->start_time)) : '')
+                . (($this->start_time || $this->end_time) ? ' - ' : '')
+                . ($this->end_time ? date('h:i A', strtotime($this->end_time)) : '')
+            ),
+            'percentage' => $this->percentage,
+            'question_count' => $this->questionCount(),
+            'exam_code' => $this->exam_code,
+            'status' => (int) $this->status,
+        ];
     }
 
 }

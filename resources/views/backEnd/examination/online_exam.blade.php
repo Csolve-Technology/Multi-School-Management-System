@@ -448,6 +448,8 @@
         </div>
     </div>
 
+    @include('backEnd.examination.partials.publish_exam_code_modal')
+
 @endsection
 @include('backEnd.partials.data_table_js')
 @include('backEnd.partials.date_picker_css_js')
@@ -566,5 +568,13 @@
                 responsive: true,
             });
         } );
+
+        @if(session('published_exam_code'))
+            $(function () {
+                if (typeof window.fillPublishExamModal === 'function') {
+                    window.fillPublishExamModal(@json(session('published_exam_code')));
+                }
+            });
+        @endif
     </script>
 @endpush

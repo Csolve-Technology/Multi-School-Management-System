@@ -58,8 +58,16 @@
         @endif
     @else
         @if ($row->status == 0)
-            <a href="{{ route('online_exam_publish', [$row->id]) }}" class="dropdown-item">
+            <a href="javascript:void(0)" class="dropdown-item publish-online-exam-btn"
+               data-id="{{ $row->id }}"
+               data-url="{{ route('online_exam_publish', [$row->id]) }}">
                @lang('exam.published_now')
+            </a>
+        @elseif ($row->status == 1)
+            <a href="javascript:void(0)" class="dropdown-item view-online-exam-code-btn"
+               data-id="{{ $row->id }}"
+               data-url="{{ route('online_exam_code', [$row->id]) }}">
+               @lang('exam.view_exam_code')
             </a>
         @endif
     @endif
