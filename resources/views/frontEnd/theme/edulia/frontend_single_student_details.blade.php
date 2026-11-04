@@ -42,8 +42,15 @@
             <div class="profile_details_header">
                 <div class="d-flex justify-content-between align-items-center gap-10 flex-wrap flex-sm-nowrap">
                     <div class="d-flex align-items-center">
-                        <img src="{{ file_exists($singleStudent->student_photo) ? asset($singleStudent->student_photo) : asset('public/uploads/staff/demo/staff.jpg') }}"
-                            class="user_photo" alt="user photo">
+                        <img src="{{ !empty($singleStudent->student_photo) && file_exists($singleStudent->student_photo) ? asset($singleStudent->student_photo) : asset('public/uploads/staff/demo/staff.jpg') }}"
+                            class="user_photo" alt="student photo">
+                        @php
+                            $guardianPhoto = optional($singleStudent->parents)->guardians_photo
+                                ?: optional($singleStudent->parents)->fathers_photo;
+                        @endphp
+                        @if(!empty($guardianPhoto) && file_exists($guardianPhoto))
+                            <img src="{{ asset($guardianPhoto) }}" class="user_photo ml-2" alt="guardian photo" style="margin-left:12px;">
+                        @endif
                         <div class="user_information">
                             <p class="single_header_info">
                                 <span class="info_value user-name text-uppercase">
@@ -56,10 +63,18 @@
                                     {{ $singleStudent->admission_no }}
                                 </span>
                             </p>
+                            @if(!empty($singleStudent->national_id_no))
+                            <p class="single_header_info">
+                                <span class="info_type">FAN / National ID: </span>
+                                <span class="info_value">
+                                    {{ $singleStudent->national_id_no }}
+                                </span>
+                            </p>
+                            @endif
                             <p class="single_header_info">
                                 <span class="info_type">@lang('edulia.gender'): </span>
                                 <span class="info_value">
-                                    {{ $singleStudent->gender->base_setup_name }}
+                                    {{ optional($singleStudent->gender)->base_setup_name }}
                                 </span>
                             </p>
                         </div>
@@ -191,6 +206,16 @@
                             <span class="info_type">@lang('edulia.guardian_name'): </span>
                             <span
                                 class="info_value text-uppercase">{{ $singleStudent->parents->guardians_name ? $singleStudent->parents->guardians_name : 'N/A' }}</span>
+                        </p>
+                        <p class="single_info col-md-4">
+                            <span class="info_type">Guardian Photo: </span>
+                            <span class="info_value">
+                                @if(!empty($guardianPhoto) && file_exists($guardianPhoto))
+                                    <img src="{{ asset($guardianPhoto) }}" alt="guardian" style="width:72px;height:72px;object-fit:cover;border-radius:8px;">
+                                @else
+                                    N/A
+                                @endif
+                            </span>
                         </p>
                         <p class="single_info col-md-4">
                             <span class="info_type">@lang('edulia.guardian_occupation'): </span>

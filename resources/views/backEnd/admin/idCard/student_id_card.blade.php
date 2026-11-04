@@ -106,6 +106,10 @@
 
                             @include('backEnd.admin.idCard.form_id_card')
 
+                            @if(!empty($advancedIdCard))
+                                @include('backEnd.admin.idCard.partials.designer_panel')
+                            @endif
+
                             {{ Form::close() }}
                             </div>
                         </div>
@@ -114,38 +118,52 @@
 
                 <div class="col-lg-5">
                     <div class="sticky_card white-box">
-
-                    <div class="row">
-                        <div class="col-lg-12 no-gutters">
-                            <div class="main-title">
-                                <h3 class="mb-15">@lang('admin.preview_id_card') </h3>
+                        <div class="row">
+                            <div class="col-lg-12 no-gutters">
+                                <div class="main-title">
+                                    <h3 class="mb-15">@lang('admin.preview_id_card')</h3>
+                                </div>
                             </div>
                         </div>
-                    </div>
 
-                        <div class="user_id_card_header mt-0">
-                            <h4 id="titleV">
+                        @if(!empty($advancedIdCard))
+                            <div class="user_id_card_header mt-0 mb-15">
+                                <h4 id="titleV">
+                                    @if (isset($id_card))
+                                        {{ $id_card->title }}
+                                    @else
+                                        @lang('admin.user_id_card')
+                                    @endif
+                                </h4>
+                            </div>
+                            @include('backEnd.admin.idCard.partials.designer_preview', [
+                                'interactive' => true,
+                                'previewScale' => 3.2,
+                                'previewUid' => 'live',
+                                'idCardLayout' => $idCardLayout ?? null,
+                                'id_card' => $id_card ?? null,
+                            ])
+                        @else
+                            <div class="user_id_card_header mt-0">
+                                <h4 id="titleV">
+                                    @if (isset($id_card))
+                                        {{ $id_card->title }}
+                                    @else
+                                        @lang('admin.user_id_card')
+                                    @endif
+                                </h4>
+                            </div>
+                            <div class="mt-10">
                                 @if (isset($id_card))
-                                    {{ $id_card->title }}
-                                @else
-                                    @lang('admin.user_id_card')
-                                @endif
-                            </h4>
-                        </div>
-                        <div class="mt-10">
-                            @if (isset($id_card))
-                                @php
-                                    $roleId = json_decode($id_card->role_id);
-                                @endphp
-
+                                    @php $roleId = json_decode($id_card->role_id); @endphp
                                     @include('backEnd.admin.idCard.edit_view_id_card')
                                     @include('backEnd.admin.idCard.guardian_edit_view')
-
-                            @else
-                                @include('backEnd.admin.idCard.add_view_id_card')
-                                @include('backEnd.admin.idCard.guardian_add_view_id_card')
-                            @endif
-                        </div>
+                                @else
+                                    @include('backEnd.admin.idCard.add_view_id_card')
+                                    @include('backEnd.admin.idCard.guardian_add_view_id_card')
+                                @endif
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -157,9 +175,14 @@
     <script>
         window.pageLayout = $('#pageLayoutStyle').val();
         window.userType = $('#applicableUser').val();
+        window.advancedIdCardPreview = @json(!empty($advancedIdCard));
 
         //Update Generate Id card
         $(document).ready(function() {
+               if (window.advancedIdCardPreview) {
+                   // Old horizontal/vertical preview scripts are unused in advanced designer mode.
+                   return;
+               }
                var moduleStatus = $('#module').val();
                var editIDCard = $('#editIDCard').val();
                if(editIDCard =='' && moduleStatus !=''){
@@ -354,6 +377,9 @@
 
 
         $(document).ready(function() {
+            if (window.advancedIdCardPreview) {
+                return;
+            }
             $(document).on("change", "#pageLayoutStyle", function(event) {
                 window.pageLayout = $(this).val();
                 if (userType == "3") {

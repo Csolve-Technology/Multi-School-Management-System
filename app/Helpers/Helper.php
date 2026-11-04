@@ -4346,6 +4346,13 @@ if (!function_exists('insertMenuManage')) {
     }
 }
 
+if (!function_exists('advancedIdCardEnabled')) {
+    function advancedIdCardEnabled(?int $schoolId = null): bool
+    {
+        return \App\Services\IdCardDesignerService::isEnabled($schoolId);
+    }
+}
+
 if (!function_exists('frontendMenuLink')) {
     /**
      * Resolve a header-menu href. Relative paths go through url(); absolute

@@ -1147,6 +1147,8 @@ Route::group(['middleware' => ['XSS', 'subscriptionAccessUrl']], function  (){
         // Route::post('generate-id-card-search', ['as' => 'generate_id_card_search', 'uses' => 'Admin\AdminSection\SmStudentIdCardController@generateIdCardSearch']);
         Route::get('generate-id-card-search', ['as' => 'generate_id_card_search', 'uses' => 'Admin\AdminSection\SmStudentIdCardController@generateIdCard']);
         Route::get('generate-id-card-print/{s_id}/{c_id}', 'Admin\AdminSection\SmStudentIdCardController@generateIdCardPrint');
+        Route::get('id-card-qr/{student}', 'Admin\AdminSection\IdCardQrController@show')->name('id-card-qr');
+        Route::post('id-card-advanced-toggle', 'Admin\AdminSection\SmStudentIdCardController@toggleAdvancedDesigner')->name('id-card-advanced-toggle');
 
 
 
