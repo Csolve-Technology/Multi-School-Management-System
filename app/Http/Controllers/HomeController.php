@@ -6,7 +6,6 @@ use App\User;
 use App\SmToDo;
 use App\SmClass;
 use App\SmEvent;
-use App\SmStaff;
 use App\SmSchool;
 use App\SmHoliday;
 use App\SmSection;
@@ -14,16 +13,15 @@ use App\SmStudent;
 use App\SmUserLog;
 use App\YearCheck;
 use Carbon\Carbon;
-use App\SmAddIncome;
 use App\CheckSection;
 use App\GlobalVariable;
-use App\SmAddExpense;
 use App\SmNoticeBoard;
 use App\SmAcademicYear;
 use App\SmClassSection;
 use App\SmGeneralSettings;
 use App\InfixModuleManager;
 use App\Models\DueFeesLoginPrevent;
+use App\Services\SchoolAdminDashboard;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use App\Models\SmCalendarSetting;
@@ -37,7 +35,6 @@ use Illuminate\Support\Facades\Session;
 use Modules\Lead\Entities\LeadReminder;
 use Modules\Saas\Entities\SmPackagePlan;
 use Modules\RolePermission\Entities\InfixRole;
-use Modules\Wallet\Entities\WalletTransaction;
 use Modules\Saas\Entities\SmSubscriptionPayment;
 
 class HomeController extends Controller
@@ -125,58 +122,8 @@ class HomeController extends Controller
     public function index(Request $request)
     {
        try {
-            $chart_data =" ";
-            $day_incomes =  SmAddIncome::where('academic_id', getAcademicId())
-                ->where('name', '!=', 'Fund Transfer')
-                ->where('school_id', Auth::user()->school_id)
-                ->where('active_status', 1)
-                ->where('date', '>=', date('Y').'-01-01')
-                ->where('date', '<=', date('Y-m-d'))
-                ->get(['amount','date']);
-              
-
-            $day_expenses =  SmAddExpense::where('academic_id', getAcademicId())
-                ->where('name', '!=', 'Fund Transfer')
-                ->where('school_id', Auth::user()->school_id)
-                ->where('active_status', 1)
-                ->where('date', '>=', date('Y').'-01-01')
-                ->where('date', '<=', date('Y-m-d'))
-                ->get(['amount','date']);
-
-            $m_total_income = $day_incomes->where('name','!=','Fund Transfer')
-                ->where('date', '>=', date('Y-m-01'))
-                ->sum('amount');
-
-            $m_total_expense = $day_expenses->where('name','!=','Fund Transfer')
-                ->where('date', '>=', date('Y-m-01'))
-                ->sum('amount');
-
-            for($i = 1; $i <= date('d'); $i++){
-                $i = $i < 10? '0'.$i:$i;
-                $income = $day_incomes->filter(function ($value) use ($i) {
-                    return $value->date->day == $i  &&  $value->date->month == date('m');
-                })->sum('amount');
-                
-                $expense =  $day_expenses->filter(function ($value) use ($i) {
-                    return $value->date->day == $i &&  $value->date->month == date('m');
-                })->sum('amount');
-
-                $chart_data .= "{ day: '" . $i . "', income: " . @$income . ", expense:" . @$expense . " },";
-            }
-            $chart_data_yearly = "";
-            for($i = 1; $i <= date('m'); $i++){
-                $i = $i < 10? '0'.$i:$i;
-                $yearlyIncome = $day_incomes->filter(function ($value) use ($i) {
-                    return $value->date->month == $i;
-               })->sum('amount');
-                $yearlyExpense = $day_expenses->filter(function ($value) use ($i) {
-                    return $value->date->month == $i;
-               })->sum('amount');
-                $chart_data_yearly .= "{ y: '" . $i . "', income: " . @$yearlyIncome . ", expense:" . @$yearlyExpense . " },";
-            }
-            $count_event =0;
+            $count_event = 0;
             $SaasSubscription = isSubscriptionEnabled();
-            $saas = moduleStatusCheck('Saas');
             if ($SaasSubscription == TRUE) {
                 if (!\Modules\Saas\Entities\SmPackagePlan::isSubscriptionAutheticate()) {
                     return redirect('subscription/package-list');
@@ -187,27 +134,18 @@ class HomeController extends Controller
                 ? resolveTenantSchoolId()
                 : Auth::user()->school_id;
 
+            $package_info = [];
             if(isSubscriptionEnabled()){
                 $last_payment = SmSubscriptionPayment::where('school_id',Auth::user()->school_id)
                     ->where('start_date', '<=', Carbon::now())
                     ->where('end_date', '>=', Carbon::now())
                     ->where('approve_status', '=','approved')
                     ->latest()->first();
-                $package_info = [];
 
                 if($last_payment){
                     $package = SmPackagePlan::find($last_payment->package_id);
 
-
-                    if($package->payment_type == 'trial'){
-                        $total_days  = $package->trial_days;
-                    }else{
-                        $total_days  = $package->duration_days;
-                    }
-                    $now_time = date('Y-m-d');
-                    $now_time =  date('Y-m-d', strtotime($now_time. ' + 1 days'));
-                    $end_date = date('Y-m-d', strtotime($last_payment->end_date));
-
+                    $now_time = date('Y-m-d', strtotime(date('Y-m-d'). ' + 1 days'));
                     $formatted_dt1=Carbon::parse($now_time);
                     $formatted_dt2=Carbon::parse($last_payment->end_date);
                     $remain_days =$formatted_dt1->diffInDays($formatted_dt2);
@@ -218,32 +156,7 @@ class HomeController extends Controller
                     $package_info['remaining_days'] = $remain_days;
                     $package_info['expire_date'] =  date('Y-m-d', strtotime($last_payment->end_date. ' + 1 days'));
                 }
-
-
             }
-
-            // for current month start
-            if(moduleStatusCheck('Wallet'))
-                $monthlyWalletBalance = $this->showWalletBalance('diposit','refund','expense', 'fees_refund','Y-m-',$school_id);
-            // for current month end
-
-            // for current year start
-            $y_total_income = $day_incomes->where('name','!=','Fund Transfer')
-                ->where('date', '>=', date('Y-01-01'))
-                ->sum('amount');
-
-
-
-            $y_total_expense =  $day_expenses->where('name','!=','Fund Transfer')
-                ->where('date', '>=', date('Y-01-01'))
-                ->sum('amount');
-
-
-            if(moduleStatusCheck('Wallet'))
-                $yearlyWalletBalance = $this->showWalletBalance('diposit','refund','expense', 'fees_refund','Y-',$school_id);
-
-            // for current year end
-
 
             if (Auth::user()->role_id == 4) {
                 $events = SmEvent::where('active_status', 1)
@@ -261,16 +174,10 @@ class HomeController extends Controller
                     ->get();
             }
 
-            $staffs = SmStaff::where('school_id', $school_id)
-                ->where('active_status', 1);
-
-
             $holidays = SmHoliday::where('active_status', 1)
                 ->where('academic_id', getAcademicId())
                 ->where('school_id', $school_id)
                 ->get();
-
-
 
             $calendar_events = array();
             foreach($holidays as $k => $holiday) {
@@ -316,40 +223,26 @@ class HomeController extends Controller
             });
             $notices = $notices->get();
 
-            $all_staffs= $staffs->where('role_id', '!=', 1)
-                ->where('school_id', $school_id)->get();
-            $all_students = SmStudent::where('active_status', 1)
-                ->where('school_id', $school_id)->get();
+            $analytics = (new SchoolAdminDashboard())->build((int) $school_id, (int) getAcademicId());
+
             $data =[
-                'totalStudents' =>$all_students->count(),
-                'totalParents' => $all_students->whereNotNull('parent_id')->unique('parent_id')
-                    ->count(),
-
-                'totalTeachers' => $all_staffs->where('role_id', 4)->count(),
-
-                'totalStaffs' =>$all_staffs->count(),
-
+                'totalStudents' => $analytics['students']['total'],
+                'totalParents' => SmStudent::where('active_status', 1)
+                    ->where('school_id', $school_id)
+                    ->whereNotNull('parent_id')
+                    ->distinct('parent_id')
+                    ->count('parent_id'),
+                'totalTeachers' => $analytics['teachers']['total'],
+                'totalStaffs' => $analytics['staff']['total'],
+                'analytics' => $analytics,
                 'toDos' => SmToDo::where('created_by', $user_id)
                     ->where('school_id', $school_id)
                     ->get(),
-
                 'notices' => $notices,
-
-                    //where('inform_to', 'LIKE', '%2%')
-
-                'm_total_income' => $m_total_income,
-                'y_total_income' => $y_total_income,
-                'm_total_expense' => $m_total_expense,
-                'y_total_expense' => $y_total_expense,
                 'holidays' => $holidays,
                 'events' => $events,
-
                 'year' => YearCheck::getYear(),
             ];
-            if(moduleStatusCheck('Wallet')){
-                $data['monthlyWalletBalance'] = $monthlyWalletBalance;
-                $data['yearlyWalletBalance'] = $yearlyWalletBalance;
-            }
 
             if (Session::has('info_check')) {
                 session(['info_check' => 'no']);
@@ -366,9 +259,9 @@ class HomeController extends Controller
             $academicCalendar = new SmAcademicCalendarController();
             $data['events'] = $academicCalendar->calenderData();
             if(isSubscriptionEnabled()){
-                return view('backEnd.dashboard',compact('chart_data','chart_data_yearly','calendar_events','package_info'))->with($data);
+                return view('backEnd.dashboard',compact('calendar_events','package_info'))->with($data);
             }else{
-                return view('backEnd.dashboard',compact('chart_data','chart_data_yearly','calendar_events'))->with($data);
+                return view('backEnd.dashboard',compact('calendar_events'))->with($data);
             }
 
         } catch (\Exception $e) {
@@ -378,21 +271,6 @@ class HomeController extends Controller
             Session::flush();
             return redirect('login');
         }
-    }
-
-    private function showWalletBalance($diposit , $refund, $expense, $feesRefund, $date, $school_id){
-
-        $walletTranscations= WalletTransaction::where('status','approve')
-            ->where('updated_at', 'like', date($date) . '%')
-            ->where('school_id',$school_id)
-            ->get();
-
-        $totalWalletBalance = $walletTranscations->where('type',$diposit)->sum('amount');
-        $totalWalletRefundBalance = $walletTranscations->where('type',$refund)->sum('amount');
-        $totalWalletExpenseBalance = $walletTranscations->where('type',$expense)->sum('amount');
-        $totalFeesRefund = $walletTranscations->where('type',$feesRefund)->sum('amount');
-
-        return ($totalWalletBalance - $totalWalletExpenseBalance) - $totalWalletRefundBalance + $totalFeesRefund;
     }
 
     public function saveToDoData(Request $request)

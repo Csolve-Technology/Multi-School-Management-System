@@ -35,7 +35,21 @@ class BehaviourRecordsController extends Controller
                 ->where('school_id', Auth::user()->school_id)
                 ->get();
             $incidents = Incident::get();
-            return view('behaviourrecords::assignIncident.assignIncident', compact('classes', 'students', 'sessions', 'incidents'));
+            $data = [
+                'section_id' => null,
+                'class_id' => null,
+                'academic_year' => getAcademicId(),
+                'name' => null,
+                'roll_no' => null,
+                'un_session_id' => null,
+                'un_academic_id' => null,
+                'un_faculty_id' => null,
+                'un_department_id' => null,
+                'un_semester_id' => null,
+                'un_semester_label_id' => null,
+                'un_section_id' => null,
+            ];
+            return view('behaviourrecords::assignIncident.assignIncident', compact('classes', 'students', 'sessions', 'incidents', 'data'));
         } catch (\Exception $e) {
             Toastr::error('Operation Failed', 'Failed');
             return redirect()->back();

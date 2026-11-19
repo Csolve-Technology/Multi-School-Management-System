@@ -66,7 +66,11 @@
                                     'div' => 'col-lg-4',
                                     'required' => ['academic'],
                                     'visiable' => ['academic', 'class', 'section'],
-                                    'selected' => ['section_id' => $data['section_id'], 'class_id' => $data['class_id'], 'academic_year' => $data['academic_year']],
+                                    'selected' => [
+                                        'section_id' => $data['section_id'] ?? null,
+                                        'class_id' => $data['class_id'] ?? null,
+                                        'academic_year' => $data['academic_year'] ?? getAcademicId(),
+                                    ],
                                 ])
                                 <div class="col-lg-4 mt-0">
                                     <div class="primary_input sm_mb_20 ">
