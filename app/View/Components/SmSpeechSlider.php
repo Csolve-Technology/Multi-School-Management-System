@@ -10,6 +10,7 @@ use Illuminate\Contracts\View\View;
 class SmSpeechSlider extends Component
 {
     public $count;
+
     /**
      * Create a new component instance.
      */
@@ -23,7 +24,17 @@ class SmSpeechSlider extends Component
      */
     public function render(): View|Closure|string
     {
-        $speechSliders = SpeechSlider::where('school_id', app('school')->id)->take($this->count)->get();
-        return view('components.'.activeTheme().'.sm-speech-slider', compact('speechSliders'));
+        $featuredCount = max(1, (int) ($this->count ?: 3));
+
+        // Load featured leaders plus remaining management team from CMS Speech Slider.
+        $speechSliders = SpeechSlider::where('school_id', app('school')->id)
+            ->orderBy('id')
+            ->take(max($featuredCount + 12, 15))
+            ->get();
+
+        return view('components.'.activeTheme().'.sm-speech-slider', [
+            'speechSliders' => $speechSliders,
+            'featuredCount' => $featuredCount,
+        ]);
     }
 }

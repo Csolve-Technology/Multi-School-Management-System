@@ -1,4 +1,4 @@
-<section class="section_padding teacher">
+<section class="section_padding teacher aio-teachers">
     <div class="container">
         <div class="row">
             <div class="col-md-12">

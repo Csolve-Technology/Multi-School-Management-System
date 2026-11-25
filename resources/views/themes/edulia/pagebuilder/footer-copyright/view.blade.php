@@ -1,4 +1,4 @@
-<div class="footer_copyright">
+<div class="footer_copyright aio-footer-copy">
     <div class="container">
         <div class="row">
             <div class="col-md-8">

@@ -5,7 +5,7 @@
 @php
     $gs = generalSetting();
 @endphp
-    <section class="bradcrumb_area">
+    <section class="bradcrumb_area aio-page-banner">
         <div class="container">
             <div class="row">
                 <div class="col-md-12">
@@ -21,7 +21,7 @@
             </div>
         </div>
     </section>
-    <section class="section_padding blog">
+    <section class="section_padding blog aio-blog-list">
         <div class="container">
             <div class="row">
                 <div class="col-lg-10 offset-lg-1 col-md-12">

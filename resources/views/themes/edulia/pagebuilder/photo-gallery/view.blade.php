@@ -1,4 +1,4 @@
-<section class="section_padding gallery">
+<section class="section_padding gallery aio-gallery">
     <div class="container">
         <div class="row mb-5">
             <div class="col-md-12">

@@ -1,7 +1,7 @@
 @extends(config('pagebuilder.site_layout'), ['edit' => false])
 @section(config('pagebuilder.site_section'))
 {{headerContent()}}
-    <section class="bradcrumb_area">
+    <section class="bradcrumb_area aio-page-banner">
         <div class="container">
             <div class="row">
                 <div class="col-md-12">
@@ -15,7 +15,7 @@
         </div>
     </section>
 
-    <section class="section_padding noticeboard">
+    <section class="section_padding noticeboard aio-notice-detail">
         <div class="container">
             <div class="row">
                 <div class="col-lg-10 offset-lg-1 col-md-12">

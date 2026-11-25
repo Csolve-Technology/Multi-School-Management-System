@@ -13,7 +13,9 @@ return [
             'max_size' => 3, // size in MB
             'ext' => [
                 'jpg',
+                'jpeg',
                 'png',
+                'webp',
             ],
             'label_title'   => __('edulia.about_area_main_image')
         ],
@@ -63,7 +65,9 @@ return [
                     'max_size' => 3, // size in MB
                     'ext' => [
                         'jpg',
+                        'jpeg',
                         'png',
+                        'webp',
                     ],
                     'label_title'   => __('edulia.item_image')
                 ],

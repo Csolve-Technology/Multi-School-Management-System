@@ -108,6 +108,56 @@
                                         </div>
                                     </div>
                                 </div>
+                                <div class="row mt-20">
+                                    <div class="col-lg-12">
+                                        <div class="primary_input">
+                                            <label class="primary_input_label" for="">@lang('front_settings.slider_eyebrow')</label>
+                                            <input
+                                                class="primary_input_field form-control{{ $errors->has('eyebrow') ? ' is-invalid' : '' }}"
+                                                type="text" name="eyebrow" autocomplete="off"
+                                                placeholder="All In One School Management System"
+                                                value="{{ isset($add_home_slider) ? @$add_home_slider->eyebrow : old('eyebrow') }}">
+                                            @if ($errors->has('eyebrow'))
+                                                <span class="text-danger d-block">
+                                                    {{ $errors->first('eyebrow') }}
+                                                </span>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row mt-20">
+                                    <div class="col-lg-12">
+                                        <div class="primary_input">
+                                            <label class="primary_input_label" for="">@lang('front_settings.slider_title')</label>
+                                            <input
+                                                class="primary_input_field form-control{{ $errors->has('title') ? ' is-invalid' : '' }}"
+                                                type="text" name="title" autocomplete="off"
+                                                placeholder="MM City Education Office"
+                                                value="{{ isset($add_home_slider) ? @$add_home_slider->title : old('title') }}">
+                                            @if ($errors->has('title'))
+                                                <span class="text-danger d-block">
+                                                    {{ $errors->first('title') }}
+                                                </span>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row mt-20">
+                                    <div class="col-lg-12">
+                                        <div class="primary_input">
+                                            <label class="primary_input_label" for="">@lang('front_settings.slider_description')</label>
+                                            <textarea
+                                                class="primary_input_field form-control{{ $errors->has('description') ? ' is-invalid' : '' }}"
+                                                name="description" rows="3"
+                                                placeholder="Official City Education Office portal">{{ isset($add_home_slider) ? @$add_home_slider->description : old('description') }}</textarea>
+                                            @if ($errors->has('description'))
+                                                <span class="text-danger d-block">
+                                                    {{ $errors->first('description') }}
+                                                </span>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </div>
                                 <div class="row mt-40">
                                     <div class="col-lg-12 text-center">
                                         @if(config('app.app_sync'))
@@ -149,6 +199,7 @@
                                         <tr>
                                             <th>@lang('common.sl')</th>
                                             <th>@lang('front_settings.image')</th>
+                                            <th>@lang('front_settings.slider_title')</th>
                                             <th>@lang('front_settings.link')</th>
                                             <th>@lang('common.action')</th>
                                         </tr>
@@ -159,6 +210,7 @@
                                                 <td>{{ $key + 1 }}</td>
                                                 <td><img src="{{ asset(@$value->image) }}" width="70px" height="50px">
                                                 </td>
+                                                <td class="text-break">{{ @$value->title }}</td>
                                                 <td class="text-break">{{ @$value->link }}</td>
                                                 <td>
                                                     <x-drop-down>

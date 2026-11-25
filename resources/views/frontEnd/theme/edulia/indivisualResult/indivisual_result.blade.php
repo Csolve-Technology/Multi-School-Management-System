@@ -35,7 +35,7 @@
 @extends(config('pagebuilder.site_layout'), ['edit' => false])
 @section(config('pagebuilder.site_section'))
 {{headerContent()}}
-    <section class="bradcrumb_area">
+    <section class="bradcrumb_area aio-page-banner">
         <div class="container">
             <div class="row">
                 <div class="col-md-12">

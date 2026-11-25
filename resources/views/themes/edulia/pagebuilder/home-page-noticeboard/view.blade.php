@@ -1,11 +1,14 @@
-<section class="section_padding_off notice-section">
+<section class="section_padding_off notice-section aio-notice">
   <div class="container">
       <div class="row">
           <div class="col-lg-12 col-xl-10 offset-xl-1 offset-0">
               <div class="row text-center" id='noticeContent'>
                   <div class="notice-board-header d-flex justify-content-between align-items-center mb-3">
-                      <h2 class="notice-board-title mb-0">{{pagesetting('noticeboard_title')}}</h2>
-                      <a class="notice-view-all" href="{{url('/').pagesetting('noticeboard_show_more_link')}}">{{pagesetting('noticeboard_show_more')}}</a>
+                      <div class="text-start">
+                          <span class="section_title_meta">{{ __('Announcements') }}</span>
+                          <h2 class="notice-board-title mb-0">{{pagesetting('noticeboard_title')}}</h2>
+                      </div>
+                      <a class="notice-view-all site_btn" href="{{url('/').pagesetting('noticeboard_show_more_link')}}">{{pagesetting('noticeboard_show_more')}}</a>
                   </div>
                   <div class="notification-container">
                     <ul>

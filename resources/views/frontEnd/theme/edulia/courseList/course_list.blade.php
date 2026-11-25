@@ -6,7 +6,7 @@
         }
     </style>
     {{ headerContent() }}
-    <section class="bradcrumb_area" style="background-image:url('../img/client/common-banner1.jpg')">
+    <section class="bradcrumb_area aio-page-banner" style="background-image:url('../img/client/common-banner1.jpg')">
         <div class="container">
             <div class="row">
                 <div class="col-md-12">

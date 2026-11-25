@@ -1,18 +1,41 @@
-<div class="owl-carousel">
-    @if ($speechSliders->isNotEmpty())
-        @foreach ($speechSliders as $speechSlider)
-            <div class="single_speech_item">
-                <div class="speaker_photo">
-                    <img src="{{ asset(@$speechSlider->image) }}" alt="photo">
-                </div>
-                <div class="speaker_info">{{ @$speechSlider->designation }}@lang('edulia.\'s_speech')</div>
+@php
+    $featuredCount = max(1, (int) ($featuredCount ?? 3));
+    $featured = $speechSliders->take($featuredCount);
+    $management = $speechSliders->slice($featuredCount)->values();
+@endphp
 
-                <div class="speech">
-                    {{ mb_strimwidth(@$speechSlider->speech, 0, 50, "...") }}
-                </div>
+@if ($speechSliders->isNotEmpty())
+    <div class="aio-leadership-content">
+        <div class="aio-lead-grid">
+            @foreach ($featured as $speechSlider)
+                <article class="aio-lead-card">
+                    <div class="photo">
+                        <img src="{{ asset($speechSlider->image) }}" alt="{{ $speechSlider->name }}">
+                    </div>
+                    <div class="body">
+                        <div class="role">{{ $speechSlider->designation }}</div>
+                        <h3>{{ $speechSlider->name }}</h3>
+                        <p class="msg">{{ \Illuminate\Support\Str::limit(strip_tags($speechSlider->speech), 140) }}</p>
+                        <a href="{{ route('frontend.speech-slider', $speechSlider->id) }}" class="link">
+                            {{ __('Read message') }} →
+                        </a>
+                    </div>
+                </article>
+            @endforeach
+        </div>
 
-                <a href="{{ route('frontend.speech-slider', $speechSlider->id) }}" class="speech_details">@lang('edulia.details')</a>
+        @if ($management->isNotEmpty())
+            <h3 class="aio-mgmt-title">{{ __('Management & Leadership') }}</h3>
+            <div class="aio-mgmt-grid">
+                @foreach ($management as $speechSlider)
+                    <article class="aio-mgmt-card">
+                        <img src="{{ asset($speechSlider->image) }}" alt="{{ $speechSlider->name }}">
+                        <h4>{{ $speechSlider->name }}</h4>
+                        <p>{{ $speechSlider->designation }}</p>
+                        <a href="{{ route('frontend.speech-slider', $speechSlider->id) }}">{{ __('Read message') }}</a>
+                    </article>
+                @endforeach
             </div>
-        @endforeach
-    @endif
-</div>
+        @endif
+    </div>
+@endif

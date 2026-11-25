@@ -8,7 +8,7 @@
         }
     </style>
 @endpushonce
-<section class="section_padding events index-events">
+<section class="section_padding events index-events aio-events">
     <div class="container">
         <div class="row align-items-center">
             <div class="col-md-5">

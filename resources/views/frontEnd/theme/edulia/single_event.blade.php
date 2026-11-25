@@ -2,7 +2,7 @@
 
 @section(config('pagebuilder.site_section'))
 {{headerContent()}}
-    <section class="bradcrumb_area">
+    <section class="bradcrumb_area aio-page-banner">
         <div class="container">
             <div class="row">
                 <div class="col-md-12">
@@ -20,7 +20,7 @@
         </div>
     </section>
 
-    <section class="section_padding events">
+    <section class="section_padding events aio-event-detail">
         <div class="container">
             <div class="row">
                 <div class="col-lg-10 offset-lg-1 col-md-12">

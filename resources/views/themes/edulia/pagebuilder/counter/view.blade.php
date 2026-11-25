@@ -1,5 +1,5 @@
 <!-- cta area start -->
-<section class="section_padding_off cta_area"
+<section class="section_padding_off cta_area aio-cta"
     @if (!empty(pagesetting('counter_image'))) style="background-image: url('{{ pagesetting('counter_image')[0]['thumbnail'] }}')" @endif>
     <div class="container">
         <div class="row">
@@ -21,7 +21,7 @@
 <!-- cta area end -->
 
 <!-- funfact area start -->
-<section class="section_padding_off funfact">
+<section class="section_padding_off funfact aio-counters">
     <div class="container">
         <div class="row">
             <div class="col-md-10 offset-md-1">

@@ -29,15 +29,19 @@
         <link rel="stylesheet" href="{{ asset('public/theme/'.activeTheme().'/css/dataTables.jqueryui.min.css') }}">
         <link rel="stylesheet" href="{{ asset('public/theme/'.activeTheme().'/css/responsive.jqueryui.min.css') }}">
         <link rel="stylesheet" href="{{asset('public/theme/'.activeTheme().'/css/style.css')}}">
+        <link rel="stylesheet" href="{{ asset('public/theme/edulia/css/city_education_site.css') }}">
         <link rel="stylesheet" href="{{ asset('public/whatsapp-support/style.css') }}">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
         @stack(config('pagebuilder.style_var'))
 
     </head>
-    <body>
+    <body class="aio-city-site">
         <div class="bg-shade"></div>
 
-        <main class="mainbag">
+        <main class="mainbag aio-site-main">
             {{-- @include('themes.edulia.pagebuilder.header-content.view') --}}
             @yield(config('pagebuilder.site_section'))
         </main>

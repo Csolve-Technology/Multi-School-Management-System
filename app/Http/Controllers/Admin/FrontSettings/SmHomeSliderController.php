@@ -45,6 +45,9 @@ class SmHomeSliderController extends Controller
             $homeSlider = new HomeSlider();
             $homeSlider->image = $image;
             $homeSlider->link = $request->link;
+            $homeSlider->eyebrow = $request->eyebrow;
+            $homeSlider->title = $request->title;
+            $homeSlider->description = $request->description;
             $homeSlider->school_id = app('school')->id;
             $result = $homeSlider->save();
 
@@ -92,6 +95,9 @@ class SmHomeSliderController extends Controller
             $homeSlider = HomeSlider::find($request->id);
             $homeSlider->image = fileUpdate($homeSlider->image, $request->image, $destination);
             $homeSlider->link = $request->link;
+            $homeSlider->eyebrow = $request->eyebrow;
+            $homeSlider->title = $request->title;
+            $homeSlider->description = $request->description;
             $homeSlider->school_id = app('school')->id;
             $result = $homeSlider->save();
 

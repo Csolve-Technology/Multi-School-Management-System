@@ -13,7 +13,9 @@ return [
             'max_size' => 3, // size in MB
             'ext' => [
                 'jpg',
+                'jpeg',
                 'png',
+                'webp',
             ],
             'label_title'   => __('edulia.home_about_area_image')
         ],

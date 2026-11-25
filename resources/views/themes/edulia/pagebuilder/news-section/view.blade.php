@@ -1,5 +1,5 @@
    <!-- blog area start -->
-   <section class="section_padding blog index-blog">
+   <section class="section_padding blog index-blog aio-news">
     <div class="container">
         @if(pagesetting('news_area_sub_heading') || pagesetting('news_area_heading') || pagesetting('news_area__description'))
         <div class="row">

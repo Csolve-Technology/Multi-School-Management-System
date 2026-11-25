@@ -1,4 +1,4 @@
-<section class="section_padding_off feature">
+<section class="section_padding_off feature aio-features">
     <div class="container">
         <div class="row">
 

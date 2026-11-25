@@ -1,11 +1,24 @@
-<section class="section_padding about_us">
+@php
+    $aboutImage = pagesetting('home_about_area_image');
+    $aboutImageUrl = null;
+    if (!empty($aboutImage[0]) && is_array($aboutImage[0])) {
+        $file = $aboutImage[0];
+        if (!empty($file['path'])) {
+            $relative = 'public/storage/' . ltrim(str_replace('\\', '/', $file['path']), '/');
+            $aboutImageUrl = asset(dirname($relative) . '/' . rawurlencode(basename($relative)));
+        } elseif (!empty($file['thumbnail'])) {
+            $aboutImageUrl = str_replace(' ', '%20', $file['thumbnail']);
+        }
+    }
+@endphp
+<section class="section_padding about_us aio-about">
     <div class="container">
         <div class="row align-items-center">
             <div class="col-lg-5 col-md-6">
-                @if (!empty(pagesetting('home_about_area_image')))
+                @if ($aboutImageUrl)
                     <div class="about_us_img">
                         <div class="about_us_img_inner">
-                            <img src="{{ pagesetting('home_about_area_image')[0]['thumbnail'] }}"
+                            <img src="{{ $aboutImageUrl }}"
                                 alt="{{ __('edulia.Image') }}">
                         </div>
                     </div>
@@ -13,6 +26,7 @@
             </div>
             <div class="col-lg-6 offset-lg-1 col-md-6">
                 <div class="about_us_inner about_us_home">
+                    <span class="section_title_meta">{{ __('About') }}</span>
                     <h3>{{ pagesetting('home_about_area_header') }}</h3>
                     <p>{!! pagesetting('home_about_area_description') !!}</p>
                     @if (!empty(pagesetting('home_about_area_items')))
@@ -23,7 +37,7 @@
                         </ul>
                     @endif
                     <div class="about_us_inner_call">
-                        <a href="tel:+426 322 764 22">
+                        <a href="tel:{{ preg_replace('/\s+/', '', pagesetting('home_about_area_phone')) }}">
                             <svg xmlns="http://www.w3.org/2000/svg" width="30.957" height="31.002"
                                 viewBox="0 0 30.957 31.002">
                                 <g id="phone-call" transform="translate(0.154 0.502)">

@@ -139,7 +139,10 @@ class OptionBuilderController extends Controller {
                     $thumbnail  = 'public/vendor/optionbuilder/images/file-preview.png';
                     $orgName    = $file->getClientOriginalName();
                     $size       = filesize($file);
-                    $fileName   = rand(1, 9999) . date('m-d-Y_hia') . $file->getClientOriginalName();
+                    // Keep uploads URL-safe (spaces/special chars break page-builder previews).
+                    $safeBase   = preg_replace('/[^A-Za-z0-9._-]+/', '-', pathinfo($orgName, PATHINFO_FILENAME));
+                    $safeExt    = strtolower($file->getClientOriginalExtension() ?: ($ext ?: 'bin'));
+                    $fileName   = rand(1, 9999) . date('m-d-Y_hia') . ($safeBase ?: 'file') . '.' . $safeExt;
                     $filepath   = $file->storeAs('optionbuilder/uploads', $fileName, 'public');
 
                     if (substr($file->getMimeType(), 0, 5) == 'image') {
@@ -153,7 +156,7 @@ class OptionBuilderController extends Controller {
                         'path'      => $filepath,
                         'mime'      => $ext,
                         'size'      => $size,
-                        'thumbnail' => asset($thumbnail),
+                        'thumbnail' => asset(str_replace('\\', '/', $thumbnail)),
                     ]);
                 }
             }

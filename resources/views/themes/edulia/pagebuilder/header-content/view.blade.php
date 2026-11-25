@@ -11,13 +11,16 @@
         $is_registration_permission = $reg_setting ? $reg_setting->registration_permission == 1 : false;
     }
 @endphp
-<header class="heading">
+<header class="heading aio-header">
     <div class="heading_sub">
-        <div class="container">
-            <div class="d-flex justify-content-between align-items-center">
+        <div class="container-fluid aio-header-inner">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <div class="">
                     <nav class="heading_sub_left">
                         <ul>
+                            <li>
+                                <span>{{ __('All In One School Management System') }}</span>
+                            </li>
                             @if (!empty(pagesetting('header-left-menus')))
                                 @foreach(pagesetting('header-left-menus') as $rightMenu)
                                     <li>
@@ -49,12 +52,12 @@
                         <ul>
                             <li>
                                 @if (!auth()->check())
-                                    <a href="{{url('/login')}}">
+                                    <a href="{{url('/login')}}" class="aio-header-cta">
                                         <i class="far fa-user"></i>
                                         <span>{{ __('edulia.login')}}</span>
                                     </a>
                                 @else
-                                    <a href="{{url('/admin-dashboard')}}">
+                                    <a href="{{url('/admin-dashboard')}}" class="aio-header-cta">
                                         <i class="far fa-user"></i>
                                         <span>{{ __('edulia.dashboard')}}</span>
                                     </a>
@@ -95,39 +98,57 @@
         </div>
         <div class='text-center'>
             <a href='{{url('/')}}' class="heading_logo">
-                <img src="{{pagesetting('header_menu_image') ? pagesetting('header_menu_image')[0]['thumbnail'] : defaultLogo($generalSetting->logo) }}" alt="">
+                <img src="{{pagesetting('header_menu_image') ? pagesetting('header_menu_image')[0]['thumbnail'] : defaultLogo($generalSetting->logo) }}" alt="{{ $generalSetting->school_name ?? 'City Education Office' }}">
             </a>
         </div>
         <form action="#" class='heading_main_search m_s'>
             <div class="input-control">
                 <label for="search" class="input-control-icon"><i class="far fa-search"></i></label>
                 <input type="search" name='search' id='search' class="input-control-input"
-                    placeholder='Search for course, skills and Videos' required>
+                    placeholder='{{ pagesetting('header_menu_search_placeholder') ?: __('Search') }}' required>
             </div>
         </form>
     </div>
 
     <div class="heading_main">
-        <div class="container">
-            <div class="row">
-                <div class="col-md-2 my-auto">
-                    <a href="{{url('/')}}" class="heading_main_logo mobile-menu-left">
-                        <img src="{{pagesetting('header_menu_image') ? pagesetting('header_menu_image')[0]['thumbnail'] : defaultLogo($generalSetting->logo) }}" alt="">
-                    </a>
+        <div class="container-fluid aio-header-inner">
+            <div class="row align-items-center">
+                <div class="col-lg-3 col-md-3 my-auto">
+                    <div class="d-flex align-items-center">
+                        <a href="{{url('/')}}" class="heading_main_logo mobile-menu-left">
+                            <img src="{{pagesetting('header_menu_image') ? pagesetting('header_menu_image')[0]['thumbnail'] : defaultLogo($generalSetting->logo) }}" alt="{{ $generalSetting->school_name ?? 'City Education Office' }}">
+                        </a>
+                        <div class="aio-brand-text">
+                            <strong>MM City Education Office</strong>
+                            <span>All In One School Management System</span>
+                        </div>
+                    </div>
                 </div>
-                <div class="col-md-7">
+                <div class="col-lg-6 col-md-6">
                     <x-header-content-menu></x-header-content-menu>
                 </div>
-                @if (!empty(pagesetting('header_menu_search')) && pagesetting('header_menu_search') == 1)
-                    <div class="col-md-3 text-end mobile-none">
+                <div class="col-lg-3 col-md-3 text-end mobile-none">
+                    @if (!empty(pagesetting('header_menu_search')) && pagesetting('header_menu_search') == 1)
                         <form action='#' methods='GET' class="heading_main_search">
                             <div class="input-control">
                                 <input type="search" class="input-control-input" placeholder='{{pagesetting('header_menu_search_placeholder')}}' required>
                                 <button type='submit' class="input-control-icon"><i class="far fa-search"></i></button>
                             </div>
                         </form>
-                    </div>
-                @endif
+                    @else
+                        @if (!auth()->check())
+                            <a href="{{ url('/login') }}" class="aio-header-cta d-none d-md-inline-flex">
+                                <i class="far fa-user"></i>
+                                <span>{{ __('edulia.login') }}</span>
+                            </a>
+                        @else
+                            <a href="{{ url('/admin-dashboard') }}" class="aio-header-cta d-none d-md-inline-flex">
+                                <i class="far fa-tachometer-alt"></i>
+                                <span>{{ __('edulia.dashboard') }}</span>
+                            </a>
+                        @endif
+                    @endif
+                </div>
             </div>
         </div>
     </div>

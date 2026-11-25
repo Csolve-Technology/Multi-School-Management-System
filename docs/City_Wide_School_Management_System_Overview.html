@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>City-Wide School Management System — Functional Overview</title>
+  <title>All In One School Management System — Project Proposal for Chiro City Education Office</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -81,7 +81,7 @@
       line-height: 1.15;
       margin: 0 0 .75rem;
       font-weight: 700;
-      max-width: 16ch;
+      max-width: 18ch;
     }
     .cover .subtitle {
       margin: 0 0 1.4rem;
@@ -222,6 +222,149 @@
       color: var(--accent);
     }
     .level-card p { margin: 0; font-size: .93rem; color: var(--muted); }
+
+    .two-pillars {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 1.35rem 1.4rem 1.4rem;
+      margin-bottom: 1.15rem;
+    }
+    .two-pillars .section-kicker { margin-bottom: .25rem; }
+    .two-pillars h2 {
+      margin-bottom: .45rem;
+    }
+    .two-pillars > .intro {
+      margin: 0 0 1rem;
+      color: var(--muted);
+      font-size: .98rem;
+    }
+    .pillar-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .85rem;
+    }
+    .pillar {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1.05rem 1.1rem;
+      background: linear-gradient(180deg, #fff 0%, #f7fbfa 100%);
+    }
+    .pillar .num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.7rem;
+      height: 1.7rem;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: .8rem;
+      font-weight: 700;
+      margin-bottom: .55rem;
+    }
+    .pillar h3 {
+      margin: 0 0 .4rem;
+      font-size: 1.05rem;
+      color: var(--navy);
+    }
+    .pillar p {
+      margin: 0;
+      font-size: .93rem;
+      color: var(--muted);
+    }
+    .pillar.public {
+      border-color: #c9d8ea;
+      background: linear-gradient(180deg, #fff 0%, #eef4fb 100%);
+    }
+    .pillar.sms {
+      border-color: #c5ddd7;
+      background: linear-gradient(180deg, #fff 0%, #eef8f5 100%);
+    }
+
+    .emis-note {
+      margin-top: 1rem;
+      border: 1px solid #d7e0ea;
+      border-radius: 14px;
+      padding: 1rem 1.1rem;
+      background: #fffdf8;
+      border-left: 4px solid var(--gold);
+    }
+    .emis-note h3 {
+      margin: 0 0 .45rem;
+      font-size: 1rem;
+      color: var(--navy);
+    }
+    .emis-note p {
+      margin: 0 0 .55rem;
+      font-size: .93rem;
+      color: var(--muted);
+    }
+    .emis-note p:last-child { margin-bottom: 0; }
+    .emis-note strong { color: var(--ink); }
+
+    .proposal-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .55rem .9rem;
+      margin: 0 0 1.15rem;
+      padding: 1rem 1.15rem;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      font-size: .9rem;
+    }
+    .proposal-meta div span {
+      display: block;
+      font-size: .72rem;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: .15rem;
+    }
+    .proposal-meta div strong {
+      color: var(--navy);
+      font-weight: 600;
+    }
+    .objectives {
+      counter-reset: obj;
+      list-style: none;
+      padding: 0;
+      margin: .4rem 0 0;
+    }
+    .objectives li {
+      counter-increment: obj;
+      display: grid;
+      grid-template-columns: 2.1rem 1fr;
+      gap: .7rem;
+      margin-bottom: .75rem;
+      align-items: start;
+    }
+    .objectives li::before {
+      content: counter(obj);
+      width: 2.1rem;
+      height: 2.1rem;
+      border-radius: 50%;
+      background: var(--navy);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: .85rem;
+    }
+    .objectives strong {
+      display: block;
+      color: var(--navy);
+      margin-bottom: .1rem;
+    }
+    .objectives span { color: var(--muted); font-size: .95rem; }
+    .challenge-list {
+      margin: .4rem 0 0;
+      padding-left: 1.15rem;
+      color: var(--muted);
+    }
+    .challenge-list li { margin-bottom: .4rem; }
 
     ol.steps, ul.clean {
       margin: .4rem 0 1rem;
@@ -419,7 +562,9 @@
       margin-top: .4rem;
     }
     .closing h2 { color: #fff; margin-bottom: .6rem; }
-    .closing p { color: rgba(255,255,255,.92); margin: 0; }
+    .closing p { color: rgba(255,255,255,.92); margin: 0 0 .75rem; }
+    .closing p:last-child { margin-bottom: 0; }
+    .closing .section-kicker { color: #9fd6c8; }
 
     footer.doc-foot {
       margin-top: 1.25rem;
@@ -479,32 +624,37 @@
     .print-status.show { display: block; }
 
     @media (max-width: 780px) {
-      .levels, .feature-grid, .split, .modules, .toc ol { grid-template-columns: 1fr; columns: 1; }
+      .levels, .feature-grid, .split, .modules, .pillar-grid, .proposal-meta, .toc ol { grid-template-columns: 1fr; columns: 1; }
+      .emis-note { margin-top: .85rem; }
       .actor { grid-template-columns: 1fr; gap: .35rem; }
       .cover { padding: 1.8rem 1.35rem; }
       .page { margin-top: 1rem; }
     }
 
+    /* Keep page margins large enough so browser header/footer bands are unused when those options are off */
     @page {
-      size: A4;
-      margin: 14mm 12mm 16mm 12mm;
+      size: A4 portrait;
+      margin: 12mm 12mm 12mm 12mm;
     }
 
     @media print {
       html, body {
         width: 100% !important;
+        height: auto !important;
         background: #fff !important;
         color: #13253a !important;
-        font-size: 10.5pt !important;
-        line-height: 1.45 !important;
+        font-size: 10pt !important;
+        line-height: 1.4 !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
         color-adjust: exact !important;
+        overflow: visible !important;
       }
 
       .toolbar,
       .print-panel,
-      .no-print {
+      .no-print,
+      .print-footer-note {
         display: none !important;
       }
 
@@ -513,6 +663,7 @@
         max-width: none !important;
         margin: 0 !important;
         padding: 0 !important;
+        overflow: visible !important;
       }
 
       a {
@@ -528,6 +679,7 @@
       .panel.school,
       .purpose,
       .level-card,
+      .pillar,
       .actor,
       .feature,
       .feature .solves,
@@ -535,109 +687,125 @@
       .chip,
       table.impact th,
       .ethiopia li::before,
-      .actor .tag {
+      .objectives li::before,
+      .actor .tag,
+      .pillar .num {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
         color-adjust: exact !important;
       }
 
+      /* Prefer keeping related blocks together, but allow large sections to split cleanly */
+      h1, h2, h3, h4,
+      .section-kicker {
+        page-break-after: avoid !important;
+        break-after: avoid-page !important;
+        orphans: 3;
+        widows: 3;
+      }
+
+      p, li {
+        orphans: 3;
+        widows: 3;
+      }
+
       .cover {
-        border-radius: 12px !important;
-        padding: 18pt 16pt 14pt !important;
-        margin-bottom: 10pt !important;
-        page-break-after: avoid;
-        break-after: avoid;
+        border-radius: 10px !important;
+        padding: 16pt 14pt 12pt !important;
+        margin-bottom: 8pt !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid-page !important;
+        page-break-after: avoid !important;
       }
       .cover h1 {
-        font-size: 22pt !important;
+        font-size: 20pt !important;
         max-width: none !important;
       }
       .cover .subtitle {
-        font-size: 11pt !important;
-        margin-bottom: 10pt !important;
+        font-size: 10.5pt !important;
+        margin-bottom: 8pt !important;
         color: rgba(255, 255, 255, 0.92) !important;
       }
       .cover h1,
       .cover .eyebrow { color: #fff !important; }
 
+      .proposal-meta,
+      .purpose,
       .toc {
-        page-break-after: avoid;
-        break-after: avoid;
-        margin-bottom: 10pt !important;
-        padding: 10pt 12pt !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid-page !important;
+        margin-bottom: 8pt !important;
       }
-      .toc ol { columns: 2 !important; }
-
-      .purpose {
-        margin-bottom: 10pt !important;
-        padding: 8pt 10pt !important;
-        page-break-inside: avoid;
-        break-inside: avoid;
+      .toc { padding: 8pt 10pt !important; }
+      .toc ol {
+        columns: 2 !important;
+        column-gap: 12pt !important;
       }
 
-      section.doc-section {
+      section.doc-section,
+      .two-pillars {
         border-radius: 10px !important;
-        padding: 12pt 12pt 11pt !important;
-        margin-bottom: 9pt !important;
-        page-break-inside: auto;
-        break-inside: auto;
+        padding: 10pt 11pt !important;
+        margin-bottom: 8pt !important;
         box-shadow: none !important;
+        page-break-inside: auto !important;
+        break-inside: auto !important;
+        overflow: visible !important;
       }
 
-      h2 {
-        font-size: 14pt !important;
-        page-break-after: avoid;
-        break-after: avoid;
-      }
-      h3 {
-        font-size: 11pt !important;
-        page-break-after: avoid;
-        break-after: avoid;
-      }
+      h2 { font-size: 13pt !important; }
+      h3 { font-size: 10.5pt !important; }
 
       .levels,
       .feature-grid,
       .split,
       .modules,
+      .pillar-grid,
       .actor-grid {
         gap: 6pt !important;
       }
 
+      /* Keep individual cards intact; do not force whole grids onto one page */
       .level-card,
+      .pillar,
       .feature,
       .panel,
       .actor,
       .mod,
+      .emis-note,
       .result-banner,
       .flow,
-      table.impact,
-      .closing {
-        page-break-inside: avoid;
-        break-inside: avoid;
+      .objectives li,
+      .ethiopia li,
+      table.impact tr {
+        page-break-inside: avoid !important;
+        break-inside: avoid-page !important;
       }
 
       .actor { grid-template-columns: 110px 1fr !important; gap: 8pt !important; }
       .feature-grid { grid-template-columns: 1fr 1fr !important; }
       .modules { grid-template-columns: 1fr 1fr !important; }
-      .split, .levels { grid-template-columns: 1fr 1fr !important; }
+      .split, .levels, .pillar-grid, .proposal-meta { grid-template-columns: 1fr 1fr !important; }
 
-      table.impact { font-size: 9.5pt !important; }
-      table.impact th, table.impact td { padding: 5pt 6pt !important; }
+      table.impact {
+        font-size: 9pt !important;
+        page-break-inside: auto !important;
+        break-inside: auto !important;
+      }
+      table.impact thead { display: table-header-group; }
+      table.impact th, table.impact td { padding: 4pt 5pt !important; }
 
-      .ethiopia li { margin-bottom: 6pt !important; page-break-inside: avoid; break-inside: avoid; }
       .closing {
         border-radius: 10px !important;
-        padding: 12pt !important;
+        padding: 11pt !important;
         margin-top: 6pt !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid-page !important;
       }
       footer.doc-foot {
-        margin-top: 8pt !important;
+        margin-top: 6pt !important;
         font-size: 8pt !important;
-      }
-
-      .print-footer-note {
-        display: block !important;
-        position: running(docFooter);
+        page-break-inside: avoid !important;
       }
     }
 
@@ -647,11 +815,12 @@
 <body>
   <div class="page">
     <header class="cover">
-      <div class="eyebrow"><span></span> City Education Office</div>
-      <h1>City-Wide School Management System</h1>
-      <p class="subtitle">Functional Overview for Education Leaders and Stakeholders</p>
+      <div class="eyebrow"><span></span>Chiro City Education Office</div>
+      <h1>All In One School Management System</h1>
+      <p class="subtitle">A complete digital platform for school operations, public communication, and city-wide education oversight</p>
       <div class="meta-row">
-        <span class="chip">Non-technical briefing</span>
+        <span class="chip">Project proposal</span>
+        <span class="chip">Chiro City</span>
         <span class="chip">Multi-school governance</span>
         <span class="chip">Digital Ethiopia 2030</span>
       </div>
@@ -660,21 +829,21 @@
     <div class="toolbar no-print">
       <button class="btn primary" type="button" id="btnPrintPdf">Download Quality PDF</button>
       <button class="btn" type="button" id="btnPrintNow">Print now</button>
-      <a class="btn" href="#overview">Jump to overview</a>
+      <a class="btn" href="#executive-summary">Executive summary</a>
+      <a class="btn" href="#overview">Overview</a>
       <a class="btn" href="#impact">Impact</a>
-      <a class="btn" href="#ethiopia">Digital Ethiopia</a>
     </div>
 
     <div class="print-panel" id="printPanel" role="dialog" aria-modal="true" aria-labelledby="printTitle">
       <div class="print-card">
         <h3 id="printTitle">Save as high-quality PDF</h3>
-        <p>For the best result, use these settings in the print dialog:</p>
+        <p>For a clean PDF without date/URL lines, use these print settings:</p>
         <ol>
           <li>Destination: <strong>Save as PDF</strong> / Microsoft Print to PDF</li>
-          <li>Paper size: <strong>A4</strong></li>
-          <li>Margins: <strong>Default</strong> (or Minimum)</li>
-          <li>Turn <strong>Background graphics</strong> ON (keeps colors and cover design)</li>
-          <li>Scale: <strong>100%</strong> · Layout: <strong>Portrait</strong></li>
+          <li>Paper size: <strong>A4</strong> · Layout: <strong>Portrait</strong> · Scale: <strong>100%</strong></li>
+          <li>Margins: <strong>Default</strong></li>
+          <li><strong>Headers and footers: OFF</strong> (removes date, title, and file path)</li>
+          <li><strong>Background graphics: ON</strong> (keeps cover colors and design)</li>
         </ol>
         <div class="print-actions">
           <button class="btn primary" type="button" id="btnConfirmPrint">Continue to PDF</button>
@@ -687,29 +856,168 @@
     <nav class="toc" aria-label="Contents">
       <h2>Contents</h2>
       <ol>
-        <li><a href="#overview">System Overview</a></li>
-        <li><a href="#actors">Actors and Responsibilities</a></li>
-        <li><a href="#functions">Main System Functionalities</a></li>
-        <li><a href="#central">Centralized Management &amp; Performance</a></li>
-        <li><a href="#impact">System Impact</a></li>
-        <li><a href="#ethiopia">Contribution to Digital Ethiopia 2030</a></li>
-        <li><a href="#modules">Additional Key Modules</a></li>
+        <li><a href="#executive-summary">1. Executive Summary</a></li>
+        <li><a href="#background">2. Background and Justification</a></li>
+        <li><a href="#objectives">3. Project Objectives</a></li>
+        <li><a href="#two-categories">4. Two Main Categories</a></li>
+        <li><a href="#emis">5. Comparison with MoE EMIS</a></li>
+        <li><a href="#overview">6. System Overview</a></li>
+        <li><a href="#actors">7. System Actors and Responsibilities</a></li>
+        <li><a href="#functions">8. Main System Functionalities</a></li>
+        <li><a href="#central">9. Centralized Management and School Performance</a></li>
+        <li><a href="#impact">10. System Impact and Expected Benefits</a></li>
+        <li><a href="#ethiopia">11. Contribution to Digital Ethiopia 2030</a></li>
+        <li><a href="#modules">12. Additional Key Modules</a></li>
+        <li><a href="#conclusion">13. Conclusion and Recommendation</a></li>
       </ol>
     </nav>
 
-    <div class="purpose">
-      <strong>Purpose.</strong>
-      This document explains what the City-Wide School Management System does, who uses it, how it operates across schools, and the value it delivers. It is written for city officials, school leaders, teachers, and other non-technical stakeholders—not for technical implementation.
+    <div class="proposal-meta">
+      <div><span>Addressed to</span><strong>Chiro City Education Office</strong></div>
+      <div><span>Proposed system</span><strong>All In One School Management System</strong></div>
+      <div><span>Document type</span><strong>Project Proposal</strong></div>
+      <div><span>Audience</span><strong>City officials, school leaders, and education stakeholders</strong></div>
     </div>
 
+    <div class="purpose">
+      <strong>Purpose of this proposal.</strong>
+      This document presents the <strong>All In One School Management System</strong> to the Chiro City Education Office. It explains the need for the system, its objectives, how it works across schools, who uses it, and the value it will deliver for school administration and city-wide education management.
+    </div>
+
+    <section class="doc-section" id="executive-summary">
+      <div class="section-kicker">Section 1</div>
+      <h2>Executive Summary</h2>
+      <p>
+        The <strong>All In One School Management System</strong> is proposed for the
+        <strong>Chiro City Education Office</strong> as a unified digital platform that connects public schools under one managed education network.
+      </p>
+      <p>
+        <strong>Purpose.</strong> To improve how schools manage daily academic and administrative work, how parents stay informed, and how the Chiro City Education Office monitors and supports school performance—using timely, accurate, and comparable data.
+      </p>
+      <p>
+        <strong>Scope.</strong> The system covers two main parts: (1) a <strong>public website</strong> for community information and announcements, and (2) a secure <strong>school management platform</strong> for students, staff, attendance, exams, fees, communication, library and textbooks, assets, HR, reporting, and city-level oversight.
+      </p>
+      <p>
+        <strong>Expected value for Chiro City.</strong> Stronger school administration, faster parent communication (including absence SMS), better exam and attendance follow-up, clearer accountability of staff and school resources, and a single city dashboard for planning, comparison, and decision-making—aligned with Digital Ethiopia 2030.
+      </p>
+    </section>
+
+    <section class="doc-section" id="background">
+      <div class="section-kicker">Section 2</div>
+      <h2>Background and Justification</h2>
+      <p>
+        Schools in Chiro City currently manage many education activities using paper records, separate files, and delayed reports.
+        This creates gaps for school leaders and for the Chiro City Education Office when timely decisions are needed.
+      </p>
+      <p><strong>Current challenges include:</strong></p>
+      <ul class="challenge-list">
+        <li>Incomplete or hard-to-find student and staff records across schools</li>
+        <li>Late or inconsistent attendance follow-up, with parents often informed too late</li>
+        <li>Manual exam mark handling and delayed performance reporting</li>
+        <li>Weak visibility of textbooks, library books, and school assets</li>
+        <li>Fragmented communication between schools, teachers, parents, and the city office</li>
+        <li>Difficulty comparing schools fairly for support, planning, and accountability</li>
+        <li>National EMIS mainly supporting student registration, while schools need full operational tools every day</li>
+      </ul>
+      <p>
+        A centralized digital system is therefore needed so each school can run daily operations efficiently, while the
+        Chiro City Education Office gains one reliable view of enrolment, staffing, attendance, exams, fees progress,
+        and school performance—without removing local school responsibility for day-to-day work.
+      </p>
+    </section>
+
+    <section class="doc-section" id="objectives">
+      <div class="section-kicker">Section 3</div>
+      <h2>Project Objectives</h2>
+      <p>The main goals of the All In One School Management System for Chiro City are:</p>
+      <ol class="objectives">
+        <li>
+          <div>
+            <strong>Digitize school administration city-wide</strong>
+            <span>Replace scattered paper processes with one secure system for student, staff, academic, and administrative records in every participating school.</span>
+          </div>
+        </li>
+        <li>
+          <div>
+            <strong>Strengthen teaching and learning follow-up</strong>
+            <span>Improve attendance tracking, exam management, results reporting, homework, and timely academic action by schools and teachers.</span>
+          </div>
+        </li>
+        <li>
+          <div>
+            <strong>Improve parent and community engagement</strong>
+            <span>Provide public school websites, notices, and automated SMS alerts—especially for student absences—so families stay informed.</span>
+          </div>
+        </li>
+        <li>
+          <div>
+            <strong>Enable city-level monitoring and fair comparison</strong>
+            <span>Give the Chiro City Education Office live dashboards, filters, and reports to monitor, compare, and support schools with evidence.</span>
+          </div>
+        </li>
+        <li>
+          <div>
+            <strong>Go beyond registration-only systems</strong>
+            <span>Cover EMIS-related registration needs while adding full school operations—HR, assets, library/textbooks, fees, communication, and city oversight—that EMIS alone does not provide.</span>
+          </div>
+        </li>
+        <li>
+          <div>
+            <strong>Support transparency, accountability, and Digital Ethiopia 2030</strong>
+            <span>Build trusted education data, role-based access, and data-driven public administration for better education quality and service delivery in Chiro City.</span>
+          </div>
+        </li>
+      </ol>
+      <p style="margin-top:1rem;margin-bottom:0;">
+        <strong>Expected outcomes:</strong> up-to-date school records; faster attendance and exam follow-up; informed parents;
+        accountable use of books, assets, and staff time; and evidence-based decisions by the Chiro City Education Office.
+      </p>
+    </section>
+
+    <section class="two-pillars" id="two-categories">
+      <div class="section-kicker">Section 4</div>
+      <h2>Two Main Categories</h2>
+      <p class="intro">The All In One School Management System is organised into two main categories that work together for schools, families, and the Chiro City Education Office.</p>
+      <div class="pillar-grid">
+        <article class="pillar public">
+          <div class="num">1</div>
+          <h3>Public Website</h3>
+          <p>The public-facing website for the school community—news, announcements, pages, and general school information that visitors, parents, and the public can view without logging into the management system.</p>
+        </article>
+        <article class="pillar sms">
+          <div class="num">2</div>
+          <h3>School Management Platform</h3>
+          <p>The secure internal platform where schools and the Chiro City Education Office manage daily education work—students, staff, attendance, exams, fees, communication, reports, and city-wide monitoring—through role-based access for admins, teachers, students, and parents.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="doc-section" id="emis">
+      <div class="section-kicker">Section 5</div>
+      <h2>Comparison with MoE EMIS</h2>
+      <div class="emis-note" style="margin-top:0;">
+        <p>
+          The <strong>All In One School Management System</strong> covers the core capabilities of the national
+          <strong>EMIS (Education Management Information System)</strong> developed by the
+          <strong>Ministry of Education</strong>—including student registration and related education information needs.
+        </p>
+        <p>
+          It also goes <strong>far beyond EMIS</strong>. EMIS is mainly focused on
+          <strong>student registration</strong>, while this platform supports the full school and city education cycle for Chiro City:
+          attendance, exams and results, staff/HR, class routines, fees, parent SMS, library and textbooks,
+          school assets, reporting, public school websites, and city-wide monitoring and comparison.
+        </p>
+      </div>
+    </section>
+
     <section class="doc-section" id="overview">
-      <div class="section-kicker">Section 01</div>
+      <div class="section-kicker">Section 6</div>
       <h2>System Overview</h2>
-      <p class="lead">A unified digital platform that connects all schools under the City Education Office into one managed education network.</p>
+      <p class="lead">The All In One School Management System is a unified digital platform that connects schools under the Chiro City Education Office into one managed education network.</p>
 
       <div class="levels">
         <article class="level-card">
-          <h3>City Education Office</h3>
+          <h3>Chiro City Education Office</h3>
           <p>Sees the whole city: enrolment, staffing, attendance, exams, fees progress, and performance trends—in one place.</p>
         </article>
         <article class="level-card">
@@ -720,26 +1028,26 @@
 
       <h3>How it operates in practice</h3>
       <ol class="steps">
-        <li>Each school works in its <strong>own secure school workspace</strong>, managing students, staff, and the academic calendar.</li>
-        <li>Key school information is brought together for the City Education Office in a <strong>city dashboard</strong>.</li>
+        <li>Each school works in its <strong>own secure school workspace</strong>, managing students, staff, and the academic activity.</li>
+        <li>Key school information is brought together for the Chiro City Education Office in a <strong>city dashboard</strong>.</li>
         <li>City officers can <strong>monitor, compare, and evaluate</strong> schools by level, class, gender, academic year, and exam term—without disrupting school routines.</li>
         <li>When needed, city officers can <strong>enter a school workspace</strong> (with controlled access and audit) to support, review, or guide that school.</li>
         <li>Parents, students, and teachers use <strong>role-based portals</strong>, keeping information consistent from classroom to city office.</li>
       </ol>
 
       <div class="result-banner">
-        Result: one city education picture, many schools operating efficiently—without losing local control of daily work.
+        Result: one Chiro City education picture, many schools operating efficiently—without losing local control of daily work.
       </div>
     </section>
 
     <section class="doc-section" id="actors">
-      <div class="section-kicker">Section 02</div>
+      <div class="section-kicker">Section 7</div>
       <h2>System Actors and Responsibilities</h2>
 
       <div class="actor-grid">
         <article class="actor">
           <div>
-            <div class="role">City Education Office</div>
+            <div class="role">Chiro City Education Office</div>
             <span class="tag">Oversight</span>
           </div>
           <ul>
@@ -803,12 +1111,13 @@
     </section>
 
     <section class="doc-section" id="functions">
-      <div class="section-kicker">Section 03</div>
+      <div class="section-kicker">Section 8</div>
       <h2>Main System Functionalities</h2>
+      <p class="lead" style="margin-bottom:1rem;">The school management platform provides the following core modules for Chiro City schools and city oversight.</p>
 
       <div class="feature-grid">
         <article class="feature">
-          <h3>3.1 Student management</h3>
+          <h3>8.1 Student management</h3>
           <ul>
             <li>Admission, registration, lists, and groups</li>
             <li>Promotion and academic history</li>
@@ -817,7 +1126,7 @@
           <p class="solves"><strong>Problem it solves:</strong> Ends incomplete paper files and hard-to-find student records by keeping every learner’s admission, class history, and key details in one place.</p>
         </article>
         <article class="feature">
-          <h3>3.2 Staff &amp; teachers</h3>
+          <h3>8.2 Staff &amp; teachers</h3>
           <ul>
             <li>Directory, roles, and designations</li>
             <li>Staff attendance, leave, and payroll reports</li>
@@ -825,7 +1134,7 @@
           <p class="solves"><strong>Problem it solves:</strong> Makes it easy to know who teaches or works at the school, their role, and basic work records—without searching through separate lists.</p>
         </article>
         <article class="feature">
-          <h3>3.3 Classes &amp; sections</h3>
+          <h3>8.3 Classes &amp; sections</h3>
           <ul>
             <li>Classes, sections, and subjects</li>
             <li>Student placement with male/female counts</li>
@@ -833,7 +1142,7 @@
           <p class="solves"><strong>Problem it solves:</strong> Prevents confusion about which class or section a student belongs to and how many learners (M/F) are in each group.</p>
         </article>
         <article class="feature">
-          <h3>3.4 Weekly schedule</h3>
+          <h3>8.4 Weekly schedule</h3>
           <ul>
             <li>Class routine / timetable</li>
             <li>Visible to students and parents</li>
@@ -841,7 +1150,7 @@
           <p class="solves"><strong>Problem it solves:</strong> Stops timetable conflicts and “what period is next?” confusion by sharing one clear weekly schedule with teachers, students, and parents.</p>
         </article>
         <article class="feature">
-          <h3>3.5 Attendance</h3>
+          <h3>8.5 Attendance</h3>
           <ul>
             <li>Daily and subject-wise attendance</li>
             <li>Daily and weekly summaries with rates</li>
@@ -849,15 +1158,15 @@
           <p class="solves"><strong>Problem it solves:</strong> Replaces late or incomplete attendance registers with timely present/absent records and clear daily and weekly rates for action.</p>
         </article>
         <article class="feature">
-          <h3>3.6 Exams &amp; performance</h3>
+          <h3>8.6 Exams &amp; performance</h3>
           <ul>
-            <li>Mark entry, mark sheets(list), merit lists(Roaster)</li>
+            <li>Mark entry, mark sheets, and merit lists (roster)</li>
             <li>Online exams; city exam performance views</li>
           </ul>
           <p class="solves"><strong>Problem it solves:</strong> Reduces mark mistakes, delayed results, and weak follow-up by organising exams, scores, and performance reports for school and city use.</p>
         </article>
         <article class="feature">
-          <h3>3.7 Communication &amp; SMS</h3>
+          <h3>8.7 Communication &amp; SMS</h3>
           <ul>
             <li>Notices, events, email/SMS messaging</li>
             <li><strong>Automated absent-to-parent SMS</strong></li>
@@ -866,7 +1175,7 @@
           <p class="solves"><strong>Problem it solves:</strong> Closes the gap when parents are not informed—especially about absences—by sending notices and automated SMS quickly and keeping a message record.</p>
         </article>
         <article class="feature">
-          <h3>3.8 Reporting</h3>
+          <h3>8.8 Reporting</h3>
           <ul>
             <li>School reports across academics and operations</li>
             <li>City analytics and export for planning</li>
@@ -874,7 +1183,7 @@
           <p class="solves"><strong>Problem it solves:</strong> Cuts the time spent preparing manual reports and gives leaders ready figures for planning, meetings, and city-level decisions.</p>
         </article>
         <article class="feature">
-          <h3>3.9 Library and Textbook Management</h3>
+          <h3>8.9 Library and Textbook Management</h3>
           <ul>
             <li>Track books and textbooks issued to each student</li>
             <li>Record borrowing and return dates</li>
@@ -883,7 +1192,7 @@
           <p class="solves"><strong>Problem it solves:</strong> Stops lost books, unclear “who has what,” and empty shelves by giving a clear record of issue, return, overdue items, and stock on hand.</p>
         </article>
         <article class="feature">
-          <h3>3.10 School Asset Management</h3>
+          <h3>8.10 School Asset Management</h3>
           <ul>
             <li>Register computers, furniture, lab equipment, and other resources</li>
             <li>Monitor location, condition, and responsible custodian</li>
@@ -892,7 +1201,7 @@
           <p class="solves"><strong>Problem it solves:</strong> Reduces missing or untracked school property by keeping one register of what the school owns, where it is, and who is responsible for it.</p>
         </article>
         <article class="feature">
-          <h3>3.11 School Human Resource Management</h3>
+          <h3>8.11 School Human Resource Management</h3>
           <ul>
             <li>Manage teacher and employee profiles, positions, and assignments</li>
             <li>Track staff attendance and employment records</li>
@@ -901,24 +1210,25 @@
           <p class="solves"><strong>Problem it solves:</strong> Replaces scattered staff files with one place to see who works at the school, their position, assignment, attendance, and employment history.</p>
         </article>
         <article class="feature wide">
-          <h3>3.12 Central monitoring &amp; other school services</h3>
+          <h3>8.12 Fees, homework, and related school services</h3>
           <ul>
-            <li>Multi-school dashboard, directory, onboarding, comparison/ranking, audited school access</li>
-            <li>Also available: fees &amp; payments, homework &amp; study materials, behaviour records, ID cards &amp; certificates, transport &amp; dormitory, accounts, school website content, leave management</li>
+            <li>Fees and payments, homework and study materials</li>
+            <li>Behaviour records, ID cards and certificates, leave management</li>
+            <li>Transport, dormitory, and school accounts where applicable</li>
           </ul>
-          <p class="solves"><strong>Problem it solves:</strong> Removes blind spots across the city by letting the Education Office see, compare, and support schools from one dashboard—while schools still run fees, homework, behaviour, ID cards, and other daily services locally.</p>
+          <p class="solves"><strong>Problem it solves:</strong> Brings remaining school services into one system so fees, homework, behaviour, and related records are not managed in separate disconnected files.</p>
         </article>
       </div>
     </section>
 
     <section class="doc-section" id="central">
-      <div class="section-kicker">Section 04</div>
+      <div class="section-kicker">Section 9</div>
       <h2>Centralized Management and School Performance</h2>
-      <p>Central oversight and school autonomy work together.</p>
+      <p>Under the All In One School Management System, central oversight and school autonomy work together.</p>
 
       <div class="split">
         <div class="panel city">
-          <h3>City Education Office</h3>
+          <h3>Chiro City Education Office</h3>
           <ul>
             <li>One city picture of enrolment, teachers, staff, classes, attendance, exams, and fees</li>
             <li>Fair comparison using shared indicators</li>
@@ -937,7 +1247,7 @@
       </div>
 
       <div class="flow" aria-label="Accountability model">
-        <div class="row">City Education Office</div>
+        <div class="row">Chiro City Education Office</div>
         <div class="arrow">monitors · compares · supports ↓</div>
         <div class="row schools">School A &nbsp;·&nbsp; School B &nbsp;·&nbsp; School C &nbsp;·&nbsp; …</div>
         <div class="arrow">manage daily education operations ↓</div>
@@ -947,8 +1257,9 @@
     </section>
 
     <section class="doc-section" id="impact">
-      <div class="section-kicker">Section 05</div>
-      <h2>System Impact</h2>
+      <div class="section-kicker">Section 10</div>
+      <h2>System Impact and Expected Benefits</h2>
+      <p>For Chiro City, the All In One School Management System is expected to deliver the following benefits:</p>
       <table class="impact">
         <thead>
           <tr>
@@ -970,9 +1281,9 @@
     </section>
 
     <section class="doc-section ethiopia" id="ethiopia">
-      <div class="section-kicker">Section 06</div>
+      <div class="section-kicker">Section 11</div>
       <h2>Contribution to Digital Ethiopia 2030</h2>
-      <p>The system advances Digital Ethiopia goals by turning education administration into a digital public service.</p>
+      <p>For Chiro City, the All In One School Management System advances Digital Ethiopia goals by turning education administration into a digital public service.</p>
       <ol>
         <li>
           <div>
@@ -1007,16 +1318,16 @@
         <li>
           <div>
             <strong>Secure multi-institution governance</strong>
-            <span>Schools remain distinct; the City Education Office oversees with controlled access and accountability.</span>
+            <span>Schools remain distinct; the Chiro City Education Office oversees with controlled access and accountability.</span>
           </div>
         </li>
       </ol>
     </section>
 
     <section class="doc-section" id="modules">
-      <div class="section-kicker">Section 07</div>
+      <div class="section-kicker">Section 12</div>
       <h2>Additional Key Modules</h2>
-      <p>Especially important for long-term city-wide benefit:</p>
+      <p>These modules further strengthen the All In One School Management System for long-term benefit in Chiro City:</p>
       <div class="modules">
         <div class="mod"><b>Behaviour &amp; wellbeing</b><span>Incidents, follow-up, and school climate reporting.</span></div>
         <div class="mod"><b>Lesson planning</b><span>Stronger link between teaching plans and classroom practice.</span></div>
@@ -1031,18 +1342,21 @@
       </div>
     </section>
 
-    <section class="closing">
-      <h2>Closing summary</h2>
+    <section class="closing" id="conclusion">
+      <div class="section-kicker">Section 13</div>
+      <h2>Conclusion and Recommendation</h2>
       <p>
-        The City-Wide School Management System gives the City Education Office a unified view of education across the city,
-        while each school keeps the tools it needs for daily academic life. Teachers, students, and parents are included
-        through clear roles. The result is better information, stronger accountability, faster communication—especially
-        parent SMS for absences—and a practical contribution to Digital Ethiopia 2030 through modern, data-driven education administration.
+        The <strong>All In One School Management System</strong> provides Chiro City with both a public website channel and a complete school management platform.
+        It covers EMIS-related registration needs and goes further with attendance, exams, HR, assets, library/textbooks, fees, parent SMS, reporting, and city-wide monitoring.
+      </p>
+      <p>
+        It is therefore recommended that the <strong>Chiro City Education Office</strong> adopt the system to improve school administration,
+        strengthen accountability, engage parents, and support data-driven education leadership in line with Digital Ethiopia 2030.
       </p>
     </section>
 
     <footer class="doc-foot">
-      Functional overview for non-technical stakeholders · Based on the City-Wide / multi-school management platform in active use
+       All In One School Management System · Prepared for Chiro City Education Office
     </footer>
   </div>
 
@@ -1054,6 +1368,8 @@
       var btnNow = document.getElementById('btnPrintNow');
       var btnConfirm = document.getElementById('btnConfirmPrint');
       var btnCancel = document.getElementById('btnCancelPrint');
+      var savedTitle = document.title;
+      var savedUrl = location.href;
 
       function openPanel() {
         panel.classList.add('open');
@@ -1084,20 +1400,49 @@
         }));
       }
 
-      function prepareAndPrint() {
-        statusEl.textContent = 'Preparing document for high-quality PDF…';
-        statusEl.classList.add('show');
+      function preparePrintEnvironment() {
         document.documentElement.classList.add('print-ready');
+        savedTitle = document.title;
+        savedUrl = location.href;
+        // Blank title reduces browser header text if headers somehow remain on
+        document.title = '\u00A0';
+        // Remove hash so footer URL is shorter / less noisy if headers/footers stay on
+        if (location.hash) {
+          history.replaceState(null, '', location.pathname + location.search);
+        }
+        // Scroll to top so print capture starts from the cover page
+        window.scrollTo(0, 0);
+      }
 
-        Promise.all([waitForFonts(), waitForImages(), new Promise(function (r) { setTimeout(r, 250); })])
-          .then(function () {
-            statusEl.textContent = 'Opening print dialog… Choose “Save as PDF” and enable Background graphics.';
-            closePanel();
-            // Allow panel to close before the print preview captures the page
-            setTimeout(function () {
-              window.print();
-            }, 180);
-          });
+      function restorePrintEnvironment() {
+        document.documentElement.classList.remove('print-ready');
+        document.title = savedTitle || 'All In One School Management System — Project Proposal for Chiro City Education Office';
+        statusEl.classList.remove('show');
+        try {
+          if (savedUrl && savedUrl !== location.href) {
+            history.replaceState(null, '', savedUrl);
+          }
+        } catch (e) {}
+      }
+
+      function runPrint() {
+        preparePrintEnvironment();
+        return Promise.all([
+          waitForFonts(),
+          waitForImages(),
+          new Promise(function (r) { setTimeout(r, 300); })
+        ]).then(function () {
+          window.print();
+        });
+      }
+
+      function prepareAndPrint() {
+        statusEl.textContent = 'Preparing document… Remember: turn Headers and footers OFF.';
+        statusEl.classList.add('show');
+        closePanel();
+        setTimeout(function () {
+          runPrint();
+        }, 200);
       }
 
       if (btnPdf) btnPdf.addEventListener('click', openPanel);
@@ -1105,8 +1450,7 @@
       if (btnCancel) btnCancel.addEventListener('click', closePanel);
       if (btnNow) {
         btnNow.addEventListener('click', function () {
-          document.documentElement.classList.add('print-ready');
-          waitForFonts().then(function () { window.print(); });
+          runPrint();
         });
       }
 
@@ -1118,13 +1462,16 @@
         if (e.key === 'Escape' && panel.classList.contains('open')) closePanel();
       });
 
-      window.addEventListener('afterprint', function () {
-        document.documentElement.classList.remove('print-ready');
-        statusEl.classList.remove('show');
+      window.addEventListener('beforeprint', function () {
+        preparePrintEnvironment();
       });
 
-      // Suggested default filename for browsers that honor it
-      document.title = 'City-Wide_School_Management_System_Functional_Overview';
+      window.addEventListener('afterprint', function () {
+        restorePrintEnvironment();
+      });
+
+      // Keep a clean browser tab title while viewing
+      document.title = 'All In One School Management System — Chiro City Proposal';
     })();
   </script>
 </body>
