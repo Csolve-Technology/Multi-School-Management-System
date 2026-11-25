@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>City-Wide School Management System — Functional Overview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #13253a;
+      --muted: #4d5f73;
+      --line: #d7e0ea;
+      --paper: #f7f9fc;
+      --card: #ffffff;
+      --accent: #0e6b5c;
+      --accent-soft: #e6f3f0;
+      --gold: #b8892d;
+      --navy: #1a3654;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 500px at 10% -10%, #dceee9 0%, transparent 55%),
+        radial-gradient(900px 420px at 100% 0%, #e7eef7 0%, transparent 50%),
+        var(--paper);
+      font-family: "IBM Plex Sans", system-ui, sans-serif;
+      line-height: 1.65;
+      font-size: 16px;
+    }
+
+    .page {
+      width: min(920px, calc(100% - 2rem));
+      margin: 2rem auto 3.5rem;
+    }
+
+    .cover {
+      position: relative;
+      overflow: hidden;
+      border-radius: 22px;
+      background: linear-gradient(145deg, #10243a 0%, #1a3654 48%, #0e6b5c 120%);
+      color: #fff;
+      padding: 2.6rem 2.4rem 2.2rem;
+      margin-bottom: 1.5rem;
+    }
+    .cover::after {
+      content: "";
+      position: absolute;
+      right: -40px;
+      top: -40px;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.06);
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      font-size: .78rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      font-weight: 600;
+      opacity: .9;
+      margin-bottom: 1rem;
+    }
+    .eyebrow span {
+      width: 1.6rem;
+      height: 2px;
+      background: var(--gold);
+      display: inline-block;
+    }
+    .cover h1 {
+      font-family: "Source Serif 4", Georgia, serif;
+      font-size: clamp(1.9rem, 4vw, 2.55rem);
+      line-height: 1.15;
+      margin: 0 0 .75rem;
+      font-weight: 700;
+      max-width: 16ch;
+    }
+    .cover .subtitle {
+      margin: 0 0 1.4rem;
+      font-size: 1.05rem;
+      max-width: 42ch;
+      color: rgba(255, 255, 255, 0.92);
+    }
+    .cover h1,
+    .cover .eyebrow {
+      color: #fff;
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .6rem;
+    }
+    .chip {
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 999px;
+      padding: .35rem .8rem;
+      font-size: .8rem;
+      font-weight: 500;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: .6rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: .55rem 1rem;
+      font: inherit;
+      font-size: .88rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+    }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn:hover { filter: brightness(.97); }
+
+    .toc {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 1.2rem 1.3rem;
+      margin-bottom: 1.5rem;
+    }
+    .toc h2 {
+      margin: 0 0 .7rem;
+      font-size: .85rem;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .toc ol {
+      margin: 0;
+      padding-left: 1.2rem;
+      columns: 2;
+      gap: 1.5rem;
+    }
+    .toc a {
+      color: var(--navy);
+      text-decoration: none;
+      font-weight: 500;
+      font-size: .95rem;
+    }
+    .toc a:hover { color: var(--accent); }
+
+    .purpose {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      border-radius: 0 14px 14px 0;
+      padding: 1rem 1.2rem;
+      margin-bottom: 1.75rem;
+      color: var(--ink);
+    }
+    .purpose strong { color: var(--accent); }
+
+    section.doc-section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 1.5rem 1.55rem 1.6rem;
+      margin-bottom: 1.15rem;
+    }
+    .section-kicker {
+      font-size: .75rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: .35rem;
+    }
+    h2 {
+      font-family: "Source Serif 4", Georgia, serif;
+      font-size: 1.55rem;
+      margin: 0 0 .85rem;
+      color: var(--navy);
+      line-height: 1.25;
+    }
+    h3 {
+      font-size: 1.05rem;
+      margin: 1.25rem 0 .45rem;
+      color: var(--ink);
+    }
+    p { margin: 0 0 .85rem; color: var(--ink); }
+    .lead { font-size: 1.05rem; color: var(--muted); }
+
+    .levels {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .85rem;
+      margin: 1rem 0 1.1rem;
+    }
+    .level-card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1rem 1.05rem;
+      background: linear-gradient(180deg, #fff 0%, #f8fbfa 100%);
+    }
+    .level-card h3 {
+      margin: 0 0 .4rem;
+      font-size: .98rem;
+      color: var(--accent);
+    }
+    .level-card p { margin: 0; font-size: .93rem; color: var(--muted); }
+
+    ol.steps, ul.clean {
+      margin: .4rem 0 1rem;
+      padding-left: 1.15rem;
+    }
+    ol.steps li, ul.clean li { margin-bottom: .4rem; }
+
+    .result-banner {
+      margin-top: .4rem;
+      padding: .85rem 1rem;
+      border-radius: 12px;
+      background: var(--navy);
+      color: #fff;
+      font-weight: 500;
+    }
+
+    .actor-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: .75rem;
+    }
+    .actor {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1rem 1.1rem;
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 1rem;
+    }
+    .actor .role {
+      font-weight: 700;
+      color: var(--navy);
+      font-size: .95rem;
+    }
+    .actor .tag {
+      display: inline-block;
+      margin-top: .35rem;
+      font-size: .72rem;
+      font-weight: 600;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: .2rem .5rem;
+      border-radius: 999px;
+    }
+    .actor ul { margin: .2rem 0 0; padding-left: 1.05rem; color: var(--muted); }
+    .actor li { margin-bottom: .25rem; }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .75rem;
+    }
+    .feature {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: .95rem 1rem;
+      background: #fff;
+    }
+    .feature h3 {
+      margin: 0 0 .45rem;
+      font-size: .95rem;
+      color: var(--navy);
+    }
+    .feature ul {
+      margin: 0;
+      padding-left: 1.05rem;
+      color: var(--muted);
+      font-size: .92rem;
+    }
+    .feature .solves {
+      margin: .65rem 0 0;
+      padding: .55rem .7rem;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--ink);
+      font-size: .86rem;
+      line-height: 1.45;
+    }
+    .feature .solves strong {
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .feature.wide { grid-column: 1 / -1; }
+
+    .split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .85rem;
+      margin: 1rem 0;
+    }
+    .panel {
+      border-radius: 14px;
+      padding: 1rem 1.05rem;
+      border: 1px solid var(--line);
+    }
+    .panel.city { background: #eef4fb; border-color: #c9d8ea; }
+    .panel.school { background: var(--accent-soft); border-color: #c5ddd7; }
+    .panel h3 { margin-top: 0; }
+    .panel ul { margin: 0; padding-left: 1.05rem; color: var(--muted); }
+
+    .flow {
+      margin: 1.1rem 0;
+      padding: 1.1rem;
+      border-radius: 14px;
+      background: #101f31;
+      color: #fff;
+      text-align: center;
+      font-family: "IBM Plex Sans", sans-serif;
+      letter-spacing: .01em;
+    }
+    .flow .row { margin: .35rem 0; font-weight: 600; }
+    .flow .arrow { opacity: .55; font-size: .9rem; }
+    .flow .schools { color: #9fd6c8; }
+    .flow .people { color: #f0d59a; font-weight: 500; }
+
+    table.impact {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      font-size: .93rem;
+    }
+    table.impact th, table.impact td {
+      text-align: left;
+      padding: .75rem .85rem;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    table.impact th {
+      background: var(--navy);
+      color: #fff;
+      font-weight: 600;
+    }
+    table.impact tr:last-child td { border-bottom: 0; }
+    table.impact tr:nth-child(even) td { background: #f8fafc; }
+    table.impact td:first-child { font-weight: 600; color: var(--navy); white-space: nowrap; }
+
+    .ethiopia ol {
+      counter-reset: eth;
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .ethiopia li {
+      counter-increment: eth;
+      display: grid;
+      grid-template-columns: 2.2rem 1fr;
+      gap: .75rem;
+      margin-bottom: .85rem;
+      align-items: start;
+    }
+    .ethiopia li::before {
+      content: counter(eth);
+      width: 2.2rem;
+      height: 2.2rem;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: .9rem;
+    }
+    .ethiopia strong { display: block; color: var(--navy); margin-bottom: .15rem; }
+    .ethiopia span { color: var(--muted); font-size: .95rem; }
+
+    .modules {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .55rem;
+    }
+    .mod {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: .75rem .85rem;
+      background: #fff;
+      font-size: .92rem;
+    }
+    .mod b {
+      display: block;
+      color: var(--navy);
+      margin-bottom: .15rem;
+      font-size: .9rem;
+    }
+    .mod span { color: var(--muted); }
+
+    .closing {
+      background: linear-gradient(135deg, #10243a, #0e6b5c);
+      color: #fff;
+      border-radius: 18px;
+      padding: 1.6rem 1.5rem;
+      margin-top: .4rem;
+    }
+    .closing h2 { color: #fff; margin-bottom: .6rem; }
+    .closing p { color: rgba(255,255,255,.92); margin: 0; }
+
+    footer.doc-foot {
+      margin-top: 1.25rem;
+      color: var(--muted);
+      font-size: .82rem;
+      text-align: center;
+    }
+
+    .print-panel {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(16, 36, 58, .45);
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .print-panel.open { display: flex; }
+    .print-card {
+      width: min(460px, 100%);
+      background: #fff;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      padding: 1.25rem 1.3rem 1.15rem;
+    }
+    .print-card h3 {
+      margin: 0 0 .5rem;
+      font-family: "Source Serif 4", Georgia, serif;
+      font-size: 1.25rem;
+      color: var(--navy);
+    }
+    .print-card p {
+      margin: 0 0 .75rem;
+      color: var(--muted);
+      font-size: .92rem;
+    }
+    .print-card ol {
+      margin: 0 0 1rem;
+      padding-left: 1.15rem;
+      color: var(--ink);
+      font-size: .9rem;
+    }
+    .print-card li { margin-bottom: .35rem; }
+    .print-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .5rem;
+    }
+    .print-status {
+      display: none;
+      margin-top: .75rem;
+      font-size: .85rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .print-status.show { display: block; }
+
+    @media (max-width: 780px) {
+      .levels, .feature-grid, .split, .modules, .toc ol { grid-template-columns: 1fr; columns: 1; }
+      .actor { grid-template-columns: 1fr; gap: .35rem; }
+      .cover { padding: 1.8rem 1.35rem; }
+      .page { margin-top: 1rem; }
+    }
+
+    @page {
+      size: A4;
+      margin: 14mm 12mm 16mm 12mm;
+    }
+
+    @media print {
+      html, body {
+        width: 100% !important;
+        background: #fff !important;
+        color: #13253a !important;
+        font-size: 10.5pt !important;
+        line-height: 1.45 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
+      }
+
+      .toolbar,
+      .print-panel,
+      .no-print {
+        display: none !important;
+      }
+
+      .page {
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      a {
+        color: inherit !important;
+        text-decoration: none !important;
+      }
+
+      .cover,
+      .closing,
+      .result-banner,
+      .flow,
+      .panel.city,
+      .panel.school,
+      .purpose,
+      .level-card,
+      .actor,
+      .feature,
+      .feature .solves,
+      .mod,
+      .chip,
+      table.impact th,
+      .ethiopia li::before,
+      .actor .tag {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
+      }
+
+      .cover {
+        border-radius: 12px !important;
+        padding: 18pt 16pt 14pt !important;
+        margin-bottom: 10pt !important;
+        page-break-after: avoid;
+        break-after: avoid;
+      }
+      .cover h1 {
+        font-size: 22pt !important;
+        max-width: none !important;
+      }
+      .cover .subtitle {
+        font-size: 11pt !important;
+        margin-bottom: 10pt !important;
+        color: rgba(255, 255, 255, 0.92) !important;
+      }
+      .cover h1,
+      .cover .eyebrow { color: #fff !important; }
+
+      .toc {
+        page-break-after: avoid;
+        break-after: avoid;
+        margin-bottom: 10pt !important;
+        padding: 10pt 12pt !important;
+      }
+      .toc ol { columns: 2 !important; }
+
+      .purpose {
+        margin-bottom: 10pt !important;
+        padding: 8pt 10pt !important;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+
+      section.doc-section {
+        border-radius: 10px !important;
+        padding: 12pt 12pt 11pt !important;
+        margin-bottom: 9pt !important;
+        page-break-inside: auto;
+        break-inside: auto;
+        box-shadow: none !important;
+      }
+
+      h2 {
+        font-size: 14pt !important;
+        page-break-after: avoid;
+        break-after: avoid;
+      }
+      h3 {
+        font-size: 11pt !important;
+        page-break-after: avoid;
+        break-after: avoid;
+      }
+
+      .levels,
+      .feature-grid,
+      .split,
+      .modules,
+      .actor-grid {
+        gap: 6pt !important;
+      }
+
+      .level-card,
+      .feature,
+      .panel,
+      .actor,
+      .mod,
+      .result-banner,
+      .flow,
+      table.impact,
+      .closing {
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+
+      .actor { grid-template-columns: 110px 1fr !important; gap: 8pt !important; }
+      .feature-grid { grid-template-columns: 1fr 1fr !important; }
+      .modules { grid-template-columns: 1fr 1fr !important; }
+      .split, .levels { grid-template-columns: 1fr 1fr !important; }
+
+      table.impact { font-size: 9.5pt !important; }
+      table.impact th, table.impact td { padding: 5pt 6pt !important; }
+
+      .ethiopia li { margin-bottom: 6pt !important; page-break-inside: avoid; break-inside: avoid; }
+      .closing {
+        border-radius: 10px !important;
+        padding: 12pt !important;
+        margin-top: 6pt !important;
+      }
+      footer.doc-foot {
+        margin-top: 8pt !important;
+        font-size: 8pt !important;
+      }
+
+      .print-footer-note {
+        display: block !important;
+        position: running(docFooter);
+      }
+    }
+
+    .print-footer-note { display: none; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="cover">
+      <div class="eyebrow"><span></span> City Education Office</div>
+      <h1>City-Wide School Management System</h1>
+      <p class="subtitle">Functional Overview for Education Leaders and Stakeholders</p>
+      <div class="meta-row">
+        <span class="chip">Non-technical briefing</span>
+        <span class="chip">Multi-school governance</span>
+        <span class="chip">Digital Ethiopia 2030</span>
+      </div>
+    </header>
+
+    <div class="toolbar no-print">
+      <button class="btn primary" type="button" id="btnPrintPdf">Download Quality PDF</button>
+      <button class="btn" type="button" id="btnPrintNow">Print now</button>
+      <a class="btn" href="#overview">Jump to overview</a>
+      <a class="btn" href="#impact">Impact</a>
+      <a class="btn" href="#ethiopia">Digital Ethiopia</a>
+    </div>
+
+    <div class="print-panel" id="printPanel" role="dialog" aria-modal="true" aria-labelledby="printTitle">
+      <div class="print-card">
+        <h3 id="printTitle">Save as high-quality PDF</h3>
+        <p>For the best result, use these settings in the print dialog:</p>
+        <ol>
+          <li>Destination: <strong>Save as PDF</strong> / Microsoft Print to PDF</li>
+          <li>Paper size: <strong>A4</strong></li>
+          <li>Margins: <strong>Default</strong> (or Minimum)</li>
+          <li>Turn <strong>Background graphics</strong> ON (keeps colors and cover design)</li>
+          <li>Scale: <strong>100%</strong> · Layout: <strong>Portrait</strong></li>
+        </ol>
+        <div class="print-actions">
+          <button class="btn primary" type="button" id="btnConfirmPrint">Continue to PDF</button>
+          <button class="btn" type="button" id="btnCancelPrint">Cancel</button>
+        </div>
+        <div class="print-status" id="printStatus">Preparing document for print…</div>
+      </div>
+    </div>
+
+    <nav class="toc" aria-label="Contents">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#overview">System Overview</a></li>
+        <li><a href="#actors">Actors and Responsibilities</a></li>
+        <li><a href="#functions">Main System Functionalities</a></li>
+        <li><a href="#central">Centralized Management &amp; Performance</a></li>
+        <li><a href="#impact">System Impact</a></li>
+        <li><a href="#ethiopia">Contribution to Digital Ethiopia 2030</a></li>
+        <li><a href="#modules">Additional Key Modules</a></li>
+      </ol>
+    </nav>
+
+    <div class="purpose">
+      <strong>Purpose.</strong>
+      This document explains what the City-Wide School Management System does, who uses it, how it operates across schools, and the value it delivers. It is written for city officials, school leaders, teachers, and other non-technical stakeholders—not for technical implementation.
+    </div>
+
+    <section class="doc-section" id="overview">
+      <div class="section-kicker">Section 01</div>
+      <h2>System Overview</h2>
+      <p class="lead">A unified digital platform that connects all schools under the City Education Office into one managed education network.</p>
+
+      <div class="levels">
+        <article class="level-card">
+          <h3>City Education Office</h3>
+          <p>Sees the whole city: enrolment, staffing, attendance, exams, fees progress, and performance trends—in one place.</p>
+        </article>
+        <article class="level-card">
+          <h3>Individual Schools</h3>
+          <p>Run day-to-day operations: student records, teachers, classes, attendance, exams, fees, communication, and school services.</p>
+        </article>
+      </div>
+
+      <h3>How it operates in practice</h3>
+      <ol class="steps">
+        <li>Each school works in its <strong>own secure school workspace</strong>, managing students, staff, and the academic calendar.</li>
+        <li>Key school information is brought together for the City Education Office in a <strong>city dashboard</strong>.</li>
+        <li>City officers can <strong>monitor, compare, and evaluate</strong> schools by level, class, gender, academic year, and exam term—without disrupting school routines.</li>
+        <li>When needed, city officers can <strong>enter a school workspace</strong> (with controlled access and audit) to support, review, or guide that school.</li>
+        <li>Parents, students, and teachers use <strong>role-based portals</strong>, keeping information consistent from classroom to city office.</li>
+      </ol>
+
+      <div class="result-banner">
+        Result: one city education picture, many schools operating efficiently—without losing local control of daily work.
+      </div>
+    </section>
+
+    <section class="doc-section" id="actors">
+      <div class="section-kicker">Section 02</div>
+      <h2>System Actors and Responsibilities</h2>
+
+      <div class="actor-grid">
+        <article class="actor">
+          <div>
+            <div class="role">City Education Office</div>
+            <span class="tag">Oversight</span>
+          </div>
+          <ul>
+            <li>Live city education dashboard across all schools</li>
+            <li>Filter by school, level, class, gender, year, and exam period</li>
+            <li>Onboard schools and maintain the school directory</li>
+            <li>Compare attendance, staffing, exams, promotion, and fees</li>
+            <li>Export city data; enter schools with recorded access when support is needed</li>
+          </ul>
+        </article>
+
+        <article class="actor">
+          <div>
+            <div class="role">School Management</div>
+            <span class="tag">Operations</span>
+          </div>
+          <ul>
+            <li>Student admission and records; staff and teacher management</li>
+            <li>Classes, sections, subjects, and timetables</li>
+            <li>Attendance, examinations, promotion, and school fees</li>
+            <li>Parent SMS and notices; school dashboard and reports</li>
+          </ul>
+        </article>
+
+        <article class="actor">
+          <div>
+            <div class="role">Teachers</div>
+            <span class="tag">Classroom</span>
+          </div>
+          <ul>
+            <li>Record attendance; manage routines and lessons</li>
+            <li>Assign and evaluate homework; enter exam marks</li>
+            <li>Access academic information needed for teaching</li>
+          </ul>
+        </article>
+
+        <article class="actor">
+          <div>
+            <div class="role">Students</div>
+            <span class="tag">Learning</span>
+          </div>
+          <ul>
+            <li>View profile, class routine, subjects, and teachers</li>
+            <li>Check attendance, results, homework, and study materials</li>
+            <li>Access notices, fees status, and school services where used</li>
+          </ul>
+        </article>
+
+        <article class="actor">
+          <div>
+            <div class="role">Parents / Guardians</div>
+            <span class="tag">Partnership</span>
+          </div>
+          <ul>
+            <li>Follow attendance, results, homework, and notices</li>
+            <li><strong>Receive SMS alerts when a child is absent</strong> (when activated)</li>
+            <li>View fees and pay, exams, schedules, and school events</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="doc-section" id="functions">
+      <div class="section-kicker">Section 03</div>
+      <h2>Main System Functionalities</h2>
+
+      <div class="feature-grid">
+        <article class="feature">
+          <h3>3.1 Student management</h3>
+          <ul>
+            <li>Admission, registration, lists, and groups</li>
+            <li>Promotion and academic history</li>
+            <li>Ethiopia-oriented fields for city reporting</li>
+          </ul>
+          <p class="solves"><strong>Problem it solves:</strong> Ends incomplete paper files and hard-to-find student records by keeping every learner’s admission, class history, and key details in one place.</p>
+        </article>
+        <article class="feature">
+          <h3>3.2 Staff &amp; teachers</h3>
+          <ul>
+            <li>Directory, roles, and designations</li>
+            <li>Staff attendance, leave, and payroll reports</li>
+          </ul>
+          <p class="solves"><strong>Problem it solves:</strong> Makes it easy to know who teaches or works at the school, their role, and basic work records—without searching through separate lists.</p>
+        </article>
+        <article class="feature">
+          <h3>3.3 Classes &amp; sections</h3>
+          <ul>
+            <li>Classes, sections, and subjects</li>
+            <li>Student placement with male/female counts</li>
+          </ul>
+          <p class="solves"><strong>Problem it solves:</strong> Prevents confusion about which class or section a student belongs to and how many learners (M/F) are in each group.</p>
+        </article>
+        <article class="feature">
+          <h3>3.4 Weekly schedule</h3>
+          <ul>
+            <li>Class routine / timetable</li>
+            <li>Visible to students and parents</li>
+          </ul>
+          <p class="solves"><strong>Problem it solves:</strong> Stops timetable conflicts and “what period is next?” confusion by sharing one clear weekly schedule with teachers, students, and parents.</p>
+        </article>
+        <article class="feature">
+          <h3>3.5 Attendance</h3>
+          <ul>
+            <li>Daily and subject-wise attendance</li>
+            <li>Daily and weekly summaries with rates</li>
+          </ul>
+          <p class="solves"><strong>Problem it solves:</strong> Replaces late or incomplete attendance registers with timely present/absent records and clear daily and weekly rates for action.</p>
+        </article>
+        <article class="feature">
+          <h3>3.6 Exams &amp; performance</h3>
+          <ul>
+            <li>Mark entry, mark sheets(list), merit lists(Roaster)</li>
+            <li>Online exams; city exam performance views</li>
+          </ul>
+          <p class="solves"><strong>Problem it solves:</strong> Reduces mark mistakes, delayed results, and weak follow-up by organising exams, scores, and performance reports for school and city use.</p>
+        </article>
+        <article class="feature">
+          <h3>3.7 Communication &amp; SMS</h3>
+          <ul>
+            <li>Notices, events, email/SMS messaging</li>
+            <li><strong>Automated absent-to-parent SMS</strong></li>
+            <li>Message logs for accountability</li>
+          </ul>
+          <p class="solves"><strong>Problem it solves:</strong> Closes the gap when parents are not informed—especially about absences—by sending notices and automated SMS quickly and keeping a message record.</p>
+        </article>
+        <article class="feature">
+          <h3>3.8 Reporting</h3>
+          <ul>
+            <li>School reports across academics and operations</li>
+            <li>City analytics and export for planning</li>
+          </ul>
+          <p class="solves"><strong>Problem it solves:</strong> Cuts the time spent preparing manual reports and gives leaders ready figures for planning, meetings, and city-level decisions.</p>
+        </article>
+        <article class="feature">
+          <h3>3.9 Library and Textbook Management</h3>
+          <ul>
+            <li>Track books and textbooks issued to each student</li>
+            <li>Record borrowing and return dates</li>
+            <li>Flag overdue books and show available inventory</li>
+          </ul>
+          <p class="solves"><strong>Problem it solves:</strong> Stops lost books, unclear “who has what,” and empty shelves by giving a clear record of issue, return, overdue items, and stock on hand.</p>
+        </article>
+        <article class="feature">
+          <h3>3.10 School Asset Management</h3>
+          <ul>
+            <li>Register computers, furniture, lab equipment, and other resources</li>
+            <li>Monitor location, condition, and responsible custodian</li>
+            <li>Support maintenance and accountability of school property</li>
+          </ul>
+          <p class="solves"><strong>Problem it solves:</strong> Reduces missing or untracked school property by keeping one register of what the school owns, where it is, and who is responsible for it.</p>
+        </article>
+        <article class="feature">
+          <h3>3.11 School Human Resource Management</h3>
+          <ul>
+            <li>Manage teacher and employee profiles, positions, and assignments</li>
+            <li>Track staff attendance and employment records</li>
+            <li>Support clear roles, leave, and workforce reporting</li>
+          </ul>
+          <p class="solves"><strong>Problem it solves:</strong> Replaces scattered staff files with one place to see who works at the school, their position, assignment, attendance, and employment history.</p>
+        </article>
+        <article class="feature wide">
+          <h3>3.12 Central monitoring &amp; other school services</h3>
+          <ul>
+            <li>Multi-school dashboard, directory, onboarding, comparison/ranking, audited school access</li>
+            <li>Also available: fees &amp; payments, homework &amp; study materials, behaviour records, ID cards &amp; certificates, transport &amp; dormitory, accounts, school website content, leave management</li>
+          </ul>
+          <p class="solves"><strong>Problem it solves:</strong> Removes blind spots across the city by letting the Education Office see, compare, and support schools from one dashboard—while schools still run fees, homework, behaviour, ID cards, and other daily services locally.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="doc-section" id="central">
+      <div class="section-kicker">Section 04</div>
+      <h2>Centralized Management and School Performance</h2>
+      <p>Central oversight and school autonomy work together.</p>
+
+      <div class="split">
+        <div class="panel city">
+          <h3>City Education Office</h3>
+          <ul>
+            <li>One city picture of enrolment, teachers, staff, classes, attendance, exams, and fees</li>
+            <li>Fair comparison using shared indicators</li>
+            <li>Identify strong schools and schools needing support</li>
+            <li>Evidence for planning and resource allocation</li>
+          </ul>
+        </div>
+        <div class="panel school">
+          <h3>Each school</h3>
+          <ul>
+            <li>Manages admissions, teaching, attendance, exams, fees, and parent communication locally</li>
+            <li>Keeps ownership of day-to-day decisions</li>
+            <li>Uses its own dashboard and reports for leadership</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="flow" aria-label="Accountability model">
+        <div class="row">City Education Office</div>
+        <div class="arrow">monitors · compares · supports ↓</div>
+        <div class="row schools">School A &nbsp;·&nbsp; School B &nbsp;·&nbsp; School C &nbsp;·&nbsp; …</div>
+        <div class="arrow">manage daily education operations ↓</div>
+        <div class="row people">Teachers → Students ← Parents</div>
+      </div>
+      <p><strong>In short:</strong> the city steers and evaluates; schools operate and improve; families stay informed.</p>
+    </section>
+
+    <section class="doc-section" id="impact">
+      <div class="section-kicker">Section 05</div>
+      <h2>System Impact</h2>
+      <table class="impact">
+        <thead>
+          <tr>
+            <th>Area</th>
+            <th>How the system helps</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Education quality</td><td>Better follow-up of attendance, learning progress, exams, homework, and student support.</td></tr>
+          <tr><td>Efficiency</td><td>Less paperwork, faster records, shared processes, fewer duplicated reports.</td></tr>
+          <tr><td>Transparency</td><td>Clear records for students, staff, fees, attendance, and city-level indicators.</td></tr>
+          <tr><td>Accountability</td><td>Role-based access, logs, audits, and measurable school performance.</td></tr>
+          <tr><td>Data management</td><td>One trusted source of school data instead of scattered files.</td></tr>
+          <tr><td>Decision-making</td><td>Leaders act on current evidence, not delayed or incomplete information.</td></tr>
+          <tr><td>Parent engagement</td><td>Timely notices and absence SMS strengthen the home–school link.</td></tr>
+          <tr><td>Equity &amp; inclusion</td><td>Gender, class, school-level, and Ethiopia-relevant fields support fairer planning.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="doc-section ethiopia" id="ethiopia">
+      <div class="section-kicker">Section 06</div>
+      <h2>Contribution to Digital Ethiopia 2030</h2>
+      <p>The system advances Digital Ethiopia goals by turning education administration into a digital public service.</p>
+      <ol>
+        <li>
+          <div>
+            <strong>Digital transformation of government services</strong>
+            <span>From fragmented manual reporting to a continuous digital city education platform.</span>
+          </div>
+        </li>
+        <li>
+          <div>
+            <strong>Modernized education services</strong>
+            <span>Admissions, attendance, exams, fees, and parent updates delivered digitally.</span>
+          </div>
+        </li>
+        <li>
+          <div>
+            <strong>Improved access to information</strong>
+            <span>Each actor gets the right information on time, in one system.</span>
+          </div>
+        </li>
+        <li>
+          <div>
+            <strong>Data-driven public administration</strong>
+            <span>School support and planning based on live, comparable school data.</span>
+          </div>
+        </li>
+        <li>
+          <div>
+            <strong>Local language and national context readiness</strong>
+            <span>Support for Amharic and Afan Oromo, plus Ethiopia-oriented student information for city reporting.</span>
+          </div>
+        </li>
+        <li>
+          <div>
+            <strong>Secure multi-institution governance</strong>
+            <span>Schools remain distinct; the City Education Office oversees with controlled access and accountability.</span>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section class="doc-section" id="modules">
+      <div class="section-kicker">Section 07</div>
+      <h2>Additional Key Modules</h2>
+      <p>Especially important for long-term city-wide benefit:</p>
+      <div class="modules">
+        <div class="mod"><b>Behaviour &amp; wellbeing</b><span>Incidents, follow-up, and school climate reporting.</span></div>
+        <div class="mod"><b>Lesson planning</b><span>Stronger link between teaching plans and classroom practice.</span></div>
+        <div class="mod"><b>Exam logistics</b><span>Admit cards, seat plans, orderly exam administration.</span></div>
+        <div class="mod"><b>Bulk printing</b><span>ID cards, certificates, and fee documents at scale.</span></div>
+        <div class="mod"><b>Digital fees / wallet</b><span>Easier payments and clearer fee transparency.</span></div>
+        <div class="mod"><b>Learning content hub</b><span>Organised sharing of learning resources.</span></div>
+        <div class="mod"><b>Stronger access control</b><span>Two-factor authentication for sensitive education data.</span></div>
+        <div class="mod"><b>School public websites</b><span>Clearer community communication and announcements.</span></div>
+        <div class="mod"><b>City scorecards</b><span>Exportable briefs for education leadership meetings.</span></div>
+        <div class="mod"><b>Parent outreach</b><span>Absence SMS, notices, and expanded reminders.</span></div>
+      </div>
+    </section>
+
+    <section class="closing">
+      <h2>Closing summary</h2>
+      <p>
+        The City-Wide School Management System gives the City Education Office a unified view of education across the city,
+        while each school keeps the tools it needs for daily academic life. Teachers, students, and parents are included
+        through clear roles. The result is better information, stronger accountability, faster communication—especially
+        parent SMS for absences—and a practical contribution to Digital Ethiopia 2030 through modern, data-driven education administration.
+      </p>
+    </section>
+
+    <footer class="doc-foot">
+      Functional overview for non-technical stakeholders · Based on the City-Wide / multi-school management platform in active use
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var panel = document.getElementById('printPanel');
+      var statusEl = document.getElementById('printStatus');
+      var btnPdf = document.getElementById('btnPrintPdf');
+      var btnNow = document.getElementById('btnPrintNow');
+      var btnConfirm = document.getElementById('btnConfirmPrint');
+      var btnCancel = document.getElementById('btnCancelPrint');
+
+      function openPanel() {
+        panel.classList.add('open');
+        statusEl.classList.remove('show');
+      }
+
+      function closePanel() {
+        panel.classList.remove('open');
+        statusEl.classList.remove('show');
+      }
+
+      function waitForFonts() {
+        if (document.fonts && document.fonts.ready) {
+          return document.fonts.ready.catch(function () { return true; });
+        }
+        return Promise.resolve();
+      }
+
+      function waitForImages() {
+        var images = Array.prototype.slice.call(document.images || []);
+        if (!images.length) return Promise.resolve();
+        return Promise.all(images.map(function (img) {
+          if (img.complete) return Promise.resolve();
+          return new Promise(function (resolve) {
+            img.addEventListener('load', resolve, { once: true });
+            img.addEventListener('error', resolve, { once: true });
+          });
+        }));
+      }
+
+      function prepareAndPrint() {
+        statusEl.textContent = 'Preparing document for high-quality PDF…';
+        statusEl.classList.add('show');
+        document.documentElement.classList.add('print-ready');
+
+        Promise.all([waitForFonts(), waitForImages(), new Promise(function (r) { setTimeout(r, 250); })])
+          .then(function () {
+            statusEl.textContent = 'Opening print dialog… Choose “Save as PDF” and enable Background graphics.';
+            closePanel();
+            // Allow panel to close before the print preview captures the page
+            setTimeout(function () {
+              window.print();
+            }, 180);
+          });
+      }
+
+      if (btnPdf) btnPdf.addEventListener('click', openPanel);
+      if (btnConfirm) btnConfirm.addEventListener('click', prepareAndPrint);
+      if (btnCancel) btnCancel.addEventListener('click', closePanel);
+      if (btnNow) {
+        btnNow.addEventListener('click', function () {
+          document.documentElement.classList.add('print-ready');
+          waitForFonts().then(function () { window.print(); });
+        });
+      }
+
+      panel.addEventListener('click', function (e) {
+        if (e.target === panel) closePanel();
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && panel.classList.contains('open')) closePanel();
+      });
+
+      window.addEventListener('afterprint', function () {
+        document.documentElement.classList.remove('print-ready');
+        statusEl.classList.remove('show');
+      });
+
+      // Suggested default filename for browsers that honor it
+      document.title = 'City-Wide_School_Management_System_Functional_Overview';
+    })();
+  </script>
+</body>
+</html>
