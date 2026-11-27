@@ -11,30 +11,37 @@ class SmSpeechSlider extends Component
 {
     public $count;
 
-    /**
-     * Create a new component instance.
-     */
     public function __construct($count = 3)
     {
         $this->count = $count;
     }
 
-    /**
-     * Get the view / contents that represent the component.
-     */
     public function render(): View|Closure|string
     {
-        $featuredCount = max(1, (int) ($this->count ?: 3));
+        $schoolId = app()->bound('school') ? app('school')->id : 1;
 
-        // Load featured leaders plus remaining management team from CMS Speech Slider.
-        $speechSliders = SpeechSlider::where('school_id', app('school')->id)
-            ->orderBy('id')
-            ->take(max($featuredCount + 12, 15))
+        $featured = SpeechSlider::forSchool($schoolId)
+            ->active()
+            ->ordered()
+            ->where('layout', SpeechSlider::LAYOUT_FEATURED)
             ->get();
 
+        $management = SpeechSlider::forSchool($schoolId)
+            ->active()
+            ->ordered()
+            ->where('layout', SpeechSlider::LAYOUT_MANAGEMENT)
+            ->get();
+
+        if ($featured->isEmpty() && $management->isEmpty()) {
+            $all = SpeechSlider::forSchool($schoolId)->active()->ordered()->get();
+            $featuredCount = max(1, (int) ($this->count ?: 4));
+            $featured = $all->take($featuredCount);
+            $management = $all->slice($featuredCount)->values();
+        }
+
         return view('components.'.activeTheme().'.sm-speech-slider', [
-            'speechSliders' => $speechSliders,
-            'featuredCount' => $featuredCount,
+            'featuredLeaders' => $featured,
+            'managementLeaders' => $management,
         ]);
     }
 }

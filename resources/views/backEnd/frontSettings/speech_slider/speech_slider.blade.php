@@ -103,6 +103,40 @@
                                 <div class="row mt-10">
                                     <div class="col-lg-12">
                                         <div class="primary_input">
+                                            <label class="primary_input_label" for="">@lang('front_settings.leadership_layout') <span class="text-danger"> *</span></label>
+                                            <select class="primary_input_field form-control" name="layout">
+                                                @php $selectedLayout = old('layout', $add_speech_slider->layout ?? 'featured'); @endphp
+                                                <option value="featured" {{ $selectedLayout === 'featured' ? 'selected' : '' }}>@lang('front_settings.layout_featured')</option>
+                                                <option value="management" {{ $selectedLayout === 'management' ? 'selected' : '' }}>@lang('front_settings.layout_management')</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row mt-10">
+                                    <div class="col-lg-12">
+                                        <div class="primary_input">
+                                            <label class="primary_input_label" for="">@lang('front_settings.display_order')</label>
+                                            <input
+                                                class="primary_input_field form-control{{ $errors->has('display_order') ? ' is-invalid' : '' }}"
+                                                type="number" min="0" name="display_order" autocomplete="off"
+                                                value="{{ old('display_order', $add_speech_slider->display_order ?? 0) }}">
+                                            <small class="text-muted">Lower numbers appear first within each layout.</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row mt-10">
+                                    <div class="col-lg-12">
+                                        <div class="primary_input d-flex align-items-center" style="gap:10px;">
+                                            @php $isActive = old('is_active', isset($add_speech_slider) ? (int) $add_speech_slider->is_active : 1); @endphp
+                                            <input type="hidden" name="is_active" value="0">
+                                            <input type="checkbox" id="speech_is_active" name="is_active" value="1" {{ $isActive ? 'checked' : '' }}>
+                                            <label class="primary_input_label mb-0" for="speech_is_active">@lang('front_settings.is_active')</label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row mt-10">
+                                    <div class="col-lg-12">
+                                        <div class="primary_input">
                                             <label class="primary_input_label" for="">@lang('front_settings.image') <span
                                                     class="text-danger"> *</span></label>
                                             <div class="primary_file_uploader">
@@ -163,9 +197,11 @@
                                     <thead>
                                         <tr>
                                             <th>@lang('common.sl')</th>
+                                            <th>@lang('front_settings.display_order')</th>
                                             <th>@lang('front_settings.name')</th>
                                             <th>@lang('front_settings.designation')</th>
-                                            <th>@lang('front_settings.speech')</th>
+                                            <th>@lang('front_settings.leadership_layout')</th>
+                                            <th>@lang('common.status')</th>
                                             <th>@lang('front_settings.image')</th>
                                             <th>@lang('common.action')</th>
                                         </tr>
@@ -174,9 +210,11 @@
                                         @foreach ($speechSliders as $key => $value)
                                             <tr>
                                                 <td>{{ $key + 1 }}</td>
+                                                <td>{{ @$value->display_order }}</td>
                                                 <td>{{ @$value->name }}</td>
                                                 <td>{{ @$value->designation }}</td>
-                                                <td>{{ mb_strimwidth(@$value->speech, 0, 50, "...") }}</td>
+                                                <td>{{ @$value->layout === 'management' ? __('front_settings.layout_management') : __('front_settings.layout_featured') }}</td>
+                                                <td>{{ @$value->is_active ? __('front_settings.active') : __('front_settings.inactive') }}</td>
                                                 <td><img src="{{ asset(@$value->image) }}" width="60px"
                                                     height="50px"></td>
                                                 <td>

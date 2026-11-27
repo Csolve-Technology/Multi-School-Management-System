@@ -1,0 +1,66 @@
+<?php
+
+return [
+    'id' => 'footer-contact',
+    'name' => __('Contact & Address'),
+    'icon' => '<i class="icon-clipboard"></i>',
+    'tab' => 'Footer',
+    'fields' => [
+        [
+            'id' => 'footer_contact_heading',
+            'type' => 'text',
+            'value' => 'Contact & Address',
+            'class' => '',
+            'label_title' => __('Heading'),
+            'placeholder' => __('Contact & Address'),
+        ],
+        [
+            'id' => 'footer_contact_office_name',
+            'type' => 'text',
+            'value' => 'MM City Education Office',
+            'class' => '',
+            'label_title' => __('Office name'),
+            'placeholder' => __('MM City Education Office'),
+        ],
+        [
+            'id' => 'footer_contact_address',
+            'type' => 'textarea',
+            'value' => 'City Education Office Building, Mechara-Mechata City Administration, East Oromia, Ethiopia',
+            'class' => '',
+            'label_title' => __('Physical address'),
+            'placeholder' => __('Enter office address'),
+        ],
+        [
+            'id' => 'footer_contact_phone_primary',
+            'type' => 'text',
+            'value' => '+251 934 408 928',
+            'class' => '',
+            'label_title' => __('Primary phone'),
+            'placeholder' => __('+251 ...'),
+        ],
+        [
+            'id' => 'footer_contact_phone_secondary',
+            'type' => 'text',
+            'value' => '+251 969 707 070',
+            'class' => '',
+            'label_title' => __('Secondary phone'),
+            'placeholder' => __('Optional'),
+        ],
+        [
+            'id' => 'footer_contact_email',
+            'type' => 'text',
+            'value' => 'info@meahidalnur.com',
+            'class' => '',
+            'label_title' => __('Email address'),
+            'placeholder' => __('info@example.com'),
+        ],
+        [
+            'id' => 'footer_contact_hours',
+            'type' => 'text',
+            'value' => 'Mon – Fri: 8:30 AM – 5:30 PM',
+            'class' => '',
+            'label_title' => __('Office hours'),
+            'placeholder' => __('Optional'),
+        ],
+    ],
+];

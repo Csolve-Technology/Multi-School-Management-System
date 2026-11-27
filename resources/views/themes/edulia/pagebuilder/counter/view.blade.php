@@ -25,7 +25,7 @@
     <div class="container">
         <div class="row">
             <div class="col-md-10 offset-md-1">
-                <div class="row text-center" id='counters'>
+                <div class="row text-center" id="counters">
                     @if (!empty(pagesetting('counter_list_items')))
                         @foreach (pagesetting('counter_list_items') as $item)
                             <div class="col-md-3">
@@ -43,6 +43,26 @@
         </div>
     </div>
 </section>
+<style>
+/* Ensure stats keep their own space above testimonials */
+.aio-counters.funfact {
+  position: relative !important;
+  width: 100% !important;
+  z-index: 2 !important;
+}
+.aio-counters.funfact #counters {
+  position: relative !important;
+  bottom: auto !important;
+  margin-bottom: 0 !important;
+  z-index: 3 !important;
+}
+.aio-testimonials.tesimonials.about {
+  position: relative !important;
+  z-index: 1 !important;
+  padding-top: 70px !important;
+  clear: both !important;
+}
+</style>
 @pushonce(config('pagebuilder.site_script_var'))
     <script src="{{ asset('public/theme/edulia/packages/animate-number/multi-animated-counter.min.js') }}"></script>
 @endpushonce

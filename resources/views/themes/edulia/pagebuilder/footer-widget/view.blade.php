@@ -1,11 +1,19 @@
-<div class="footer-item">
-    <h5>{{ pagesetting('footer-widget-heading') }}</h5>
-    <ul class="footer-item-links">
+<div class="footer-item aio-footer-links">
+    <h5 class="aio-footer-heading">{{ pagesetting('footer-widget-heading') ?: __('Quick Links') }}</h5>
+    <ul class="footer-item-links aio-footer-links__list">
         @if (!empty(pagesetting('footer-widget-links')))
             @foreach (pagesetting('footer-widget-links') as $link)
-                <li>
-                    <a href="{{ gv($link, 'footer-widget-url') }}" {{ gv($link, 'footer-widget-open-url') == 'new_tab' ? 'target="_blank"' : '' }}>{{ gv($link, 'footer-widget-label') }}</a>
-                </li>
+                @php
+                    $label = gv($link, 'footer-widget-label');
+                    $url = gv($link, 'footer-widget-url') ?: '#';
+                @endphp
+                @if ($label)
+                    <li>
+                        <a href="{{ $url }}" {{ gv($link, 'footer-widget-open-url') == 'new_tab' ? 'target="_blank" rel="noopener"' : '' }}>
+                            {{ $label }}
+                        </a>
+                    </li>
+                @endif
             @endforeach
         @endif
     </ul>

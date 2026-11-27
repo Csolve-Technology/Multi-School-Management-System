@@ -1,0 +1,48 @@
+@php
+    $generalSetting = generalSetting();
+    $heading = pagesetting('footer_contact_heading') ?: __('Contact & Address');
+    $officeName = pagesetting('footer_contact_office_name') ?: ($generalSetting->school_name ?? 'MM City Education Office');
+    $address = pagesetting('footer_contact_address') ?: ($generalSetting->address ?? '');
+    $phonePrimary = pagesetting('footer_contact_phone_primary') ?: ($generalSetting->phone ?? '');
+    $phoneSecondary = pagesetting('footer_contact_phone_secondary') ?: '';
+    $email = pagesetting('footer_contact_email') ?: ($generalSetting->email ?? '');
+    $hours = pagesetting('footer_contact_hours') ?: '';
+@endphp
+<div class="footer-item aio-footer-contact">
+    <h5 class="aio-footer-heading">{{ $heading }}</h5>
+    @if ($officeName)
+        <p class="aio-footer-contact__office">{{ $officeName }}</p>
+    @endif
+    <ul class="aio-footer-contact__list">
+        @if ($address)
+            <li>
+                <span class="aio-footer-contact__icon" aria-hidden="true"><i class="fas fa-map-marker-alt"></i></span>
+                <span>{{ $address }}</span>
+            </li>
+        @endif
+        @if ($phonePrimary)
+            <li>
+                <span class="aio-footer-contact__icon" aria-hidden="true"><i class="fas fa-phone-alt"></i></span>
+                <a href="tel:{{ preg_replace('/\s+/', '', $phonePrimary) }}">{{ $phonePrimary }}</a>
+            </li>
+        @endif
+        @if ($phoneSecondary)
+            <li>
+                <span class="aio-footer-contact__icon" aria-hidden="true"><i class="fas fa-phone"></i></span>
+                <a href="tel:{{ preg_replace('/\s+/', '', $phoneSecondary) }}">{{ $phoneSecondary }}</a>
+            </li>
+        @endif
+        @if ($email)
+            <li>
+                <span class="aio-footer-contact__icon" aria-hidden="true"><i class="fas fa-envelope"></i></span>
+                <a href="mailto:{{ $email }}">{{ $email }}</a>
+            </li>
+        @endif
+        @if ($hours)
+            <li>
+                <span class="aio-footer-contact__icon" aria-hidden="true"><i class="fas fa-clock"></i></span>
+                <span>{{ $hours }}</span>
+            </li>
+        @endif
+    </ul>
+</div>
