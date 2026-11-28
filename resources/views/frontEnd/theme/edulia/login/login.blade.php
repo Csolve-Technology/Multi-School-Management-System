@@ -1,40 +1,38 @@
 @php
     $gs = generalSetting();
-@endphp
-<!DOCTYPE html>
-@php
     App::setLocale(getUserLanguage());
     $ttl_rtl = userRtlLtl();
 
     $login_background = App\SmBackgroundSetting::where([['is_default', 1], ['title', 'Login Background']])->first();
 
     if (empty($login_background)) {
-        $css = 'background: url(' . url('public/backEnd/img/edulia-login-bg.jpg') . ') no-repeat center; background-size: cover; ';
+        $css = '';
     } else {
         if (!empty($login_background->image)) {
-            $css = "background: url('" . url($login_background->image) . "') no-repeat center; background-size: cover;";
+            $css = "background-image: url('" . url($login_background->image) . "');";
         } else {
-            $css = 'background:' . $login_background->color;
+            $css = 'background:' . $login_background->color . ';';
         }
     }
+
+    $logoUrl = defaultLogo($gs->logo ?? null);
+    $schoolName = cityBrand('name', 'MM City Education Office');
 @endphp
+<!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}" @if (isset($ttl_rtl) && $ttl_rtl == 1) dir="rtl" class="rtl" @endif>
 
 <head>
-    <!-- All Meta Tags -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <link rel="icon" href="{{ asset(generalSetting()->favicon) }}" type="image/png" />
+    <link rel="icon" href="{{ asset($gs->favicon ?: 'public/uploads/settings/favicon.png') }}" type="image/png" />
     <title>@lang('auth.login')</title>
     <meta name="_token" content="{!! csrf_token() !!}" />
 
-    <!-- Fonts -->
-
-    <!-- Bootstrap CSS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('public/theme/edulia/css/bootstrap.min.css') }}">
-
-    <!-- Fontawesome CSS -->
     <link rel="stylesheet" href="{{ asset('public/theme/edulia/css/fontawesome.all.min.css') }}">
 
     @if(userRtlLtl() ==1)
@@ -42,115 +40,273 @@
     @else
     <link rel="stylesheet" href="{{ asset('public/theme/edulia/css/style.css') }}">
     @endif
-        <style>
-        .row_gap_24 {
-            row-gap: 24px;
+
+    @include('partials.city-brand-theme')
+    <style>
+        body {
+            font-family: var(--aio-font);
+            margin: 0;
         }
 
-        .login{
-            height: auto;
+        .aio-login {
+            align-items: center;
+            background:
+                radial-gradient(circle at 12% 18%, rgba(var(--aio-gold-rgb), 0.18), transparent 28%),
+                radial-gradient(circle at 88% 12%, rgba(var(--aio-teal-rgb), 0.22), transparent 30%),
+                var(--aio-brand-grad);
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: cover;
+            display: flex;
+            justify-content: center;
             min-height: 100vh;
-            padding: 50px 0px;
+            padding: 40px 16px;
+            position: relative;
         }
 
-        .row_gap_24 input.input-control-input {
-            font-size: 12px;
+        .aio-login::before {
+            background: linear-gradient(135deg, rgba(var(--aio-navy-rgb), 0.72) 0%, rgba(var(--aio-blue-rgb), 0.55) 55%, rgba(var(--aio-teal-rgb), 0.62) 100%);
+            content: "";
+            inset: 0;
+            position: absolute;
         }
 
-        .login_wrapper {
-            width: 550px;
+        .aio-login .login_wrapper {
+            background: var(--aio-white);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: var(--aio-radius);
+            box-shadow: var(--aio-shadow);
+            max-width: 440px;
+            padding: 34px 32px 28px;
+            position: relative;
+            width: 100%;
+            z-index: 1;
+        }
+
+        .aio-login .login_wrapper_logo {
+            margin: 0 auto 14px;
+            text-align: center;
+        }
+
+        .aio-login .login_wrapper_logo a {
+            display: inline-block;
+        }
+
+        .aio-login .login_wrapper_logo img {
             background: #fff;
-            padding: 30px;
+            border: 3px solid #e8f0fa;
+            border-radius: 50%;
+            box-shadow: 0 8px 22px rgba(25, 59, 136, 0.12);
+            display: block;
+            height: 72px;
+            margin: 0 auto;
+            object-fit: cover;
+            width: 72px;
         }
 
-        .text-danger.text-left {
-            font-size: 14px;
-        }
-        .row.row-gap-10 {
-            row-gap: 10px;
-            --bs-gutter-x: 10px;
-        }
-
-        .row.row-gap-10 .input-control-input{
-            padding: 10px;
+        .aio-login .aio-login__brand {
+            color: var(--aio-navy);
+            font-size: 1.05rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            margin: 0 0 18px;
+            text-align: center;
         }
 
-        .row.row-gap-10 [class*=col-]{
-            --bs-gutter-x: 10px;
+        .aio-login .login_wrapper_content h4 {
+            color: var(--aio-navy);
+            font-size: 1.35rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin: 0 0 18px;
+            text-align: center;
         }
 
-        .row-gap-10 input.input-control-input {
-            font-size: 11px;
+        .aio-login .login_wrapper_content form {
+            margin-top: 0;
         }
-        .login_wrapper .input-control.has-password-toggle .input-control-input {
-            padding-right: 44px;
+
+        .aio-login .input-control {
+            margin-bottom: 14px;
+            position: relative;
         }
-        .login_wrapper .password-toggle {
+
+        .aio-login .input-control-icon {
+            color: var(--aio-blue);
+            left: 14px;
             position: absolute;
             top: 50%;
-            right: 0;
             transform: translateY(-50%);
             z-index: 2;
-            border: 0;
-            background: transparent;
-            color: #6b7280;
-            padding: 8px 10px;
-            cursor: pointer;
-            line-height: 1;
         }
-        .login_wrapper .password-toggle:hover,
-        .login_wrapper .password-toggle:focus {
-            color: #415094;
+
+        .aio-login .input-control-input {
+            background: var(--aio-surface) !important;
+            border: 1px solid var(--aio-line) !important;
+            border-radius: 12px !important;
+            color: var(--aio-ink) !important;
+            font-size: 0.95rem !important;
+            font-weight: 500 !important;
+            padding: 13px 14px 13px 42px !important;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+            width: 100%;
+        }
+
+        .aio-login .input-control-input:focus {
+            background: #fff !important;
+            border-color: var(--aio-blue) !important;
+            box-shadow: 0 0 0 3px rgba(40, 101, 175, 0.15);
             outline: none;
         }
-        @media only screen and (max-width: 767px){
-                section.login {
-                    place-content: center;
-                    align-content: center;
-                    justify-content: center;
-            }
+
+        .aio-login .has-password-toggle .input-control-input {
+            padding-right: 44px !important;
         }
-        @media (max-width: 480px){
-            .row.row-gap-10 [class*=col-]{
-                width: 50%;
+
+        .aio-login .password-toggle {
+            background: transparent;
+            border: 0;
+            color: var(--aio-muted);
+            cursor: pointer;
+            line-height: 1;
+            padding: 8px 10px;
+            position: absolute;
+            right: 4px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 2;
+        }
+
+        .aio-login .password-toggle:hover,
+        .aio-login .password-toggle:focus {
+            color: var(--aio-blue);
+            outline: none;
+        }
+
+        .aio-login .row_gap_24 {
+            align-items: center;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px 16px;
+            justify-content: space-between;
+            margin-bottom: 18px;
+            row-gap: 12px;
+        }
+
+        .aio-login .checkbox-title,
+        .aio-login .row_gap_24 a {
+            color: var(--aio-muted);
+            font-size: 0.9rem;
+        }
+
+        .aio-login .row_gap_24 a {
+            color: var(--aio-blue);
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .aio-login .row_gap_24 a:hover {
+            color: var(--aio-navy);
+            text-decoration: underline;
+        }
+
+        .aio-login .input-control-input[type="submit"] {
+            background: var(--aio-blue) !important;
+            border-color: var(--aio-blue) !important;
+            border-radius: 999px !important;
+            color: #fff !important;
+            cursor: pointer;
+            font-weight: 700 !important;
+            letter-spacing: 0.02em;
+            margin-top: 4px;
+            padding: 13px 18px !important;
+            transition: background 0.2s ease, transform 0.15s ease;
+        }
+
+        .aio-login .input-control-input[type="submit"]:hover {
+            background: var(--aio-navy) !important;
+            border-color: var(--aio-navy) !important;
+            transform: translateY(-1px);
+        }
+
+        .aio-login .text-danger.text-left {
+            display: block;
+            font-size: 0.85rem;
+            margin: -6px 0 12px;
+        }
+
+        .aio-login .aio-login__home {
+            color: var(--aio-muted);
+            display: block;
+            font-size: 0.88rem;
+            font-weight: 600;
+            margin-top: 18px;
+            text-align: center;
+            text-decoration: none;
+        }
+
+        .aio-login .aio-login__home:hover {
+            color: var(--aio-blue);
+        }
+
+        .aio-login .saas_school_top_five_link_show .title {
+            color: var(--aio-navy);
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .aio-login .link_to_school,
+        .aio-login .row-gap-10 .input-control-input[type="submit"] {
+            background: var(--aio-surface);
+            border: 1px solid var(--aio-line);
+            border-radius: 10px;
+            color: var(--aio-navy);
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 10px 8px;
+            text-align: center;
+            text-decoration: none;
+        }
+
+        @media (max-width: 480px) {
+            .aio-login .login_wrapper {
+                padding: 28px 18px 22px;
+            }
+
+            .aio-login .login_wrapper_logo img {
+                height: 64px;
+                width: 64px;
+            }
+
+            .row.row-gap-10 [class*=col-] {
                 max-width: 50%;
+                width: 50%;
             }
         }
     </style>
 </head>
 
 <body>
-
-    <section class="login" style="{{ $css }}">
+    <section class="login aio-login" style="{{ $css }}">
         <div class="login_wrapper">
-
-            {{--@if (config('app.app_sync') && isset($schools) && session('domain') == 'school')
-
-                <div class="row justify-content-center">
-                    @foreach ($schools as $school)
-                        <div class="col-md-3">
-                            <h4 class="text-center text-danger">@lang('auth.school') {{ $loop->iteration }}</h4>
-                            <hr>
-                            <a target="_blank" href="//{{ $school->domain . '.' . config('app.short_url') }}/home"
-                                class="primary-btn fix-gr-bg  mt-10 text-center col-lg-12">{{ Str::limit($school->school_name, 20, '...') }}</a>
-                        </div>
-                    @endforeach
-                </div>
-            @endif--}}
-
-            <!-- login form start -->
             <div class="login_wrapper_login_content">
-                <div class="login_wrapper_logo text-center"><img src="{{ asset(generalSetting()->logo) }}"
-                        alt=""></div>
+                <div class="login_wrapper_logo text-center">
+                    <a href="{{ url('/') }}" aria-label="{{ $schoolName }}">
+                        <img src="{{ $logoUrl }}" alt="{{ $schoolName }}">
+                    </a>
+                </div>
+                <p class="aio-login__brand">{{ $schoolName }}</p>
+
                 <div class="login_wrapper_content">
-                    <h4>@lang('auth.login_details')</h4>
-                    <form action="{{ route('login') }}" method='POST'>
+                    <h4>@lang('auth.login')</h4>
+                    <form action="{{ route('login') }}" method="POST">
                         @csrf
                         <input type="hidden" name="username" id="username-hidden">
                         <div class="input-control">
-                            <label for="#" class="input-control-icon"><i class="fal fa-envelope"></i></label>
-                            <input type="text" name="email" class="input-control-input"
-                                placeholder="@lang('auth.enter_email_address')" value="{{ old('email') }}">
+                            <label for="email-address" class="input-control-icon"><i class="fal fa-envelope"></i></label>
+                            <input type="text" name="email" id="email-address" class="input-control-input"
+                                placeholder="Enter Username or Email Address" value="{{ old('email') }}">
                         </div>
                         @if ($errors->has('email'))
                             <span class="text-danger text-left mb-15" role="alert">
@@ -172,22 +328,22 @@
                             </span>
                         @endif
                         <div class="input-control d-flex flex-wrap row_gap_24">
-                            <label for="#" class="checkbox">
+                            <label for="rememberMe" class="checkbox">
                                 <input type="checkbox" class="checkbox-input" name="remember" id="rememberMe"
                                     {{ old('remember') ? 'checked' : '' }}>
                                 <span class="checkbox-title">@lang('auth.remember_me')</span>
                             </label>
-                            <a href="{{ route('recoveryPassord') }}" id='forget'>@lang('auth.forget_password')?</a>
+                            <a href="{{ route('recoveryPassord') }}" id="forget">@lang('auth.forget_password')?</a>
                         </div>
                         <div class="input-control">
-                            <input type="submit" class='input-control-input' value="Sign In">
+                            <input type="submit" class="input-control-input" value="Sign In">
                         </div>
                     </form>
                 </div>
             </div>
 
             @if (config('app.app_sync'))
-                <div class="row justify-content-center align-items-center" style="">
+                <div class="row justify-content-center align-items-center">
                     <div class="col-lg-6 col-md-8">
                         <div class="grid__button__layout">
                             @foreach ($users as $user)
@@ -196,8 +352,6 @@
                                         @csrf()
                                         <input type="hidden" name="email" value="{{ $user[0]->email }}">
                                         <input type="hidden" name="auto_login" value="true">
-                                        {{-- <button type="submit"
-                                class="primary-btn fix-gr-bg  mt-10 text-center col-lg-12 text-nowrap">{{ $user[0]->roles->name }}</button> --}}
                                     </form>
                                 @endif
                             @endforeach
@@ -205,7 +359,7 @@
                     </div>
                 </div>
             @endif
-            <!-- login form end -->
+
             @if (config('app.app_sync') && session('domain') == 'school')
                 <div class="row justify-content-center align-items-center mt-20">
                     <div class="col-lg-12">
@@ -217,7 +371,7 @@
                                             @csrf()
                                             <input type="hidden" name="email" value="{{ $user[0]->email }}">
                                             <input type="hidden" name="auto_login" value="true">
-                                            <input type="submit" class='input-control-input'
+                                            <input type="submit" class="input-control-input"
                                                 value="{{ $user[0]->roles->name }}">
                                         </form>
                                     </div>
@@ -227,8 +381,8 @@
                     </div>
                 </div>
             @endif
+
             @if (config('app.app_sync') && isset($schools) && session('domain') == 'school')
-            <!-- Star School Links -->
             <div class="saas_school_top_five_link_show mt-4">
                 <div class="row row-gap-10 justify-content-center">
                     <div class="col-12">
@@ -241,23 +395,16 @@
                     @endforeach
                 </div>
             </div>
-            <!-- End School Links -->
             @endif
-        </div>
 
+            <a href="{{ url('/') }}" class="aio-login__home">← {{ __('Back to website') }}</a>
+        </div>
     </section>
 
-
-    <!-- jQuery JS -->
     <script src="{{ asset('public/theme/edulia/js/jquery.min.js') }}"></script>
-
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
-    <!-- Include jQuery -->
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <!-- Include Toastr JavaScript file -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
-
-    <!-- Main Script JS -->
     <script src="{{ asset('public/theme/edulia/js/script.js') }}"></script>
     <script src="{{ asset('public/backEnd/') }}/js/login.js"></script>
 
@@ -278,7 +425,7 @@
             });
         });
     </script>
-     <script>
+    <script>
         @if(Session::has('toast_message'))
             toastr.{{ Session::get('toast_message')['type'] }}('{{ Session::get('toast_message')['message'] }}');
         @endif

@@ -2061,7 +2061,26 @@ class SmSystemSettingController extends Controller
     public function changeLocale($locale)
     {
         try {
-            Session::put('locale', $locale);
+            $school_id = app()->bound('school') ? app('school')->id : (Auth::check() ? Auth::user()->school_id : 1);
+            $allowed = SmLanguage::where('school_id', $school_id)
+                ->where('language_universal', $locale)
+                ->exists();
+
+            if (!$allowed) {
+                $allowed = Language::where('code', $locale)->exists();
+            }
+
+            if ($allowed) {
+                Session::put('locale', $locale);
+                $lang = Language::where('code', $locale)->first();
+                if ($lang) {
+                    Session::put('user_text_direction', (int) $lang->rtl === 1 ? 1 : 2);
+                } else {
+                    Session::put('user_text_direction', 2);
+                }
+                Cache::forget('translations');
+            }
+
             return redirect()->back();
         } catch (\Exception $e) {
             Toastr::error('Operation Failed', 'Failed');

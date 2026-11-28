@@ -26,10 +26,10 @@
   flex-direction: row !important;
   align-items: stretch !important;
   background: #fff !important;
-  border: 1px solid #d5e0ef !important;
+  border: 1px solid var(--aio-line) !important;
   border-radius: 14px !important;
   overflow: hidden !important;
-  box-shadow: 0 10px 28px rgba(25, 59, 136, 0.1) !important;
+  box-shadow: 0 10px 28px rgba(var(--aio-navy-rgb), 0.1) !important;
   width: 100% !important;
   max-width: 100% !important;
   box-sizing: border-box !important;
@@ -38,8 +38,8 @@
 }
 .aio-leadership .aio-featured-leader:hover {
   transform: translateY(-6px) !important;
-  box-shadow: 0 18px 40px rgba(25, 59, 136, 0.18) !important;
-  border-color: #2865af !important;
+  box-shadow: 0 18px 40px rgba(var(--aio-navy-rgb), 0.18) !important;
+  border-color: var(--aio-blue) !important;
 }
 .aio-leadership .aio-featured-leader.is-reversed {
   flex-direction: row-reverse !important;
@@ -50,7 +50,7 @@
   max-width: 280px !important;
   aspect-ratio: 1 / 1 !important;
   min-height: 280px !important;
-  background: linear-gradient(135deg, #193b88, #2865af) !important;
+  background: linear-gradient(135deg, var(--aio-navy), var(--aio-blue)) !important;
   position: relative !important;
   overflow: hidden !important;
 }
@@ -84,7 +84,7 @@
   box-sizing: border-box !important;
 }
 .aio-leadership .aio-featured-leader__role {
-  color: #0e6b5c !important;
+  color: var(--aio-teal) !important;
   font-size: 12px !important;
   font-weight: 700 !important;
   letter-spacing: 0.06em !important;
@@ -92,42 +92,42 @@
 }
 .aio-leadership .aio-featured-leader__name {
   margin: 0 !important;
-  color: #193b88 !important;
+  color: var(--aio-navy) !important;
   font-size: clamp(1.25rem, 2.2vw, 1.75rem) !important;
   font-weight: 700 !important;
   line-height: 1.25 !important;
 }
 .aio-leadership .aio-featured-leader__msg {
   margin: 0 !important;
-  color: #5b6b7c !important;
+  color: var(--aio-muted) !important;
   font-size: 1rem !important;
   line-height: 1.65 !important;
 }
 .aio-leadership .aio-featured-leader__link {
   display: inline-flex !important;
   margin-top: 8px !important;
-  color: #2865af !important;
+  color: var(--aio-blue) !important;
   font-weight: 700 !important;
   text-decoration: none !important;
   width: fit-content !important;
-  border-bottom: 2px solid #fbb61b !important;
+  border-bottom: 2px solid var(--aio-gold) !important;
   padding-bottom: 2px !important;
   background: transparent !important;
   transition: color 0.2s ease !important;
 }
 .aio-leadership .aio-featured-leader:hover .aio-featured-leader__link {
-  color: #193b88 !important;
+  color: var(--aio-navy) !important;
 }
 .aio-leadership .aio-mgmt-block {
   background: #fff !important;
-  border: 1px solid #d5e0ef !important;
+  border: 1px solid var(--aio-line) !important;
   border-radius: 14px !important;
-  box-shadow: 0 10px 28px rgba(25, 59, 136, 0.1) !important;
+  box-shadow: 0 10px 28px rgba(var(--aio-navy-rgb), 0.1) !important;
   padding: 28px !important;
 }
 .aio-leadership .aio-mgmt-title {
   margin: 4px 0 20px !important;
-  color: #193b88 !important;
+  color: var(--aio-navy) !important;
   font-size: 1.35rem !important;
   font-weight: 700 !important;
 }
@@ -139,7 +139,7 @@
 }
 .aio-leadership .aio-mgmt-card {
   background: #f4f7fb !important;
-  border: 1px solid #d5e0ef !important;
+  border: 1px solid var(--aio-line) !important;
   border-radius: 14px !important;
   padding: 22px 18px !important;
   text-align: center !important;
@@ -151,8 +151,8 @@
 }
 .aio-leadership .aio-mgmt-card:hover {
   transform: translateY(-6px) !important;
-  box-shadow: 0 16px 32px rgba(25, 59, 136, 0.14) !important;
-  border-color: #2865af !important;
+  box-shadow: 0 16px 32px rgba(var(--aio-navy-rgb), 0.14) !important;
+  border-color: var(--aio-blue) !important;
   background: #fff !important;
 }
 .aio-leadership .aio-mgmt-card__photo {
@@ -161,7 +161,7 @@
   margin: 0 auto 16px !important;
   border-radius: 14px !important;
   overflow: hidden !important;
-  border: 3px solid #e8f0fa !important;
+  border: 3px solid var(--aio-blue-soft) !important;
 }
 .aio-leadership .aio-mgmt-card__photo img {
   width: 100% !important;
@@ -177,31 +177,31 @@
 }
 .aio-leadership .aio-mgmt-card h4 {
   margin: 0 0 6px !important;
-  color: #193b88 !important;
+  color: var(--aio-navy) !important;
   font-size: 1.05rem !important;
   font-weight: 700 !important;
 }
 .aio-leadership .aio-mgmt-card__role {
   display: block !important;
-  color: #0e6b5c !important;
+  color: var(--aio-teal) !important;
   font-size: 0.8rem !important;
   font-weight: 700 !important;
   margin-bottom: 10px !important;
 }
 .aio-leadership .aio-mgmt-card p {
   margin: 0 0 12px !important;
-  color: #5b6b7c !important;
+  color: var(--aio-muted) !important;
   font-size: 0.9rem !important;
   line-height: 1.5 !important;
 }
 .aio-leadership .aio-mgmt-card a {
   font-weight: 700 !important;
-  color: #2865af !important;
+  color: var(--aio-blue) !important;
   text-decoration: none !important;
   background: transparent !important;
 }
 .aio-leadership .aio-mgmt-card:hover a {
-  color: #193b88 !important;
+  color: var(--aio-navy) !important;
 }
 @media (max-width: 991px) {
   .aio-leadership .aio-featured-leader,
@@ -257,16 +257,23 @@
 }
 </style>
 
-<section class="section_padding home_speech_section aio-leadership">
+@php
+    $speechStyle = pagesetting('speech_slider_style') ?: 'home';
+    $isDirectory = $speechStyle === 'directory';
+@endphp
+<section class="section_padding home_speech_section aio-leadership {{ $isDirectory ? 'aio-leadership--directory' : '' }}">
     <div class="container">
         <div class="row">
             <div class="col-md-12">
                 <div class="section_title text-center">
-                    <span class="section_title_meta">{{ pagesetting('speech_slider_heading') ?: __('Leadership Messages') }}</span>
-                    <h2>{{ pagesetting('speech_slider_sub_heading') ?: __('Messages from Our Leaders') }}</h2>
+                    <span class="section_title_meta">{{ pagesetting('speech_slider_heading') ?: ($isDirectory ? __('City Leadership') : __('Leadership Messages')) }}</span>
+                    <h2>{{ pagesetting('speech_slider_sub_heading') ?: ($isDirectory ? __('City Education Management Team') : __('Messages from Our Leaders')) }}</h2>
                 </div>
             </div>
         </div>
-        <x-sm-speech-slider :count="pagesetting('speech_slider_count') ?: 4"></x-sm-speech-slider>
+        <x-sm-speech-slider
+            :count="pagesetting('speech_slider_count') ?: 4"
+            :style="$speechStyle"
+        ></x-sm-speech-slider>
     </div>
 </section>

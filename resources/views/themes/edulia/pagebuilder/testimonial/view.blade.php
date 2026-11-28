@@ -4,7 +4,7 @@
 
 <style>
 .aio-testimonials {
-  background: linear-gradient(180deg, #f3f7fc 0%, #ffffff 100%) !important;
+  background: linear-gradient(180deg, var(--aio-surface) 0%, #ffffff 100%) !important;
   position: relative !important;
   z-index: 1 !important;
   overflow: visible !important;
@@ -14,10 +14,10 @@
   padding-bottom: 70px !important;
 }
 .aio-testimonials .section_title_meta {
-  color: #2865af !important;
+  color: var(--aio-blue) !important;
 }
 .aio-testimonials .section_title h2 {
-  color: #193b88 !important;
+  color: var(--aio-navy) !important;
 }
 .aio-testimonials-wrap {
   position: relative !important;
@@ -27,10 +27,10 @@
 }
 .aio-testimonials .aio-testimonial-card {
   background: #fff !important;
-  border: 1px solid #d5e0ef !important;
+  border: 1px solid var(--aio-line) !important;
   border-radius: 16px !important;
   padding: 28px 26px 24px !important;
-  box-shadow: 0 12px 30px rgba(25, 59, 136, 0.08) !important;
+  box-shadow: 0 12px 30px rgba(var(--aio-navy-rgb), 0.08) !important;
   min-height: 280px !important;
   height: 100% !important;
   display: flex !important;
@@ -41,8 +41,8 @@
 }
 .aio-testimonials .aio-testimonial-card:hover {
   transform: translateY(-6px) !important;
-  box-shadow: 0 20px 42px rgba(25, 59, 136, 0.16) !important;
-  border-color: #2865af !important;
+  box-shadow: 0 20px 42px rgba(var(--aio-navy-rgb), 0.16) !important;
+  border-color: var(--aio-blue) !important;
 }
 .aio-testimonials .aio-testimonial-card__quote {
   position: absolute !important;
@@ -50,7 +50,7 @@
   right: 18px !important;
   font-size: 72px !important;
   line-height: 1 !important;
-  color: rgba(40, 101, 175, 0.12) !important;
+  color: rgba(var(--aio-blue-rgb), 0.12) !important;
   font-family: Georgia, "Times New Roman", serif !important;
   pointer-events: none !important;
 }
@@ -63,10 +63,10 @@
   display: inline-flex !important;
 }
 .aio-testimonials .aio-testimonial-card__stars i svg path {
-  fill: #d5e0ef !important;
+  fill: var(--aio-line) !important;
 }
 .aio-testimonials .aio-testimonial-card__stars i.is-filled svg path {
-  fill: #fbb61b !important;
+  fill: var(--aio-gold) !important;
 }
 .aio-testimonials .aio-testimonial-card__text {
   margin: 0 0 22px !important;
@@ -87,19 +87,19 @@
   height: 52px !important;
   border-radius: 50% !important;
   object-fit: cover !important;
-  border: 3px solid #e8f0fa !important;
+  border: 3px solid var(--aio-blue-soft) !important;
   margin: 0 !important;
 }
 .aio-testimonials .aio-testimonial-card__person strong {
   display: block !important;
-  color: #193b88 !important;
+  color: var(--aio-navy) !important;
   font-size: 0.98rem !important;
   font-weight: 700 !important;
   margin-bottom: 2px !important;
 }
 .aio-testimonials .aio-testimonial-card__person span {
   display: block !important;
-  color: #0e6b5c !important;
+  color: var(--aio-teal) !important;
   font-size: 0.82rem !important;
   font-weight: 600 !important;
 }

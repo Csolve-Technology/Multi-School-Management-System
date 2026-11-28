@@ -29,5 +29,17 @@ return [
             'class' => '',
             'label_title' => __('edulia.how_many_speech_slider')
         ],
+        [
+            'id' => 'speech_slider_style',
+            'type' => 'select',
+            'class' => '',
+            'label_title' => __('Display style'),
+            'options' => [
+                'home' => __('Homepage featured cards'),
+                'directory' => __('About page directory'),
+            ],
+            'default' => 'home',
+            'value' => 'home',
+        ],
     ]
 ];

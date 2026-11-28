@@ -685,3 +685,119 @@ if (!function_exists('cityExcludeCityRoleUnlessPlatform')) {
         return $query;
     }
 }
+
+if (!function_exists('cityBrand')) {
+    /**
+     * Full city public-site brand config (name, tagline, colors).
+     */
+    function cityBrand(?string $key = null, $default = null)
+    {
+        if ($key === null) {
+            return config('city_brand');
+        }
+
+        return config('city_brand.' . $key, $default);
+    }
+}
+
+if (!function_exists('cityBrandColor')) {
+    /**
+     * Resolve one brand color from config/city_brand.php.
+     */
+    function cityBrandColor(string $key, string $fallback = '#2865af'): string
+    {
+        $value = (string) config('city_brand.colors.' . $key, $fallback);
+
+        return $value !== '' ? $value : $fallback;
+    }
+}
+
+if (!function_exists('cityHexToRgb')) {
+    /**
+     * Convert #RRGGBB / #RGB to [r, g, b].
+     */
+    function cityHexToRgb(string $hex): array
+    {
+        $hex = ltrim(trim($hex), '#');
+        if (strlen($hex) === 3) {
+            $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+        }
+        if (!preg_match('/^[0-9a-fA-F]{6}$/', $hex)) {
+            return [40, 101, 175];
+        }
+
+        return [
+            hexdec(substr($hex, 0, 2)),
+            hexdec(substr($hex, 2, 2)),
+            hexdec(substr($hex, 4, 2)),
+        ];
+    }
+}
+
+if (!function_exists('cityBrandCssVariables')) {
+    /**
+     * CSS custom properties for the public site theme.
+     * Change colors in config/city_brand.php (or .env) — this maps them site-wide.
+     */
+    function cityBrandCssVariables(): array
+    {
+        $primary = cityBrandColor('primary', '#2865af');
+        $secondary = cityBrandColor('secondary', '#193b88');
+        $secondaryDeep = cityBrandColor('secondary_deep', '#132e6b');
+        $accent = cityBrandColor('accent', '#0e6b5c');
+        $highlight = cityBrandColor('highlight', '#fbb61b');
+        $primarySoft = cityBrandColor('primary_soft', '#e8f0fa');
+        $accentSoft = cityBrandColor('accent_soft', '#e6f3f0');
+        $highlightSoft = cityBrandColor('highlight_soft', '#fff6dd');
+        $ink = cityBrandColor('ink', '#14233f');
+        $muted = cityBrandColor('muted', '#5b6b7c');
+        $line = cityBrandColor('line', '#d5e0ef');
+        $surface = cityBrandColor('surface', '#f3f7fc');
+        $white = cityBrandColor('white', '#ffffff');
+
+        [$pr, $pg, $pb] = cityHexToRgb($primary);
+        [$sr, $sg, $sb] = cityHexToRgb($secondary);
+        [$ar, $ag, $ab] = cityHexToRgb($accent);
+        [$hr, $hg, $hb] = cityHexToRgb($highlight);
+
+        return [
+            '--aio-blue' => $primary,
+            '--aio-navy' => $secondary,
+            '--aio-navy-deep' => $secondaryDeep,
+            '--aio-teal' => $accent,
+            '--aio-gold' => $highlight,
+            '--aio-blue-soft' => $primarySoft,
+            '--aio-teal-soft' => $accentSoft,
+            '--aio-gold-soft' => $highlightSoft,
+            '--aio-ink' => $ink,
+            '--aio-muted' => $muted,
+            '--aio-line' => $line,
+            '--aio-surface' => $surface,
+            '--aio-white' => $white,
+            '--aio-blue-rgb' => "{$pr}, {$pg}, {$pb}",
+            '--aio-navy-rgb' => "{$sr}, {$sg}, {$sb}",
+            '--aio-teal-rgb' => "{$ar}, {$ag}, {$ab}",
+            '--aio-gold-rgb' => "{$hr}, {$hg}, {$hb}",
+            '--aio-brand-grad' => "linear-gradient(135deg, {$secondary} 0%, {$primary} 55%, {$accent} 120%)",
+            '--aio-hero-grad' => "linear-gradient(90deg, rgba({$sr}, {$sg}, {$sb}, 0.82) 0%, rgba({$pr}, {$pg}, {$pb}, 0.45) 55%, rgba({$ar}, {$ag}, {$ab}, 0.28) 100%)",
+            '--aio-shadow' => "0 10px 28px rgba({$sr}, {$sg}, {$sb}, 0.1)",
+            '--aio-radius' => '14px',
+            '--aio-font' => '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif',
+        ];
+    }
+}
+
+if (!function_exists('cityBrandCss')) {
+    /**
+     * Inline :root CSS block for layouts that need the brand theme.
+     */
+    function cityBrandCss(): string
+    {
+        $lines = [];
+        foreach (cityBrandCssVariables() as $property => $value) {
+            $lines[] = '  ' . $property . ': ' . $value . ';';
+        }
+
+        return ":root {\n" . implode("\n", $lines) . "\n}";
+    }
+}

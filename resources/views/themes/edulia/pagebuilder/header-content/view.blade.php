@@ -10,6 +10,29 @@
         $is_registration_position = $reg_setting ? $reg_setting->position : null;
         $is_registration_permission = $reg_setting ? $reg_setting->registration_permission == 1 : false;
     }
+
+    $schoolId = app()->bound('school') ? app('school')->id : ($generalSetting->school_id ?? 1);
+    $preferredLocaleOrder = ['en', 'am', 'om'];
+    $siteLanguages = \App\SmLanguage::where('school_id', $schoolId)
+        ->whereIn('language_universal', $preferredLocaleOrder)
+        ->get()
+        ->sortBy(function ($lang) use ($preferredLocaleOrder) {
+            return array_search($lang->language_universal, $preferredLocaleOrder, true);
+        })
+        ->values();
+
+    if ($siteLanguages->isEmpty()) {
+        $siteLanguages = \App\SmLanguage::where('school_id', $schoolId)->orderBy('id')->get();
+    }
+
+    $currentLocale = app()->getLocale();
+    $currentLanguage = $siteLanguages->firstWhere('language_universal', $currentLocale) ?: $siteLanguages->first();
+    $currentLocaleLabel = strtoupper($currentLanguage->language_universal ?? $currentLocale);
+    if (($currentLanguage->language_universal ?? '') === 'am') {
+        $currentLocaleLabel = 'አማ';
+    } elseif (($currentLanguage->language_universal ?? '') === 'om') {
+        $currentLocaleLabel = 'OM';
+    }
 @endphp
 <header class="heading aio-header">
     <div class="heading_sub">
@@ -92,20 +115,58 @@
         </div>
     </div>
     
-    <div class="heading_mobile">
-        <div>
-            <div class="heading_mobile_thum"><i class="far fa-bars"></i></div>
+    <div class="heading_mobile aio-mobile-bar">
+        <button type="button" class="aio-mobile-bar__toggle heading_mobile_thum" aria-label="{{ __('Open menu') }}">
+            <span class="aio-mobile-bar__burger" aria-hidden="true">
+                <i></i><i></i><i></i>
+            </span>
+        </button>
+
+        <a href="{{ url('/') }}" class="aio-mobile-bar__brand heading_logo">
+            <img src="{{ pagesetting('header_menu_image') ? pagesetting('header_menu_image')[0]['thumbnail'] : defaultLogo($generalSetting->logo) }}" alt="MM City Education Office">
+            <span class="aio-mobile-bar__brand-text">
+                <strong>MM City</strong>
+                <small>{{ __('Education Office') }}</small>
+            </span>
+        </a>
+
+        <div class="aio-mobile-bar__actions">
+            @if (!empty(pagesetting('header_menu_search')) && pagesetting('header_menu_search') == 1)
+                <button type="button" class="aio-mobile-bar__icon-btn" data-mobile-search aria-label="{{ __('Search') }}">
+                    <i class="far fa-search" aria-hidden="true"></i>
+                </button>
+            @endif
+            @if ($siteLanguages->count() > 1)
+                <div class="aio-lang-switch">
+                    <button type="button" class="aio-lang-switch__btn" aria-expanded="false" aria-haspopup="true" data-aio-lang-toggle>
+                        <i class="fas fa-globe" aria-hidden="true"></i>
+                        <span>{{ $currentLocaleLabel }}</span>
+                        <i class="fas fa-chevron-down aio-lang-switch__caret" aria-hidden="true"></i>
+                    </button>
+                    <div class="aio-lang-switch__menu" hidden>
+                        @foreach ($siteLanguages as $lang)
+                            @php
+                                $code = $lang->language_universal;
+                                $short = strtoupper($code);
+                                if ($code === 'am') { $short = 'አማ'; }
+                                if ($code === 'om') { $short = 'OM'; }
+                            @endphp
+                            <a href="{{ url('locale/' . $code) }}"
+                               class="aio-lang-switch__item {{ $code === $currentLocale ? 'is-active' : '' }}">
+                                <span class="aio-lang-switch__code">{{ $short }}</span>
+                                <span class="aio-lang-switch__name">{{ $lang->native ?: $lang->language_name }}</span>
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
         </div>
-        <div class='text-center'>
-            <a href='{{url('/')}}' class="heading_logo">
-                <img src="{{pagesetting('header_menu_image') ? pagesetting('header_menu_image')[0]['thumbnail'] : defaultLogo($generalSetting->logo) }}" alt="{{ $generalSetting->school_name ?? 'City Education Office' }}">
-            </a>
-        </div>
-        <form action="#" class='heading_main_search m_s'>
+
+        <form action="#" class="heading_main_search m_s aio-mobile-bar__search">
             <div class="input-control">
                 <label for="search" class="input-control-icon"><i class="far fa-search"></i></label>
-                <input type="search" name='search' id='search' class="input-control-input"
-                    placeholder='{{ pagesetting('header_menu_search_placeholder') ?: __('Search') }}' required>
+                <input type="search" name="search" id="search" class="input-control-input"
+                    placeholder="{{ pagesetting('header_menu_search_placeholder') ?: __('Search') }}" required>
             </div>
         </form>
     </div>
@@ -128,26 +189,53 @@
                     <x-header-content-menu></x-header-content-menu>
                 </div>
                 <div class="col-lg-3 col-md-3 text-end mobile-none">
-                    @if (!empty(pagesetting('header_menu_search')) && pagesetting('header_menu_search') == 1)
-                        <form action='#' methods='GET' class="heading_main_search">
-                            <div class="input-control">
-                                <input type="search" class="input-control-input" placeholder='{{pagesetting('header_menu_search_placeholder')}}' required>
-                                <button type='submit' class="input-control-icon"><i class="far fa-search"></i></button>
+                    <div class="aio-header-tools">
+                        @if ($siteLanguages->count() > 1)
+                            <div class="aio-lang-switch aio-lang-switch--main">
+                                <button type="button" class="aio-lang-switch__btn" aria-expanded="false" aria-haspopup="true" data-aio-lang-toggle>
+                                    <i class="fas fa-globe" aria-hidden="true"></i>
+                                    <span>{{ $currentLocaleLabel }}</span>
+                                    <i class="fas fa-chevron-down aio-lang-switch__caret" aria-hidden="true"></i>
+                                </button>
+                                <div class="aio-lang-switch__menu" hidden>
+                                    @foreach ($siteLanguages as $lang)
+                                        @php
+                                            $code = $lang->language_universal;
+                                            $short = strtoupper($code);
+                                            if ($code === 'am') { $short = 'አማ'; }
+                                            if ($code === 'om') { $short = 'OM'; }
+                                        @endphp
+                                        <a href="{{ url('locale/' . $code) }}"
+                                           class="aio-lang-switch__item {{ $code === $currentLocale ? 'is-active' : '' }}">
+                                            <span class="aio-lang-switch__code">{{ $short }}</span>
+                                            <span class="aio-lang-switch__name">{{ $lang->native ?: $lang->language_name }}</span>
+                                        </a>
+                                    @endforeach
+                                </div>
                             </div>
-                        </form>
-                    @else
-                        @if (!auth()->check())
-                            <a href="{{ url('/login') }}" class="aio-header-cta d-none d-md-inline-flex">
-                                <i class="far fa-user"></i>
-                                <span>{{ __('edulia.login') }}</span>
-                            </a>
-                        @else
-                            <a href="{{ url('/admin-dashboard') }}" class="aio-header-cta d-none d-md-inline-flex">
-                                <i class="far fa-tachometer-alt"></i>
-                                <span>{{ __('edulia.dashboard') }}</span>
-                            </a>
                         @endif
-                    @endif
+
+                        @if (!empty(pagesetting('header_menu_search')) && pagesetting('header_menu_search') == 1)
+                            <form action='#' methods='GET' class="heading_main_search">
+                                <div class="input-control">
+                                    <input type="search" class="input-control-input" placeholder='{{pagesetting('header_menu_search_placeholder')}}' required>
+                                    <button type='submit' class="input-control-icon"><i class="far fa-search"></i></button>
+                                </div>
+                            </form>
+                        @else
+                            @if (!auth()->check())
+                                <a href="{{ url('/login') }}" class="aio-header-cta d-none d-md-inline-flex">
+                                    <i class="far fa-user"></i>
+                                    <span>{{ __('edulia.login') }}</span>
+                                </a>
+                            @else
+                                <a href="{{ url('/admin-dashboard') }}" class="aio-header-cta d-none d-md-inline-flex">
+                                    <i class="far fa-tachometer-alt"></i>
+                                    <span>{{ __('edulia.dashboard') }}</span>
+                                </a>
+                            @endif
+                        @endif
+                    </div>
                 </div>
             </div>
         </div>
@@ -187,6 +275,27 @@
                     $('.m_s').fadeOut('fast')
                 }
             })
+
+            $('[data-aio-lang-toggle]').on('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var $wrap = $(this).closest('.aio-lang-switch');
+                var $menu = $wrap.find('.aio-lang-switch__menu');
+                var open = !$menu.prop('hidden');
+                $('.aio-lang-switch__menu').prop('hidden', true);
+                $('[data-aio-lang-toggle]').attr('aria-expanded', 'false');
+                $menu.prop('hidden', open);
+                $(this).attr('aria-expanded', open ? 'false' : 'true');
+            });
+
+            $(document).on('click', function() {
+                $('.aio-lang-switch__menu').prop('hidden', true);
+                $('[data-aio-lang-toggle]').attr('aria-expanded', 'false');
+            });
+
+            $('.aio-lang-switch__menu').on('click', function(e) {
+                e.stopPropagation();
+            });
         });
     </script>
 @endpushonce

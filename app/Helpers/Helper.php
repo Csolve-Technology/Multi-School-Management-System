@@ -631,6 +631,9 @@ if (!function_exists('schoolTimeZone')) {
 if (!function_exists('getUserLanguage')) {
     function getUserLanguage()
     {
+        if (session()->has('locale') && session('locale')) {
+            return session('locale');
+        }
 
         if (Auth::check()) {
             return userLanguage();

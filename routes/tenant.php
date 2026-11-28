@@ -99,8 +99,9 @@ Route::group(['middleware' => []], function () {
     //Install for Demo
     // Route::post('/verified-code', 'InstallController@verifiedCodeStore')->name('verifiedCodeStore');
 
-    //for localization
-    Route::get('locale/{locale}', 'Admin\SystemSettings\SmSystemSettingController@changeLocale');
+    //for localization (public site guests + logged-in users)
+    Route::get('locale/{locale}', [\App\Http\Controllers\Theme\Edulia\LocaleController::class, 'change'])
+        ->where('locale', '[A-Za-z_]+');
     Route::get('change-language/{id}', 'Admin\SystemSettings\SmSystemSettingController@changeLanguage')->name('change-language');
 
 

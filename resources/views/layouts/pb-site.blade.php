@@ -30,6 +30,7 @@
         <link rel="stylesheet" href="{{ asset('public/theme/'.activeTheme().'/css/responsive.jqueryui.min.css') }}">
         <link rel="stylesheet" href="{{asset('public/theme/'.activeTheme().'/css/style.css')}}">
         <link rel="stylesheet" href="{{ asset('public/theme/edulia/css/city_education_site.css') }}">
+        @include('partials.city-brand-theme')
         <link rel="stylesheet" href="{{ asset('public/whatsapp-support/style.css') }}">
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

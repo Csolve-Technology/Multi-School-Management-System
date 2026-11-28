@@ -9,25 +9,25 @@
 }
 .aio-features .aio-feature-card {
   background: #fff !important;
-  border: 1px solid #d5e0ef !important;
+  border: 1px solid var(--aio-line) !important;
   border-radius: 14px !important;
   padding: 28px 24px !important;
-  box-shadow: 0 10px 28px rgba(25, 59, 136, 0.08) !important;
+  box-shadow: 0 10px 28px rgba(var(--aio-navy-rgb), 0.08) !important;
   height: 100% !important;
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease !important;
   text-align: left !important;
 }
 .aio-features .aio-feature-card:hover {
   transform: translateY(-6px) !important;
-  box-shadow: 0 18px 40px rgba(25, 59, 136, 0.16) !important;
-  border-color: #2865af !important;
+  box-shadow: 0 18px 40px rgba(var(--aio-navy-rgb), 0.16) !important;
+  border-color: var(--aio-blue) !important;
 }
 .aio-features .aio-feature-card__icon {
   width: 72px !important;
   height: 72px !important;
   border-radius: 14px !important;
   overflow: hidden !important;
-  background: #e8f0fa !important;
+  background: var(--aio-blue-soft) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -46,13 +46,13 @@
 }
 .aio-features .aio-feature-card h4 {
   margin: 0 0 10px !important;
-  color: #193b88 !important;
+  color: var(--aio-navy) !important;
   font-size: 1.15rem !important;
   font-weight: 700 !important;
 }
 .aio-features .aio-feature-card p {
   margin: 0 !important;
-  color: #5b6b7c !important;
+  color: var(--aio-muted) !important;
   font-size: 0.95rem !important;
   line-height: 1.6 !important;
 }
