@@ -39,7 +39,7 @@ class SmStudentAdmissionRequest extends FormRequest
         $section_ids = [$this->section];
    
         if ($this->id) {
-            $student = SmStudent::with('parents', 'studentRecords')->findOrFail($this->id);
+            $student = SmStudent::with('parents', 'studentRecords', 'user')->findOrFail($this->id);
             $class_ids = $student->studentRecords->pluck('class_id')->toArray();
             $section_ids = $student->studentRecords->pluck('section_id')->toArray();
         }
@@ -327,15 +327,43 @@ class SmStudentAdmissionRequest extends FormRequest
         }
 
         if ($user_role_id !=2 || $user_role_id != GlobalVariable::isAlumni()) {
+            $existingPhone = $student
+                ? (string) ($student->mobile ?: optional($student->user)->phone_number)
+                : null;
+            $phoneUnchangedOnEdit = $student
+                && $this->filled('phone_number')
+                && (string) $this->phone_number === $existingPhone;
+
+            $phoneRules = [
+                'bail',
+                Rule::requiredIf(function () use ($field) {
+                    return in_array('phone_number', $field);
+                }),
+            ];
+
+            // Keep own number on edit; uniqueness only for new admission or a changed number used by another student.
+            if (!$phoneUnchangedOnEdit) {
+                $phoneRules[] = Rule::unique('users', 'phone_number')
+                    ->ignore(optional($student)->user_id)
+                    ->where(function ($query) use ($student) {
+                        $query->whereNotNull('phone_number')
+                            ->where('phone_number', '!=', '')
+                            ->whereExists(function ($sub) use ($student) {
+                                $sub->selectRaw('1')
+                                    ->from('sm_students')
+                                    ->whereColumn('sm_students.user_id', 'users.id')
+                                    ->when($student, function ($q) use ($student) {
+                                        $q->where('sm_students.id', '!=', $student->id);
+                                    });
+                            });
+                    });
+            }
+
             $rules +=[
                 'email_address' => ['bail',Rule::requiredIf(function () use ($field) {
                     return in_array('email_address', $field);
                 }), 'sometimes','nullable','email', Rule::unique('users', 'email')->ignore(optional($student)->user_id)],
-                'phone_number'=>['bail',Rule::requiredIf(function () use ($field) {
-                    return in_array('phone_number', $field);
-                }),Rule::unique('users', 'phone_number')->where(function ($query) use ($student) {
-                    return  $query->whereNotNull('phone_number')->where('id', '!=', (optional($student)->user_id));
-                })],
+                'phone_number' => $phoneRules,
                 'guardians_email' =>['bail', Rule::requiredIf(function () use ($field) {
                     return !$this->parent_id && !$this->staff_parent && in_array('guardians_email', $field);
                 }), 'sometimes', 'nullable'],
