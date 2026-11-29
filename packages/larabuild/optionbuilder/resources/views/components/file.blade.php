@@ -40,15 +40,18 @@
                         <div class="op-upload-data">
                             <figure>
                                 @php
-                                    $path = 'public/vendor/optionbuilder/images/file-preview.png';
-                                    if( !empty($single['path']) ){
-                                        $path = 'storage/'.$single['path'];
-                                        if($single['type'] == 'file'){
-                                            $path = 'public/vendor/optionbuilder/images/file-preview.png';
-                                        }
+                                    $previewUrl = asset('public/vendor/optionbuilder/images/file-preview.png');
+                                    if (!empty($single['path']) && ($single['type'] ?? '') === 'image') {
+                                        $previewUrl = function_exists('pbMediaUrl')
+                                            ? (pbMediaUrl($single) ?: $previewUrl)
+                                            : asset('public/storage/' . ltrim(str_replace('\\', '/', $single['path']), '/'));
+                                    } elseif (!empty($single['thumbnail']) && ($single['type'] ?? '') === 'image') {
+                                        $previewUrl = function_exists('pbMediaUrl')
+                                            ? (pbMediaUrl($single) ?: $single['thumbnail'])
+                                            : $single['thumbnail'];
                                     }
                                 @endphp
-                                <img src="{{ asset( $path ) }}" >
+                                <img src="{{ $previewUrl }}" >
                             </figure>
                             <div class="op-overlay-icon op-remove-file"><i class="icon-trash-2"></i></div>
                             <input type="hidden" name="{{ $name }}" value="{{json_encode($single)}}" />
@@ -101,15 +104,14 @@
                                     <div class="op-upload-data">
                                         <figure>
                                             @php
-                                                $path = 'public/vendor/optionbuilder/images/file-preview.png';
-                                                if( !empty($single['path']) ){
-                                                    $path = 'public/storage/'.$single['path'];
-                                                    if($single['type'] == 'file'){
-                                                        $path = 'public/vendor/optionbuilder/images/file-preview.png';
-                                                    }
+                                                $previewUrl = asset('public/vendor/optionbuilder/images/file-preview.png');
+                                                if (!empty($single['path']) && ($single['type'] ?? '') === 'image') {
+                                                    $previewUrl = function_exists('pbMediaUrl')
+                                                        ? (pbMediaUrl($single) ?: $previewUrl)
+                                                        : asset('public/storage/' . ltrim(str_replace('\\', '/', $single['path']), '/'));
                                                 }
                                             @endphp
-                                            <img src="{{ asset( $path ) }}" >
+                                            <img src="{{ $previewUrl }}" >
                                         </figure>
                                         <div class="op-overlay-icon op-remove-file"><i class="icon-trash-2"></i></div>
                                         <input type="hidden" name="{{ $name }}" value="{{json_encode($single)}}" />

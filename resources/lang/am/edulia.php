@@ -13,6 +13,7 @@ return [
     'academic_year' => 'Academic Year',
     'about_area' => 'About Area',
     'only_allowed_and_max_size_is_3MB' => 'only .jpg,.png allowed and max size is 3MB',
+    'only_allowed_and_max_size_is_10MB' => 'Only .jpg, .jpeg, .png, .webp allowed. Max size is 10MB.',
     'about_area_main_image' => 'About Area Main Image',
     'about_area_medium_image' => 'About Area Medium Image',
     'about_area_small_image' => 'About Area Small Image',

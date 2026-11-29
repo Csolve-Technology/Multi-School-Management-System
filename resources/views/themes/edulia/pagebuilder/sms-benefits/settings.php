@@ -38,8 +38,8 @@ return [
         [
             'id' => 'sms_benefits_image',
             'type' => 'file',
-            'field_desc' => __('Recommended: landscape or portrait image, max 3MB'),
-            'max_size' => 3,
+            'field_desc' => __('edulia.only_allowed_and_max_size_is_10MB'),
+            'max_size' => 10,
             'ext' => ['jpg', 'jpeg', 'png', 'webp'],
             'label_title' => __('Right-side image (homepage mode)'),
         ],

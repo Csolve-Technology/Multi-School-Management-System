@@ -1388,13 +1388,20 @@ if (!function_exists('generalSetting')) {
 
         $cached = session()->get('generalSetting');
         if ($cached && (int) ($cached->school_id ?? 0) === $schoolId) {
-            return $cached;
+            // Refresh if theme was fixed in DB but session still has an empty theme
+            if (!empty($cached->active_theme)) {
+                return $cached;
+            }
+            session()->forget('generalSetting');
+        } else {
+            session()->forget('generalSetting');
         }
-
-        session()->forget('generalSetting');
 
         $generalSetting = SmGeneralSettings::where('school_id', $schoolId)->first();
         if ($generalSetting) {
+            if (empty($generalSetting->active_theme)) {
+                $generalSetting->active_theme = 'edulia';
+            }
             session()->put('generalSetting', $generalSetting);
         }
 
@@ -3992,9 +3999,11 @@ if (!function_exists('activeTheme')) {
     function activeTheme()
     {
         try {
-            return generalSetting()->active_theme;
-        } catch (\Exception $e) {
-            return null;
+            $theme = optional(generalSetting())->active_theme;
+            // Edulia is the city public-site theme; never return empty (breaks pagebuilder views).
+            return ($theme !== null && $theme !== '') ? $theme : 'edulia';
+        } catch (\Throwable $e) {
+            return 'edulia';
         }
     }
 }
@@ -4221,6 +4230,75 @@ if (!function_exists('defaultLogo')) {
         } else {
             return asset('public/uploads/settings/logo.png');
         }
+    }
+}
+
+if (!function_exists('pbMediaUrl')) {
+    /**
+     * Build a public URL for pagebuilder / optionbuilder media.
+     * Prefers reconstructing from stored disk path so local + live stay consistent
+     * even when saved thumbnail absolute URLs point at a wrong APP_URL.
+     *
+     * @param  mixed  $file  File array, JSON string, or pagesetting() file value
+     */
+    function pbMediaUrl($file): ?string
+    {
+        if (empty($file)) {
+            return null;
+        }
+
+        if (is_string($file)) {
+            $decoded = json_decode($file, true);
+            if (is_array($decoded)) {
+                $file = $decoded;
+            } else {
+                return str_replace(' ', '%20', $file);
+            }
+        }
+
+        if (!is_array($file)) {
+            return null;
+        }
+
+        // pagesetting() often returns [0 => [...file...]]
+        if (isset($file[0]) && (is_array($file[0]) || is_string($file[0]))) {
+            return pbMediaUrl($file[0]);
+        }
+
+        $path = isset($file['path']) ? ltrim(str_replace('\\', '/', (string) $file['path']), '/') : '';
+
+        if ($path !== '') {
+            // Already a public/theme asset path
+            if (str_starts_with($path, 'public/') || str_starts_with($path, 'theme/')) {
+                $rel = str_starts_with($path, 'public/') ? $path : 'public/' . $path;
+                return asset(dirname($rel) . '/' . rawurlencode(basename($rel)));
+            }
+
+            // Optionbuilder uploads land on the public disk: storage/app/public/{path}
+            // Infix exposes them as /public/storage/{path} (project root as APP_URL).
+            $diskFile = storage_path('app/public/' . $path);
+            $publicLink = public_path('storage/' . $path);
+
+            if (is_file($diskFile) || is_file($publicLink)) {
+                $rel = 'public/storage/' . $path;
+                return asset(dirname($rel) . '/' . rawurlencode(basename($rel)));
+            }
+
+            // File missing locally still emit the canonical URL (live may have the file)
+            $rel = 'public/storage/' . $path;
+            return asset(dirname($rel) . '/' . rawurlencode(basename($rel)));
+        }
+
+        if (!empty($file['thumbnail'])) {
+            $thumb = (string) $file['thumbnail'];
+            // Rewrite absolute /storage/... thumbnails to Infix /public/storage/...
+            if (preg_match('#^(https?://[^/]+)/(storage/)(.+)$#i', $thumb, $m)) {
+                $thumb = $m[1] . '/public/' . $m[2] . $m[3];
+            }
+            return str_replace(' ', '%20', $thumb);
+        }
+
+        return null;
     }
 }
 

@@ -1,15 +1,5 @@
 @php
-    $aboutImage = pagesetting('home_about_area_image');
-    $aboutImageUrl = null;
-    if (!empty($aboutImage[0]) && is_array($aboutImage[0])) {
-        $file = $aboutImage[0];
-        if (!empty($file['path'])) {
-            $relative = 'public/storage/' . ltrim(str_replace('\\', '/', $file['path']), '/');
-            $aboutImageUrl = asset(dirname($relative) . '/' . rawurlencode(basename($relative)));
-        } elseif (!empty($file['thumbnail'])) {
-            $aboutImageUrl = str_replace(' ', '%20', $file['thumbnail']);
-        }
-    }
+    $aboutImageUrl = pbMediaUrl(pagesetting('home_about_area_image'));
 @endphp
 <section class="section_padding about_us aio-about aio-home-about">
     <div class="container">

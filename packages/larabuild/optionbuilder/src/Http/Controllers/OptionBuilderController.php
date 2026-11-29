@@ -114,20 +114,26 @@ class OptionBuilderController extends Controller {
 
         $data = $request->all();
         $extensions = !empty($data['extensions']) ? $data['extensions'] : '.*';
+        // 10 MB default (KB). Field UI may be lower; this is the server ceiling.
+        $maxKb = 10 * 1024;
+
+        $rules = [
+            'files'   => 'required',
+            'files.*' => 'file|max:' . $maxKb,
+        ];
 
         if ($extensions != '*') {
+            $rules['files.*'] .= '|mimes:' . $extensions;
+        }
 
-            $validator = Validator::make($request->all(), [
-                'files.*'       => 'mimes:' . $extensions,
+        $validator = Validator::make($request->all(), $rules);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'title'         => __('optionbuilder::option_builder.error_title'),
+                'type'          => 'error',
+                'message'       => $validator->errors()->all(),
             ]);
-
-            if ($validator->fails()) {
-                return response()->json([
-                    'title'         => __('optionbuilder::option_builder.error_title'),
-                    'type'          => 'error',
-                    'message'       => $validator->errors()->all(),
-                ]);
-            }
         }
 
         if (!empty($data['files'])) {
@@ -136,7 +142,6 @@ class OptionBuilderController extends Controller {
                 if (is_file($file)) {
                     $ext        = $file->guessExtension();
                     $type       = 'file';
-                    $thumbnail  = 'public/vendor/optionbuilder/images/file-preview.png';
                     $orgName    = $file->getClientOriginalName();
                     $size       = filesize($file);
                     // Keep uploads URL-safe (spaces/special chars break page-builder previews).
@@ -146,18 +151,27 @@ class OptionBuilderController extends Controller {
                     $filepath   = $file->storeAs('optionbuilder/uploads', $fileName, 'public');
 
                     if (substr($file->getMimeType(), 0, 5) == 'image') {
-                        $type       = 'image';
-                        $thumbnail  = 'public/storage/' . $filepath;
+                        $type = 'image';
                     }
 
-                    array_push($arr, [
-                        'type'      => $type,
-                        'name'      => $orgName,
-                        'path'      => $filepath,
-                        'mime'      => $ext,
-                        'size'      => $size,
-                        'thumbnail' => asset(str_replace('\\', '/', $thumbnail)),
-                    ]);
+                    $media = [
+                        'type' => $type,
+                        'name' => $orgName,
+                        'path' => $filepath,
+                        'mime' => $ext,
+                        'size' => $size,
+                    ];
+
+                    // Canonical URL via helper (works local + live /public/storage paths)
+                    $media['thumbnail'] = function_exists('pbMediaUrl')
+                        ? pbMediaUrl($media)
+                        : asset('public/storage/' . str_replace('\\', '/', $filepath));
+
+                    if ($type !== 'image' || empty($media['thumbnail'])) {
+                        $media['thumbnail'] = asset('public/vendor/optionbuilder/images/file-preview.png');
+                    }
+
+                    array_push($arr, $media);
                 }
             }
         }

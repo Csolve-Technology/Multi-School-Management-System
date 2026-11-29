@@ -9,8 +9,8 @@ return [
         [
             'id'            => 'about_area_img_1',
             'type'          => 'file',
-            'field_desc' => __('edulia.only_allowed_and_max_size_is_3MB'),
-            'max_size' => 3, // size in MB
+            'field_desc' => __('edulia.only_allowed_and_max_size_is_10MB'),
+            'max_size' => 10, // size in MB
             'ext' => [
                 'jpg',
                 'jpeg',
@@ -61,8 +61,8 @@ return [
                 [
                     'id'            => 'item_image',
                     'type'          => 'file',
-                    'field_desc' => __('edulia.only_allowed_and_max_size_is_3MB'),
-                    'max_size' => 3, // size in MB
+                    'field_desc' => __('edulia.only_allowed_and_max_size_is_10MB'),
+                    'max_size' => 10, // size in MB
                     'ext' => [
                         'jpg',
                         'jpeg',

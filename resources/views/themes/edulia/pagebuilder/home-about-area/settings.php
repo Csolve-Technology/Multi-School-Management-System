@@ -9,8 +9,8 @@ return [
         [
             'id' => 'home_about_area_image',
             'type' => 'file',
-            'field_desc' => __('edulia.only_allowed_and_max_size_is_3MB'),
-            'max_size' => 3,
+            'field_desc' => __('edulia.only_allowed_and_max_size_is_10MB'),
+            'max_size' => 10,
             'ext' => ['jpg', 'jpeg', 'png', 'webp'],
             'label_title' => __('edulia.home_about_area_image'),
         ],

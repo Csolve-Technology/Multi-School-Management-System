@@ -21,8 +21,8 @@ class PageBuilderController extends Controller {
 
     public function __construct($theme='edulia', $theme_pb_path = 'views/themes/edulia/pagebuilder')
         {
-            $this->theme = activeTheme();
-            $this->theme_pb_path = 'views/themes/'.activeTheme().'/pagebuilder';
+            $this->theme = activeTheme() ?: 'edulia';
+            $this->theme_pb_path = 'views/themes/'.$this->theme.'/pagebuilder';
         }
 
     public function build($pageId, Request $request) {

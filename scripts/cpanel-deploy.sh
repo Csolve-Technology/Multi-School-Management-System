@@ -20,18 +20,27 @@ if [[ -f .htaccess.production ]] && grep -q 'RewriteBase /school/' .htaccess 2>/
   echo "==> Applied .htaccess.production"
 fi
 
-if command -v composer >/dev/null 2>&1; then
-  composer install --no-dev --optimize-autoloader --no-interaction
-else
-  echo "WARN: composer not in PATH; ensure vendor/ is present"
+# Composer is not available on this cPanel host — keep vendor/ in sync from
+# local/CI deploys (do not run composer install here).
+if [[ ! -f vendor/autoload.php ]]; then
+  echo "ERROR: vendor/autoload.php missing. Upload/sync the vendor directory from a machine that can run composer."
+  exit 1
 fi
+echo "==> Skipping composer (not available on server); using existing vendor/"
 
 php artisan migrate --force --no-interaction
+
+# Ensure public disk is web-accessible (About / pagebuilder images)
+mkdir -p storage/app/public/optionbuilder/uploads
+if [[ ! -e public/storage ]]; then
+  php artisan storage:link --force 2>/dev/null || ln -sfn ../storage/app/public public/storage
+  echo "==> Created public/storage link"
+fi
+chmod -R 775 storage bootstrap/cache public/storage 2>/dev/null || true
+
 php artisan config:clear
 php artisan cache:clear
 php artisan route:clear
 php artisan view:clear
-
-chmod -R 775 storage bootstrap/cache 2>/dev/null || true
 
 echo "==> Deploy finished OK"

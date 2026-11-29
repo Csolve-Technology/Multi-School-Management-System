@@ -2,20 +2,7 @@
     $heading = pagesetting('about_area_heading') ?: __('About the City Education Office');
     $description = pagesetting('about_area_description');
     $alignment = trim((string) pagesetting('alignment_left_right'));
-    $image = pagesetting('about_area_img_1');
-    $imageUrl = null;
-    if (is_array($image) && !empty($image[0])) {
-        $file = $image[0];
-        if (is_string($file)) {
-            $decoded = json_decode($file, true);
-            $file = is_array($decoded) ? $decoded : [];
-        }
-        if (!empty($file['path'])) {
-            $imageUrl = asset('public/storage/' . ltrim(str_replace('\\', '/', $file['path']), '/'));
-        } elseif (!empty($file['thumbnail'])) {
-            $imageUrl = $file['thumbnail'];
-        }
-    }
+    $imageUrl = pbMediaUrl(pagesetting('about_area_img_1'));
 @endphp
 <section class="section_padding about_us aio-about">
     <div class="container">
@@ -41,8 +28,8 @@
                             @foreach (pagesetting('about_area_list_items') as $item)
                                 <article class="aio-about__point">
                                     <div class="aio-about__point-icon" aria-hidden="true">
-                                        @if (!empty($item['item_image'][0]['thumbnail']))
-                                            <img src="{{ $item['item_image'][0]['thumbnail'] }}" alt="">
+                                        @if (pbMediaUrl($item['item_image'] ?? null))
+                                            <img src="{{ pbMediaUrl($item['item_image']) }}" alt="">
                                         @else
                                             <i class="fas fa-check"></i>
                                         @endif

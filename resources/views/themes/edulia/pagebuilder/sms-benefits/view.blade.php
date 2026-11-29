@@ -7,26 +7,7 @@
     $button = pagesetting('sms_benefits_button');
     $buttonLink = pagesetting('sms_benefits_button_link') ?: '/aboutus-page';
 
-    $image = pagesetting('sms_benefits_image');
-    $imageUrl = null;
-    if (is_array($image) && !empty($image[0])) {
-        $file = $image[0];
-        if (is_string($file)) {
-            $decoded = json_decode($file, true);
-            $file = is_array($decoded) ? $decoded : [];
-        }
-        $path = isset($file['path']) ? ltrim(str_replace('\\', '/', $file['path']), '/') : '';
-        if ($path !== '') {
-            if (str_starts_with($path, 'theme/') || str_starts_with($path, 'public/')) {
-                $imageUrl = asset(str_starts_with($path, 'public/') ? $path : 'public/' . $path);
-            } else {
-                $relative = 'public/storage/' . $path;
-                $imageUrl = asset(dirname($relative) . '/' . rawurlencode(basename($relative)));
-            }
-        } elseif (!empty($file['thumbnail'])) {
-            $imageUrl = str_replace(' ', '%20', $file['thumbnail']);
-        }
-    }
+    $imageUrl = pbMediaUrl(pagesetting('sms_benefits_image'));
 @endphp
 
 @if ($mode === 'home')
