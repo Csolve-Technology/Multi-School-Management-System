@@ -16,7 +16,7 @@
     }
 
     $logoUrl = defaultLogo($gs->logo ?? null);
-    $schoolName = 'MM City Education Office';
+    $schoolName = cityBrand('name', 'Mechara-Micheta City Education Office');
 @endphp
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}" @if (isset($ttl_rtl) && $ttl_rtl == 1) dir="rtl" class="rtl" @endif>
@@ -26,7 +26,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <link rel="icon" href="{{ asset($gs->favicon ?: 'public/uploads/settings/favicon.png') }}" type="image/png" />
-    <title>@lang('auth.reset_password')</title>
+    <title>{{ $schoolName }} — @lang('auth.reset_password')</title>
     <meta name="_token" content="{!! csrf_token() !!}" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -78,7 +78,7 @@
         }
 
         .aio-login .login_wrapper_logo {
-            margin: 0 auto 14px;
+            margin: 0 auto 6px;
             text-align: center;
         }
 
@@ -99,7 +99,7 @@
             font-size: 1.05rem;
             font-weight: 700;
             letter-spacing: -0.01em;
-            margin: 0 0 18px;
+            margin: 0 0 14px;
             text-align: center;
         }
 

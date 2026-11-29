@@ -4,7 +4,7 @@
             @if (count($menu->childs) > 0)
                 <li class="heading_main_menu_list">
                     <a href="index.php" class="heading_main_menu_list_link">
-                        {{ $menu->title }}
+                        {{ siteNavLabel($menu->title) }}
                     </a>
                     <ul class="heading_main_menu_list_dropdown">
                         @foreach ($menu->childs as $key => $sub_menu)
@@ -32,12 +32,12 @@
                                 >
                                     @if ($sub_menu->link == '/login')
                                         @if (!auth()->check())
-                                            {{ $sub_menu->title }}
+                                            {{ siteNavLabel($sub_menu->title) }}
                                         @else
                                             @lang('edulia.dashboard')
                                         @endif
                                     @else
-                                        {{ $sub_menu->title }}
+                                        {{ siteNavLabel($sub_menu->title) }}
                                         @if(count($sub_menu->childs) > 0)
                                             <i class="fa fa-caret-right"></i>
                                         @endif
@@ -72,12 +72,12 @@
                                                 >
                                                     @if ($child_sub_menu->link == '/login')
                                                         @if (!auth()->check())
-                                                            {{ $child_sub_menu->title }}
+                                                            {{ siteNavLabel($child_sub_menu->title) }}
                                                         @else
                                                             @lang('edulia.dashboard')
                                                         @endif
                                                     @else
-                                                        {{ $child_sub_menu->title }}
+                                                        {{ siteNavLabel($child_sub_menu->title) }}
                                                     @endif
                                                 </a>
                                             </li>
@@ -109,12 +109,12 @@
                         >
                         @if ($menu->link == '/login')
                             @if (!auth()->check())
-                                {{ $menu->title }}
+                                {{ siteNavLabel($menu->title) }}
                             @else
                                 @lang('edulia.dashboard')
                             @endif
                         @else
-                            {{ $menu->title }}
+                            {{ siteNavLabel($menu->title) }}
                         @endif
                     </a>
                 </li>

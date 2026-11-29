@@ -1315,7 +1315,7 @@
                     "3674574c2c": {
                         "settings": {
                             "footer-copy-right-text": {
-                                "value": "© 2026 MM City Education Office. All rights reserved.",
+                                "value": "© 2026 Mechara-Micheta City Education Office. All rights reserved.",
                                 "is_array": "0"
                             },
                             "footer-social-icons": {
@@ -1375,7 +1375,7 @@
                                 "is_array": "0"
                             },
                             "footer_contact_office_name": {
-                                "value": "MM City Education Office",
+                                "value": "Mechara-Micheta City Education Office",
                                 "is_array": "0"
                             },
                             "footer_contact_address": {
@@ -2428,22 +2428,22 @@
                                         "item_image": [
                                             "{\"type\":\"image\",\"name\":\"IMG_7629.JPG\",\"path\":\"optionbuilder/uploads/799504-26-2025_1136amIMG_7629.JPG\",\"mime\":\"jpg\",\"size\":1431414,\"thumbnail\":\"http://localhost/public/storage/optionbuilder/uploads/799504-26-2025_1136amIMG_7629.JPG\"}"
                                         ],
-                                        "item_heading": "Learn New Skills",
-                                        "item_description": "Skills deepen existing passions"
+                                        "item_heading": "Quality Education for All",
+                                        "item_description": "Supporting every learner across city schools with equal opportunity"
                                     },
                                     "1698660320403": {
                                         "item_image": [
                                             "{\"type\":\"image\",\"name\":\"feature-icon-2.png\",\"path\":\"optionbuilder\\/uploads\\/200111-10-2023_1204pmfeature-icon-2.png\",\"mime\":\"png\",\"size\":2292,\"thumbnail\":\"http:\\/\\/localhost\\/public\\/storage\\/optionbuilder\\/uploads\\/200111-10-2023_1204pmfeature-icon-2.png\"}"
                                         ],
-                                        "item_heading": "Expert Teacher",
-                                        "item_description": "Skills deepen existing passions"
+                                        "item_heading": "Strong School Leadership",
+                                        "item_description": "Empowering principals, teachers, and education offices together"
                                     },
                                     "1698660678027": {
                                         "item_image": [
                                             "{\"type\":\"image\",\"name\":\"feature-icon-3.png\",\"path\":\"optionbuilder\\/uploads\\/196311-10-2023_1204pmfeature-icon-3.png\",\"mime\":\"png\",\"size\":2057,\"thumbnail\":\"http:\\/\\/localhost\\/public\\/storage\\/optionbuilder\\/uploads\\/196311-10-2023_1204pmfeature-icon-3.png\"}"
                                         ],
-                                        "item_heading": "Online Degrees",
-                                        "item_description": "Skills deepen existing passions"
+                                        "item_heading": "Unified School System",
+                                        "item_description": "One platform connecting schools, families, and city management"
                                     }
                                 },
                                 "is_array": "1"

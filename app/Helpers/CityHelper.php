@@ -700,6 +700,102 @@ if (!function_exists('cityBrand')) {
     }
 }
 
+if (!function_exists('publicSiteSchoolId')) {
+    /**
+     * School used for public Frontend CMS languages/menus.
+     */
+    function publicSiteSchoolId(): int
+    {
+        if (app()->bound('school') && app('school')) {
+            return (int) app('school')->id;
+        }
+        if (function_exists('cityPublicWebsiteSchoolId')) {
+            return (int) cityPublicWebsiteSchoolId();
+        }
+        if (Auth::check()) {
+            return (int) Auth::user()->school_id;
+        }
+
+        return function_exists('cityPlatformSchoolId') ? cityPlatformSchoolId() : 1;
+    }
+}
+
+if (!function_exists('publicSiteLanguages')) {
+    /**
+     * Languages available on the public site — same SmLanguage rows as admin.
+     */
+    function publicSiteLanguages(?int $schoolId = null)
+    {
+        $schoolId = $schoolId ?: publicSiteSchoolId();
+
+        $langs = \App\SmLanguage::where('school_id', $schoolId)
+            ->orderByDesc('active_status')
+            ->orderBy('id')
+            ->get();
+
+        // Fallback: platform/template school languages if tenant has none
+        if ($langs->isEmpty() && function_exists('cityPlatformSchoolId')) {
+            $langs = \App\SmLanguage::where('school_id', cityPlatformSchoolId())
+                ->orderByDesc('active_status')
+                ->orderBy('id')
+                ->get();
+        }
+
+        return $langs;
+    }
+}
+
+if (!function_exists('siteNavLabel')) {
+    /**
+     * Translate a Frontend CMS nav title when a site.* key exists; otherwise keep DB title.
+     */
+    function siteNavLabel(?string $title): string
+    {
+        $title = trim((string) $title);
+        if ($title === '') {
+            return '';
+        }
+
+        $slug = \Illuminate\Support\Str::slug($title, '_');
+        $key = 'site.nav.' . $slug;
+        $translated = __($key);
+
+        return $translated !== $key ? $translated : $title;
+    }
+}
+
+if (!function_exists('siteLocaleShortLabel')) {
+    /**
+     * Compact label for the language switcher button.
+     */
+    function siteLocaleShortLabel($language, ?string $fallback = null): string
+    {
+        $code = is_object($language)
+            ? (string) ($language->language_universal ?? '')
+            : (string) $language;
+
+        $map = [
+            'en' => 'EN',
+            'am' => 'አማ',
+            'om' => 'OM',
+            'ar' => 'ع',
+            'bn' => 'বাং',
+            'fr' => 'FR',
+            'es' => 'ES',
+        ];
+
+        if (isset($map[$code])) {
+            return $map[$code];
+        }
+
+        if (is_object($language) && !empty($language->native)) {
+            return mb_substr((string) $language->native, 0, 3);
+        }
+
+        return strtoupper($fallback ?: ($code !== '' ? $code : 'EN'));
+    }
+}
+
 if (!function_exists('cityBrandColor')) {
     /**
      * Resolve one brand color from config/city_brand.php.

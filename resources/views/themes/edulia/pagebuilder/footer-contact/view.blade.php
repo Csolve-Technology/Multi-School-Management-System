@@ -1,7 +1,8 @@
 @php
     $generalSetting = generalSetting();
-    $heading = pagesetting('footer_contact_heading') ?: __('Contact & Address');
-    $officeName = pagesetting('footer_contact_office_name') ?: ($generalSetting->school_name ?? 'MM City Education Office');
+    $heading = pagesetting('footer_contact_heading') ?: __('site.contact_address');
+    $officeName = pagesetting('footer_contact_office_name')
+        ?: ($generalSetting->school_name ?? cityBrand('name', 'Mechara-Micheta City Education Office'));
     $address = pagesetting('footer_contact_address') ?: ($generalSetting->address ?? '');
     $phonePrimary = pagesetting('footer_contact_phone_primary') ?: ($generalSetting->phone ?? '');
     $phoneSecondary = pagesetting('footer_contact_phone_secondary') ?: '';

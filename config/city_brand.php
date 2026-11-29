@@ -19,7 +19,7 @@
 
 return [
 
-    'name' => env('CITY_BRAND_NAME', 'MM City Education Office'),
+    'name' => env('CITY_BRAND_NAME', 'Mechara-Micheta City Education Office'),
 
     'tagline' => env('CITY_BRAND_TAGLINE', 'All In One School Management System'),
 

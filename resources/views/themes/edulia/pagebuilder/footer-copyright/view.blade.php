@@ -2,7 +2,7 @@
     $copy = pagesetting('footer-copy-right-text');
     if (!$copy) {
         $year = date('Y');
-        $copy = "© {$year} MM City Education Office. All rights reserved.";
+        $copy = '© ' . $year . ' ' . cityBrand('name', 'Mechara-Micheta City Education Office') . '. All rights reserved.';
     }
 @endphp
 <div class="footer_copyright aio-footer-copy">

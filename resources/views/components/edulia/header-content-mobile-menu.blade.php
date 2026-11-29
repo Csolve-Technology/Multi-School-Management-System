@@ -16,10 +16,10 @@
 <div class="aio-mobile-nav">
     <div class="aio-mobile-nav__header">
         <a href="{{ url('/') }}" class="aio-mobile-nav__brand">
-            <img src="{{ $logoUrl }}" alt="MM City Education Office">
+            <img src="{{ $logoUrl }}" alt="{{ cityBrand('name', 'Mechara-Micheta City Education Office') }}">
             <span>
-                <strong>MM City Education Office</strong>
-                <small>{{ __('All In One School Management System') }}</small>
+                <strong>{{ cityBrand('name', 'Mechara-Micheta City Education Office') }}</strong>
+                <small>{{ __('site.tagline') }}</small>
             </span>
         </a>
         <a href="{{ $authHref }}" class="aio-mobile-nav__cta">
@@ -28,20 +28,20 @@
         </a>
     </div>
 
-    <nav class="aio-mobile-nav__menu" aria-label="{{ __('Main menu') }}">
+    <nav class="aio-mobile-nav__menu" aria-label="{{ __('site.main_menu') }}">
         <ul>
             @foreach ($menus as $menu)
                 @if (count($menu->childs) > 0)
                     <li class="has-submenu">
                         <a href="#" data-submenu="pages_{{ $menu->id }}">
-                            <span>{{ $menu->title }}</span>
+                            <span>{{ siteNavLabel($menu->title) }}</span>
                             <i class="ti-angle-right" aria-hidden="true"></i>
                         </a>
                         <div id="pages_{{ $menu->id }}" class="submenu">
                             <div class="submenu-header">
                                 <a href="#" data-submenu-close="pages_{{ $menu->id }}">
                                     <i class="ti ti-angle-left" aria-hidden="true"></i>
-                                    {{ $menu->title }}
+                                    {{ siteNavLabel($menu->title) }}
                                 </a>
                             </div>
                             <ul>
@@ -66,9 +66,9 @@
                                             >
                                             <span>
                                                 @if ($sub_menu->link == '/login')
-                                                    {{ auth()->check() ? __('edulia.dashboard') : $sub_menu->title }}
+                                                    {{ auth()->check() ? __('edulia.dashboard') : siteNavLabel($sub_menu->title) }}
                                                 @else
-                                                    {{ $sub_menu->title }}
+                                                    {{ siteNavLabel($sub_menu->title) }}
                                                 @endif
                                             </span>
                                             @if (count($sub_menu->childs) > 0)
@@ -80,7 +80,7 @@
                                                 <div class="submenu-header">
                                                     <a href="#" data-submenu-close="Events_{{ $sub_menu->id }}">
                                                         <i class="ti ti-angle-left" aria-hidden="true"></i>
-                                                        {{ $sub_menu->title }}
+                                                        {{ siteNavLabel($sub_menu->title) }}
                                                     </a>
                                                 </div>
                                                 <ul>
@@ -104,9 +104,9 @@
                                                                 @if ($child_sub_menu->type == 'customLink') href="{{ frontendMenuLink($child_sub_menu->link) }}" @endif
                                                                 >
                                                                 @if ($child_sub_menu->link == '/login')
-                                                                    {{ auth()->check() ? __('edulia.dashboard') : $child_sub_menu->title }}
+                                                                    {{ auth()->check() ? __('edulia.dashboard') : siteNavLabel($child_sub_menu->title) }}
                                                                 @else
-                                                                    {{ $child_sub_menu->title }}
+                                                                    {{ siteNavLabel($child_sub_menu->title) }}
                                                                 @endif
                                                             </a>
                                                         </li>
@@ -138,9 +138,9 @@
                             >
                             <span>
                                 @if ($menu->link == '/login')
-                                    {{ auth()->check() ? __('edulia.dashboard') : $menu->title }}
+                                    {{ auth()->check() ? __('edulia.dashboard') : siteNavLabel($menu->title) }}
                                 @else
-                                    {{ $menu->title }}
+                                    {{ siteNavLabel($menu->title) }}
                                 @endif
                             </span>
                         </a>
@@ -173,7 +173,7 @@
     <div class="aio-mobile-nav__footer">
         <a href="{{ url('/contact-us') }}" class="aio-mobile-nav__link">
             <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
-            <span>{{ __('Contact') }}</span>
+            <span>{{ __('site.contact') }}</span>
         </a>
         <a href="mailto:info@meahidalnur.com" class="aio-mobile-nav__link">
             <i class="fas fa-envelope" aria-hidden="true"></i>

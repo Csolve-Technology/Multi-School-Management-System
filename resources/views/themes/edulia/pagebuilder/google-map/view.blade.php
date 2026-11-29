@@ -4,7 +4,7 @@
     $editorHtml = pagesetting('google_map_editor');
     $editorText = trim(preg_replace('/\s+/', ' ', strip_tags((string) $editorHtml)));
 
-    $officeName = 'MM City Education Office';
+    $officeName = cityBrand('name', 'Mechara-Micheta City Education Office');
     $address = 'Mechara-Mechata City, East Oromia, Ethiopia';
     $phone = '+251 934 408 928';
     $email = 'info@meahidalnur.com';

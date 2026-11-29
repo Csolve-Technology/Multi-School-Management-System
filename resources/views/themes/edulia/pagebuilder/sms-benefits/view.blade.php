@@ -38,7 +38,7 @@
                     @endif
 
                     @if ($button)
-                        <a href="{{ url($buttonLink) }}" class="site_btn aio-sms-home__btn">{{ $button }}</a>
+                        <a href="{{ url($buttonLink) }}" class="site_btn aio-sms-home__btn">{{ siteNavLabel($button) }}</a>
                     @endif
                 </div>
 

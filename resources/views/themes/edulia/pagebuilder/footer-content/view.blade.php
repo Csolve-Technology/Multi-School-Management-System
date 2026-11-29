@@ -1,6 +1,6 @@
 @php
     $generalSetting = generalSetting();
-    $brandTitle = 'MM City All In One School Management System';
+    $brandTitle = cityBrand('name', 'Mechara-Micheta City Education Office');
     $aboutText = pagesetting('footer-right-content-text');
     if (is_string($aboutText)) {
         $aboutText = trim(strip_tags($aboutText));

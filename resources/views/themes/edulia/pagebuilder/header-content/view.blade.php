@@ -11,28 +11,16 @@
         $is_registration_permission = $reg_setting ? $reg_setting->registration_permission == 1 : false;
     }
 
-    $schoolId = app()->bound('school') ? app('school')->id : ($generalSetting->school_id ?? 1);
-    $preferredLocaleOrder = ['en', 'am', 'om'];
-    $siteLanguages = \App\SmLanguage::where('school_id', $schoolId)
-        ->whereIn('language_universal', $preferredLocaleOrder)
-        ->get()
-        ->sortBy(function ($lang) use ($preferredLocaleOrder) {
-            return array_search($lang->language_universal, $preferredLocaleOrder, true);
-        })
-        ->values();
-
-    if ($siteLanguages->isEmpty()) {
-        $siteLanguages = \App\SmLanguage::where('school_id', $schoolId)->orderBy('id')->get();
-    }
+    // Same language list as admin dashboard (SmLanguage for this school)
+    $siteLanguages = function_exists('publicSiteLanguages')
+        ? publicSiteLanguages()
+        : \App\SmLanguage::where('school_id', $generalSetting->school_id ?? 1)->orderBy('id')->get();
 
     $currentLocale = app()->getLocale();
     $currentLanguage = $siteLanguages->firstWhere('language_universal', $currentLocale) ?: $siteLanguages->first();
-    $currentLocaleLabel = strtoupper($currentLanguage->language_universal ?? $currentLocale);
-    if (($currentLanguage->language_universal ?? '') === 'am') {
-        $currentLocaleLabel = 'አማ';
-    } elseif (($currentLanguage->language_universal ?? '') === 'om') {
-        $currentLocaleLabel = 'OM';
-    }
+    $currentLocaleLabel = function_exists('siteLocaleShortLabel')
+        ? siteLocaleShortLabel($currentLanguage, $currentLocale)
+        : strtoupper($currentLanguage->language_universal ?? $currentLocale);
 @endphp
 <header class="heading aio-header">
     <div class="heading_sub">
@@ -42,7 +30,7 @@
                     <nav class="heading_sub_left">
                         <ul>
                             <li>
-                                <span>{{ __('All In One School Management System') }}</span>
+                                <span>{{ __('site.tagline') }}</span>
                             </li>
                             @if (!empty(pagesetting('header-left-menus')))
                                 @foreach(pagesetting('header-left-menus') as $rightMenu)
@@ -116,23 +104,23 @@
     </div>
     
     <div class="heading_mobile aio-mobile-bar">
-        <button type="button" class="aio-mobile-bar__toggle heading_mobile_thum" aria-label="{{ __('Open menu') }}">
+        <button type="button" class="aio-mobile-bar__toggle heading_mobile_thum" aria-label="{{ __('site.open_menu') }}">
             <span class="aio-mobile-bar__burger" aria-hidden="true">
                 <i></i><i></i><i></i>
             </span>
         </button>
 
         <a href="{{ url('/') }}" class="aio-mobile-bar__brand heading_logo">
-            <img src="{{ pagesetting('header_menu_image') ? pagesetting('header_menu_image')[0]['thumbnail'] : defaultLogo($generalSetting->logo) }}" alt="MM City Education Office">
+            <img src="{{ pagesetting('header_menu_image') ? pagesetting('header_menu_image')[0]['thumbnail'] : defaultLogo($generalSetting->logo) }}" alt="{{ cityBrand('name', 'Mechara-Micheta City Education Office') }}">
             <span class="aio-mobile-bar__brand-text">
-                <strong>MM City</strong>
-                <small>{{ __('Education Office') }}</small>
+                <strong>{{ __('site.brand_short') }}</strong>
+                <small>{{ __('site.education_office') }}</small>
             </span>
         </a>
 
         <div class="aio-mobile-bar__actions">
             @if (!empty(pagesetting('header_menu_search')) && pagesetting('header_menu_search') == 1)
-                <button type="button" class="aio-mobile-bar__icon-btn" data-mobile-search aria-label="{{ __('Search') }}">
+                <button type="button" class="aio-mobile-bar__icon-btn" data-mobile-search aria-label="{{ __('site.search') }}">
                     <i class="far fa-search" aria-hidden="true"></i>
                 </button>
             @endif
@@ -145,15 +133,10 @@
                     </button>
                     <div class="aio-lang-switch__menu" hidden>
                         @foreach ($siteLanguages as $lang)
-                            @php
-                                $code = $lang->language_universal;
-                                $short = strtoupper($code);
-                                if ($code === 'am') { $short = 'አማ'; }
-                                if ($code === 'om') { $short = 'OM'; }
-                            @endphp
+                            @php $code = $lang->language_universal; @endphp
                             <a href="{{ url('locale/' . $code) }}"
                                class="aio-lang-switch__item {{ $code === $currentLocale ? 'is-active' : '' }}">
-                                <span class="aio-lang-switch__code">{{ $short }}</span>
+                                <span class="aio-lang-switch__code">{{ siteLocaleShortLabel($lang) }}</span>
                                 <span class="aio-lang-switch__name">{{ $lang->native ?: $lang->language_name }}</span>
                             </a>
                         @endforeach
@@ -166,7 +149,7 @@
             <div class="input-control">
                 <label for="search" class="input-control-icon"><i class="far fa-search"></i></label>
                 <input type="search" name="search" id="search" class="input-control-input"
-                    placeholder="{{ pagesetting('header_menu_search_placeholder') ?: __('Search') }}" required>
+                    placeholder="{{ pagesetting('header_menu_search_placeholder') ?: __('site.search') }}" required>
             </div>
         </form>
     </div>
@@ -177,11 +160,11 @@
                 <div class="col-lg-3 col-md-3 my-auto">
                     <div class="d-flex align-items-center">
                         <a href="{{url('/')}}" class="heading_main_logo mobile-menu-left">
-                            <img src="{{pagesetting('header_menu_image') ? pagesetting('header_menu_image')[0]['thumbnail'] : defaultLogo($generalSetting->logo) }}" alt="{{ $generalSetting->school_name ?? 'City Education Office' }}">
+                            <img src="{{pagesetting('header_menu_image') ? pagesetting('header_menu_image')[0]['thumbnail'] : defaultLogo($generalSetting->logo) }}" alt="{{ cityBrand('name', 'Mechara-Micheta City Education Office') }}">
                         </a>
                         <div class="aio-brand-text">
-                            <strong>MM City Education Office</strong>
-                            <span>All In One School Management System</span>
+                            <strong>{{ cityBrand('name', 'Mechara-Micheta City Education Office') }}</strong>
+                            <span>{{ __('site.tagline') }}</span>
                         </div>
                     </div>
                 </div>
@@ -199,15 +182,10 @@
                                 </button>
                                 <div class="aio-lang-switch__menu" hidden>
                                     @foreach ($siteLanguages as $lang)
-                                        @php
-                                            $code = $lang->language_universal;
-                                            $short = strtoupper($code);
-                                            if ($code === 'am') { $short = 'አማ'; }
-                                            if ($code === 'om') { $short = 'OM'; }
-                                        @endphp
+                                        @php $code = $lang->language_universal; @endphp
                                         <a href="{{ url('locale/' . $code) }}"
                                            class="aio-lang-switch__item {{ $code === $currentLocale ? 'is-active' : '' }}">
-                                            <span class="aio-lang-switch__code">{{ $short }}</span>
+                                            <span class="aio-lang-switch__code">{{ siteLocaleShortLabel($lang) }}</span>
                                             <span class="aio-lang-switch__name">{{ $lang->native ?: $lang->language_name }}</span>
                                         </a>
                                     @endforeach
@@ -218,7 +196,7 @@
                         @if (!empty(pagesetting('header_menu_search')) && pagesetting('header_menu_search') == 1)
                             <form action='#' methods='GET' class="heading_main_search">
                                 <div class="input-control">
-                                    <input type="search" class="input-control-input" placeholder='{{pagesetting('header_menu_search_placeholder')}}' required>
+                                    <input type="search" class="input-control-input" placeholder='{{ pagesetting('header_menu_search_placeholder') ?: __('site.search') }}' required>
                                     <button type='submit' class="input-control-icon"><i class="far fa-search"></i></button>
                                 </div>
                             </form>

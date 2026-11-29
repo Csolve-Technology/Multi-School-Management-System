@@ -909,22 +909,22 @@
                                 "item_image": [
                                     "{\"type\":\"image\",\"name\":\"feature-icon-1.png\",\"path\":\"optionbuilder\/uploads\/857511-10-2023_1204pmfeature-icon-1.png\",\"mime\":\"png\",\"size\":2208,\"thumbnail\":\"[App_url]/public\/storage\/optionbuilder\/uploads\/857511-10-2023_1204pmfeature-icon-1.png\"}"
                                 ],
-                                "item_heading": "Learn New Skills",
-                                "item_description": "Skills deepen existing passions"
+                                "item_heading": "Quality Education for All",
+                                "item_description": "Supporting every learner across city schools with equal opportunity"
                             },
                             "1698660320403": {
                                 "item_image": [
                                     "{\"type\":\"image\",\"name\":\"feature-icon-2.png\",\"path\":\"optionbuilder\/uploads\/200111-10-2023_1204pmfeature-icon-2.png\",\"mime\":\"png\",\"size\":2292,\"thumbnail\":\"[App_url]/public\/storage\/optionbuilder\/uploads\/200111-10-2023_1204pmfeature-icon-2.png\"}"
                                 ],
-                                "item_heading": "Expert Teacher",
-                                "item_description": "Skills deepen existing passions"
+                                "item_heading": "Strong School Leadership",
+                                "item_description": "Empowering principals, teachers, and education offices together"
                             },
                             "1698660678027": {
                                 "item_image": [
                                     "{\"type\":\"image\",\"name\":\"feature-icon-3.png\",\"path\":\"optionbuilder\/uploads\/196311-10-2023_1204pmfeature-icon-3.png\",\"mime\":\"png\",\"size\":2057,\"thumbnail\":\"[App_url]/public\/storage\/optionbuilder\/uploads\/196311-10-2023_1204pmfeature-icon-3.png\"}"
                                 ],
-                                "item_heading": "Online Degrees",
-                                "item_description": "Skills deepen existing passions"
+                                "item_heading": "Unified School System",
+                                "item_description": "One platform connecting schools, families, and city management"
                             }
                         },
                         "is_array": "1"

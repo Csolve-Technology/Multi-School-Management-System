@@ -17,10 +17,10 @@ return [
         [
             'id' => 'footer_contact_office_name',
             'type' => 'text',
-            'value' => 'MM City Education Office',
+            'value' => 'Mechara-Micheta City Education Office',
             'class' => '',
             'label_title' => __('Office name'),
-            'placeholder' => __('MM City Education Office'),
+            'placeholder' => __('Mechara-Micheta City Education Office'),
         ],
         [
             'id' => 'footer_contact_address',

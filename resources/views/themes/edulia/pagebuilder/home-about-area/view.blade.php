@@ -7,13 +7,13 @@
             <div class="col-lg-5 col-md-6">
                 @if ($aboutImageUrl)
                     <div class="aio-home-about__media">
-                        <img src="{{ $aboutImageUrl }}" alt="{{ __('About') }}">
+                        <img src="{{ $aboutImageUrl }}" alt="{{ __('site.about') }}">
                     </div>
                 @endif
             </div>
             <div class="col-lg-6 offset-lg-1 col-md-6">
                 <div class="aio-home-about__content">
-                    <span class="section_title_meta">{{ __('About') }}</span>
+                    <span class="section_title_meta">{{ __('site.about') }}</span>
                     <h3>{{ pagesetting('home_about_area_header') }}</h3>
                     <div class="aio-home-about__desc">{!! pagesetting('home_about_area_description') !!}</div>
                     @if (!empty(pagesetting('home_about_area_items')))
@@ -31,7 +31,7 @@
                             </a>
                         @endif
                         @if (!empty(pagesetting('home_about_area_button')))
-                            <a href="{{ pagesetting('home_about_area_button_link') }}" class="site_btn">{{ pagesetting('home_about_area_button') }}</a>
+                            <a href="{{ pagesetting('home_about_area_button_link') }}" class="site_btn">{{ siteNavLabel(pagesetting('home_about_area_button')) }}</a>
                         @endif
                     </div>
                 </div>
