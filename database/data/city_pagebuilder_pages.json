@@ -1,0 +1,2744 @@
+{
+    "exported_at": "2026-11-29T09:41:07+00:00",
+    "source": "local",
+    "pages": [
+        {
+            "slug": "aboutus-page",
+            "name": "About",
+            "title": "About",
+            "description": "About",
+            "settings": {
+                "grids": [
+                    {
+                        "grid": "12x1",
+                        "position": "0",
+                        "grid_id": "gBc5f20d2d4",
+                        "data": [
+                            [
+                                {
+                                    "id": "366g373cd7",
+                                    "section_id": "header-breadcumb",
+                                    "position": "0"
+                                }
+                            ]
+                        ]
+                    },
+                    {
+                        "grid": "12x1",
+                        "position": "1",
+                        "grid_id": "gAboutf7b34f76",
+                        "data": [
+                            [
+                                {
+                                    "id": "36b9723308",
+                                    "section_id": "about-section",
+                                    "position": "0"
+                                }
+                            ]
+                        ]
+                    },
+                    {
+                        "grid": "12x1",
+                        "position": "2",
+                        "grid_id": "gMvva56b056e",
+                        "data": [
+                            [
+                                {
+                                    "id": "aioMvvAbout01",
+                                    "section_id": "mission-vision-values",
+                                    "position": "0"
+                                }
+                            ]
+                        ]
+                    },
+                    {
+                        "grid": "12x1",
+                        "position": "3",
+                        "grid_id": "gLead33251d44",
+                        "data": [
+                            [
+                                {
+                                    "id": "aioAboutLead01",
+                                    "section_id": "speech-slider",
+                                    "position": "0"
+                                }
+                            ]
+                        ]
+                    },
+                    {
+                        "grid": "12x1",
+                        "position": "4",
+                        "grid_id": "gSmsad9ebeb8",
+                        "data": [
+                            [
+                                {
+                                    "id": "aioSmsFull01",
+                                    "section_id": "sms-benefits",
+                                    "position": "0"
+                                }
+                            ]
+                        ]
+                    },
+                    {
+                        "grid": "12x1",
+                        "position": "5",
+                        "grid_id": "gCnt052601ce",
+                        "data": [
+                            [
+                                {
+                                    "id": "366g3bc4be",
+                                    "section_id": "counter",
+                                    "position": "0"
+                                }
+                            ]
+                        ]
+                    },
+                    {
+                        "grid": "6x2",
+                        "position": "6",
+                        "grid_id": "gCtabe379170",
+                        "data": [
+                            [
+                                {
+                                    "id": "36b976ddbg",
+                                    "section_id": "cta",
+                                    "position": "0"
+                                }
+                            ],
+                            [
+                                {
+                                    "id": "366g5d60dc",
+                                    "section_id": "faqs",
+                                    "position": "0"
+                                }
+                            ]
+                        ]
+                    }
+                ],
+                "section_data": {
+                    "3667jg44be": {
+                        "settings": {
+                            "about_area_heading": {
+                                "value": "When Ambition Meets Opportunity.",
+                                "is_array": "0"
+                            },
+                            "about_area_description": {
+                                "value": "Explore new skills, deepen existing passions, and get lost creativity What you find just might surprise and inspire you. With so much to explore isn’t existing passions, and get lost in creativity.",
+                                "is_array": "0"
+                            },
+                            "about_area_list_items": {
+                                "value": {
+                                    "7051697791406": {
+                                        "item_heading": "International Certification",
+                                        "item_description": "You can start and finish one of these popular courses in under our site"
+                                    }
+                                },
+                                "is_array": "1"
+                            }
+                        }
+                    },
+                    "366g373cd7": {
+                        "settings": {
+                            "header_bg_image": {
+                                "value": [
+                                    "{\"type\":\"image\",\"name\":\"hero-bg-2.jpg\",\"path\":\"optionbuilder\\/uploads\\/794411-10-2023_1250pmhero-bg-2.jpg\",\"mime\":\"jpg\",\"size\":90795,\"thumbnail\":\"http:\\/\\/localhost\\/public\\/storage\\/optionbuilder\\/uploads\\/794411-10-2023_1250pmhero-bg-2.jpg\"}"
+                                ],
+                                "is_array": "1"
+                            },
+                            "left_title": {
+                                "value": "About Us",
+                                "is_array": "0"
+                            },
+                            "right_home": {
+                                "value": "Home",
+                                "is_array": "0"
+                            },
+                            "right_content_title": {
+                                "value": "About the City Education Office",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "366g37339i": {
+                        "styles": {
+                            "content_width": "",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "px",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": ""
+                        }
+                    },
+                    "366g385d5j": {
+                        "settings": {
+                            "speech_user_image": {
+                                "value": [
+                                    "{\"type\":\"image\",\"name\":\"filan logo 3d.png\",\"path\":\"optionbuilder\\/uploads\\/762011-28-2026_0320pmfilan-logo-3d.png\",\"mime\":\"png\",\"size\":1440207,\"thumbnail\":\"http:\\/\\/localhost\\/Multi-School-Management-System\\/public\\/storage\\/optionbuilder\\/uploads\\/762011-28-2026_0320pmfilan-logo-3d.png\"}"
+                                ],
+                                "is_array": "1"
+                            },
+                            "speech_heading": {
+                                "value": "Director",
+                                "is_array": "0"
+                            },
+                            "speech_user_name": {
+                                "value": "Mustefa Adam",
+                                "is_array": "0"
+                            },
+                            "speech_user_designation": {
+                                "value": "Director, Mechara Micheta City School Director",
+                                "is_array": "0"
+                            },
+                            "speech_description": {
+                                "value": "<p class=\"isSelectedEnd\">It is my great pleasure and privilege to welcome you to <strong>Mechara Micheta City School</strong> as we begin another academic year.</p><p class=\"isSelectedEnd\">Our school is committed to providing quality education and creating an environment where every student has the opportunity to gain strong academic knowledge, develop essential skills, and achieve their full potential.</p><p class=\"isSelectedEnd\">At Mechara Micheta City School, our main focus is <strong>academic excellence</strong>. We aim to build strong foundations in all subjects while encouraging critical thinking, creativity, problem-solving, communication, and independent learning.</p><p class=\"isSelectedEnd\">Our dedicated teachers play an important role in guiding and supporting students throughout their education. Through effective teaching, regular assessment, academic support, and active classroom participation, we work to improve student performance and prepare our learners for higher education and future careers.</p><p class=\"isSelectedEnd\">Dear students, your academic success depends on your commitment and consistent effort. Attend your classes regularly, listen carefully, ask questions, complete your assignments, read widely, and never stop improving your knowledge and skills.</p><p class=\"isSelectedEnd\">Dear parents, your cooperation and support are essential to your children's academic progress. By working closely with teachers and the school, we can create better opportunities for every student to succeed.</p><p class=\"isSelectedEnd\">Let us work together to make <strong>Mechara Micheta City School</strong> a center of academic excellence, where students learn, achieve, develop their abilities, and prepare confidently for the future.</p><p data-start=\"491\" data-end=\"539\" class=\"\"><em data-start=\"491\" data-end=\"539\"></em></p><p><strong>Thank you for your trust, cooperation, and support. I wish all our students a successful, productive, and rewarding academic year.</strong></p>",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "366g3842j5": {
+                        "styles": {
+                            "content_width": "",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "px",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": ""
+                        }
+                    },
+                    "366g387i30": {
+                        "settings": {
+                            "speech_user_image": {
+                                "value": [
+                                    "{\"type\":\"image\",\"name\":\"photo_2025-04-26_12-41-49.jpg\",\"path\":\"optionbuilder\\/uploads\\/198004-26-2025_1242pmphoto_2025-04-26_12-41-49.jpg\",\"mime\":\"jpg\",\"size\":79382,\"thumbnail\":\"http:\\/\\/localhost\\/public\\/storage\\/optionbuilder\\/uploads\\/198004-26-2025_1242pmphoto_2025-04-26_12-41-49.jpg\"}"
+                                ],
+                                "is_array": "1"
+                            },
+                            "speech_heading": {
+                                "value": "Founder Speech",
+                                "is_array": "0"
+                            },
+                            "speech_user_name": {
+                                "value": "Sheik Abdusalam",
+                                "is_array": "0"
+                            },
+                            "speech_user_designation": {
+                                "value": "Founder, Meahidal-Nur School",
+                                "is_array": "0"
+                            },
+                            "speech_description": {
+                                "value": "<p data-start=\"1867\" data-end=\"1915\" class=\"\"><em data-start=\"1867\" data-end=\"1915\">Assalamu Alaikum Wa Rahmatullahi Wa Barakatuh.</em></p><p data-start=\"1917\" data-end=\"2064\" class=\"\">It is with great pleasure that I welcome all our new and returning students, staff, and parents to another promising academic year at Meahidal-Nur.</p><p data-start=\"2066\" data-end=\"2304\" class=\"\">Our school is deeply rooted in a tradition of excellence—academic excellence balanced with the nurturing of Islamic character. Every subject we teach, every lesson we deliver, is designed not only to strengthen the mind but also the soul.</p><p data-start=\"2306\" data-end=\"2473\" class=\"\">To our students: Embrace learning with an open heart. Seek knowledge as an act of worship. Grow not only in understanding but also in compassion, leadership, and iman.</p><p data-start=\"2475\" data-end=\"2621\" class=\"\">To our esteemed faculty: Let us continue to inspire, to challenge, and to model the highest values of integrity and kindness in every interaction.</p><p data-start=\"2623\" data-end=\"2774\" class=\"\">To our dear parents: You are our partners in this blessed mission. Your engagement, your dua, and your encouragement fuel the success of your children.</p><p data-start=\"2776\" data-end=\"2872\" class=\"\">Together, let us strive for excellence, rooted in faith and destined for greatness, Insha'Allah.</p>",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "366g39d63j": {
+                        "settings": {
+                            "about_area_img_1": {
+                                "value": [
+                                    "{\"type\":\"image\",\"name\":\"about-img-4.jpg\",\"path\":\"optionbuilder/uploads/742511-10-2023_1252pmabout-img-4.jpg\",\"mime\":\"jpg\",\"size\":62937,\"thumbnail\":\"http://localhost/public/storage/optionbuilder/uploads/742511-10-2023_1252pmabout-img-4.jpg\"}"
+                                ],
+                                "is_array": "1"
+                            },
+                            "about_area_img_3": {
+                                "value": [
+                                    "{\"type\":\"image\",\"name\":\"about-img-2.jpg\",\"path\":\"optionbuilder/uploads/756311-10-2023_1252pmabout-img-2.jpg\",\"mime\":\"jpg\",\"size\":37688,\"thumbnail\":\"http://localhost/public/storage/optionbuilder/uploads/756311-10-2023_1252pmabout-img-2.jpg\"}"
+                                ],
+                                "is_array": "1"
+                            },
+                            "about_area_img_2": {
+                                "value": [
+                                    "{\"type\":\"image\",\"name\":\"about-img-3.jpg\",\"path\":\"optionbuilder/uploads/775411-10-2023_1252pmabout-img-3.jpg\",\"mime\":\"jpg\",\"size\":6167,\"thumbnail\":\"http://localhost/public/storage/optionbuilder/uploads/775411-10-2023_1252pmabout-img-3.jpg\"}"
+                                ],
+                                "is_array": "1"
+                            },
+                            "about_area_heading": {
+                                "value": "When Ambition Meets Opportunity.",
+                                "is_array": "0"
+                            },
+                            "about_area_description": {
+                                "value": "Explore new skills, deepen existing passions, and get lost creativity What you find just might surprise and inspire you. With so much to explore isn’t existing passions, and get lost in creativity.",
+                                "is_array": "0"
+                            },
+                            "about_area_list_items": {
+                                "value": {
+                                    "6731698315149": {
+                                        "item_image": [
+                                            "{\"type\":\"image\",\"name\":\"feature-icon-1.png\",\"path\":\"optionbuilder/uploads/980711-10-2023_1252pmfeature-icon-1.png\",\"mime\":\"png\",\"size\":2208,\"thumbnail\":\"http://localhost/public/storage/optionbuilder/uploads/980711-10-2023_1252pmfeature-icon-1.png\"}"
+                                        ],
+                                        "item_heading": "International Certification",
+                                        "item_description": "You can start and finish one of these popular courses in under our site"
+                                    },
+                                    "1698315250693": {
+                                        "item_image": [
+                                            "{\"type\":\"image\",\"name\":\"feature-icon-2.png\",\"path\":\"optionbuilder/uploads/270411-10-2023_1252pmfeature-icon-2.png\",\"mime\":\"png\",\"size\":2292,\"thumbnail\":\"http://localhost/public/storage/optionbuilder/uploads/270411-10-2023_1252pmfeature-icon-2.png\"}"
+                                        ],
+                                        "item_heading": "World’s Best Curriculum",
+                                        "item_description": "You can start and finish one of these popular courses in under our site"
+                                    }
+                                },
+                                "is_array": "1"
+                            }
+                        }
+                    },
+                    "366g39ca4e": {
+                        "styles": {
+                            "content_width": "",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "px",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": ""
+                        }
+                    },
+                    "366g3b0e3b": {
+                        "settings": {
+                            "about_info_heading": {
+                                "value": "Our Education System Works For You.",
+                                "is_array": "0"
+                            },
+                            "about_info_description": {
+                                "value": "Explore new skills, deepen existing passions, and get lost creativity What you find just might surprise and inspire you. Explore new skills, deepen existing passions, and get lost creativity. What you find just might surprise and inspire you. With so much to explore isn’t existing passions, and get lost in creativity.",
+                                "is_array": "0"
+                            },
+                            "about_info_img": {
+                                "value": [
+                                    "{\"type\":\"image\",\"name\":\"about-img-5.jpg\",\"path\":\"optionbuilder/uploads/667211-10-2023_1253pmabout-img-5.jpg\",\"mime\":\"jpg\",\"size\":34767,\"thumbnail\":\"http://localhost/public/storage/optionbuilder/uploads/667211-10-2023_1253pmabout-img-5.jpg\"}"
+                                ],
+                                "is_array": "1"
+                            }
+                        }
+                    },
+                    "366g3aiidh": {
+                        "styles": {
+                            "content_width": "",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "px",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": ""
+                        }
+                    },
+                    "366g3b8ii9": {
+                        "styles": {
+                            "content_width": "",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "px",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": ""
+                        }
+                    },
+                    "366g3bc4be": {
+                        "settings": {
+                            "counter_heading": {
+                                "value": "What Will You Achieve at Mechara Micheta City School?",
+                                "is_array": "0"
+                            },
+                            "counter_description": {
+                                "value": "<span style=\"font-family: Inter, sans-serif; text-align: center; background-color: rgb(64, 104, 252);\">Explore new knowledge, strengthen your talents, and discover your true potential.</span><br data-start=\"318\" data-end=\"321\" style=\"font-family: Inter, sans-serif; text-align: center; background-color: rgb(64, 104, 252);\"><span style=\"font-family: Inter, sans-serif; text-align: center; background-color: rgb(64, 104, 252);\">At Mechara Micheta City School, every student is encouraged to dream bigger, learn deeper, and grow stronger—with inspiring teachers, exciting projects, and a vibrant school community.</span>",
+                                "is_array": "0"
+                            },
+                            "view_course_button": {
+                                "value": "View ACADEMICS",
+                                "is_array": "0"
+                            },
+                            "view_course_button_link": {
+                                "value": "/course",
+                                "is_array": "0"
+                            },
+                            "contact_us_button": {
+                                "value": "Contact Us",
+                                "is_array": "0"
+                            },
+                            "contact_us_button_link": {
+                                "value": "/contact-us",
+                                "is_array": "0"
+                            },
+                            "counter_list_items": {
+                                "value": {
+                                    "7481698315460": {
+                                        "item_number": "20000",
+                                        "item_heading": "Total Students Enrolled"
+                                    },
+                                    "1698315486005": {
+                                        "item_number": "265",
+                                        "item_heading": "Expert teachers"
+                                    },
+                                    "1698315507462": {
+                                        "item_number": "50",
+                                        "item_heading": "Total Class"
+                                    },
+                                    "1698315526736": {
+                                        "item_number": "15000",
+                                        "item_heading": "Graduated Students"
+                                    }
+                                },
+                                "is_array": "1"
+                            }
+                        }
+                    },
+                    "366g3c7821": {
+                        "settings": {
+                            "testimonial_sub_heading": {
+                                "value": "#CLIENT TESTIMONIAL",
+                                "is_array": "0"
+                            },
+                            "testimonial_heading": {
+                                "value": "What Clients Say About Us",
+                                "is_array": "0"
+                            },
+                            "testionmonial_count": {
+                                "value": "3",
+                                "is_array": "0"
+                            },
+                            "testionmonial_sorting": {
+                                "value": "asc",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "366g3c3871": {
+                        "styles": {
+                            "content_width": "",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "px",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": ""
+                        }
+                    },
+                    "366g58a15i": {
+                        "settings": {
+                            "teacher_sub_heading": {
+                                "value": "Teachers",
+                                "is_array": "0"
+                            },
+                            "teacher_heading": {
+                                "value": "Our Expart Teachers",
+                                "is_array": "0"
+                            },
+                            "teacher_count": {
+                                "value": "4",
+                                "is_array": "0"
+                            },
+                            "teacher_area_column": {
+                                "value": "3",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "366g588g41": {
+                        "styles": {
+                            "content_width": "",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "px",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": ""
+                        }
+                    },
+                    "366g5d42a4": {
+                        "settings": {
+                            "online_admission_header": {
+                                "value": "Online Admission going on session 2022-23",
+                                "is_array": "0"
+                            },
+                            "online_admission_header_description": {
+                                "value": "Explore new skills, deepen existing passions, and get lost creativity what you find just might surprise and inspire you.",
+                                "is_array": "0"
+                            },
+                            "online_admission_button": {
+                                "value": "Online Admission",
+                                "is_array": "0"
+                            },
+                            "online_admission_link": {
+                                "value": "#",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "366g5d3e2e": {
+                        "styles": {
+                            "content_width": "",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "px",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": ""
+                        }
+                    },
+                    "366g5d60dc": {
+                        "settings": {
+                            "faqs_heading": {
+                                "value": "Frequently Asked Questions",
+                                "is_array": "0"
+                            },
+                            "faq_datas": {
+                                "value": {
+                                    "621698322131": {
+                                        "faq_question": "To test new additions to the design system before going live, Infix Education can",
+                                        "faq_answer": "<ol start=\"1\" class=\"listtype-number listindent1 list-number1\" style=\"list-style-type: decimal;\"><li><span class=\" author-d-1gg9uz65z1iz85zgdz68zmqkz84zo2qowz80zsz78zz72zz122zz85zauz85zz84zz80zz65zz88zqj38z87zz67zez72ziz70zaaxz85zfsz81za\">Conduct User Acceptance Testing</span><span class=\" author-d-1gg9uz65z1iz85zgdz68zmqkz84zo2qowz80zsz78zz72zz122zz85zauz85zz84zz80zz65zz88zqj38z87zz67zez72ziz70zaaxz85zfsz81za s-lparen\"> </span><span class=\" author-d-1gg9uz65z1iz85zgdz68zmqkz84zo2qowz80zsz78zz72zz122zz85zauz85zz84zz80zz65zz88zqj38z87zz67zez72ziz70zaaxz85zfsz81za h-lparen\">(UAT)</span><span class=\" author-d-1gg9uz65z1iz85zgdz68zmqkz84zo2qowz80zsz78zz72zz122zz85zauz85zz84zz80zz65zz88zqj38z87zz67zez72ziz70zaaxz85zfsz81za\"> with select users for feedback.</span></li><li><span class=\" author-d-1gg9uz65z1iz85zgdz68zmqkz84zo2qowz80zsz78zz72zz122zz85zauz85zz84zz80zz65zz88zqj38z87zz67zez72ziz70zaaxz85zfsz81za\">Implement a beta testing phase for real-world user exploration.</span></li><li><span class=\" author-d-1gg9uz65z1iz85zgdz68zmqkz84zo2qowz80zsz78zz72zz122zz85zauz85zz84zz80zz65zz88zqj38z87zz67zez72ziz70zaaxz85zfsz81za\">Perform A/B testing to compare with existing design elements.</span></li><li><span class=\" author-d-1gg9uz65z1iz85zgdz68zmqkz84zo2qowz80zsz78zz72zz122zz85zauz85zz84zz80zz65zz88zqj38z87zz67zez72ziz70zaaxz85zfsz81za\">Ensure cross-browser and device compatibility.</span></li><li><span class=\" author-d-1gg9uz65z1iz85zgdz68zmqkz84zo2qowz80zsz78zz72zz122zz85zauz85zz84zz80zz65zz88zqj38z87zz67zez72ziz70zaaxz85zfsz81za\">Test for performance and accessibility.</span></li><li><span class=\" author-d-1gg9uz65z1iz85zgdz68zmqkz84zo2qowz80zsz78zz72zz122zz85zauz85zz84zz80zz65zz88zqj38z87zz67zez72ziz70zaaxz85zfsz81za\">Conduct thorough code and documentation reviews.</span></li><li><span class=\" author-d-1gg9uz65z1iz85zgdz68zmqkz84zo2qowz80zsz78zz72zz122zz85zauz85zz84zz80zz65zz88zqj38z87zz67zez72ziz70zaaxz85zfsz81za\">Utilize a staging environment for controlled testing.</span></li><li><span class=\" author-d-1gg9uz65z1iz85zgdz68zmqkz84zo2qowz80zsz78zz72zz122zz85zauz85zz84zz80zz65zz88zqj38z87zz67zez72ziz70zaaxz85zfsz81za\">Establish feedback channels for user input.</span></li></ol><div><span class=\" author-d-1gg9uz65z1iz85zgdz68zmqkz84zo2qowz80zsz78zz72zz122zz85zauz85zz84zz80zz65zz88zqj38z87zz67zez72ziz70zaaxz85zfsz81za\">These steps ensure a smooth and user-friendly experience, addressing any issues before the design changes are implemented live.</span></div>"
+                                    },
+                                    "1698322142093": {
+                                        "faq_question": "Are your product for commercial use?",
+                                        "faq_answer": "<p><span class=\" author-d-1gg9uz65z1iz85zgdz68zmqkz84zo2qowz80zsz78zz72zz122zz85zauz85zz84zz80zz65zz88zqj38z87zz67zez72ziz70zaaxz85zfsz81za\">Yes, Infix Education's product is designed for commercial use. Our comprehensive education solutions are tailored to meet the needs of educational institutions, providing a robust platform for effective school management and improved learning experiences. If you have specific inquiries or would like more information about our products, feel free to contact our support team.</span><br></p>"
+                                    },
+                                    "1698322264201": {
+                                        "faq_question": "Newest and best-selling pieces in real life?",
+                                        "faq_answer": "<span class=\" author-d-1gg9uz65z1iz85zgdz68zmqkz84zo2qowz80zsz78zz72zz122zz85zauz85zz84zz80zz65zz88zqj38z87zz67zez72ziz70zaaxz85zfsz81za\">As of my last training cut-off in January 2022, I don't have real-time information on specific products or the newest and best-selling pieces from Infix Education. It's recommended to visit Infix Education's official website, contact their customer support, or check their product catalog for the latest and best-selling offerings. They can provide up-to-date information on their current products and any new releases.</span><br>"
+                                    }
+                                },
+                                "is_array": "1"
+                            }
+                        }
+                    },
+                    "36b970ib49": {
+                        "settings": {
+                            "facilities_image_align": {
+                                "value": "right",
+                                "is_array": "0"
+                            },
+                            "facilities_image_upload": {
+                                "value": [
+                                    "{\"type\":\"image\",\"name\":\"IMG_4456.JPG\",\"path\":\"optionbuilder\\/uploads\\/887404-26-2025_1246pmIMG_4456.JPG\",\"mime\":\"jpg\",\"size\":954254,\"thumbnail\":\"http:\\/\\/localhost\\/public\\/storage\\/optionbuilder\\/uploads\\/887404-26-2025_1246pmIMG_4456.JPG\"}"
+                                ],
+                                "is_array": "1"
+                            },
+                            "facilities_heading": {
+                                "value": "Our Education System Works For You",
+                                "is_array": "0"
+                            },
+                            "facilities_description": {
+                                "value": "<p style=\"margin-bottom: 30px; color: rgb(85, 85, 85); font-family: Inter, sans-serif; background-color: rgb(255, 255, 255);\">Explore new skills, deepen existing passions, and get lost creativity What you find just might surprise and inspire you. Explore new skills, deepen existing passions, and get lost creativity.</p><p style=\"color: rgb(85, 85, 85); font-family: Inter, sans-serif; background-color: rgb(255, 255, 255);\">At Mechara Micheta City School, we nurture not just the mind, but also the heart. We foster excellence, creativity, leadership, and Islamic character in every student.</p>",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "36b9723308": {
+                        "settings": {
+                            "about_area_img_1": {
+                                "value": [
+                                    "{\"type\":\"image\",\"name\":\"IMG_4336.JPG\",\"path\":\"optionbuilder\\/uploads\\/167104-26-2025_1245pmIMG_4336.JPG\",\"mime\":\"jpg\",\"size\":1715066,\"thumbnail\":\"http:\\/\\/localhost\\/public\\/storage\\/optionbuilder\\/uploads\\/167104-26-2025_1245pmIMG_4336.JPG\"}"
+                                ],
+                                "is_array": "1"
+                            },
+                            "alignment_left_right": {
+                                "value": "",
+                                "is_array": "0"
+                            },
+                            "about_area_heading": {
+                                "value": "Serving Schools Across Mechara-Mechata",
+                                "is_array": "0"
+                            },
+                            "about_area_description": {
+                                "value": "<p>The <strong>MM City Education Office</strong>&nbsp;work with school directors, teachers, parents, and city administration to raise learning quality through clear standards, practical supervision, and reliable data.</p>",
+                                "is_array": "0"
+                            },
+                            "about_area_list_items": {
+                                "value": {
+                                    "ap1": {
+                                        "item_heading": "City-wide School Oversight",
+                                        "item_description": "Monitor performance, attendance, exams, and school operations across the city."
+                                    },
+                                    "ap2": {
+                                        "item_heading": "Teacher & Leadership Support",
+                                        "item_description": "Strengthen instructional quality through coaching, supervision, and professional development."
+                                    },
+                                    "ap3": {
+                                        "item_heading": "Transparent Public Service",
+                                        "item_description": "Improve communication with parents and communities through clear information and digital services."
+                                    }
+                                },
+                                "is_array": "1"
+                            }
+                        }
+                    },
+                    "36b976ddbg": {
+                        "settings": {
+                            "online_admission_header": {
+                                "value": "Online Admission going on session 2022-23",
+                                "is_array": "0"
+                            },
+                            "online_admission_header_description": {
+                                "value": "Explore new skills, deepen existing passions, and get lost creativity what you find just might surprise and inspire you.",
+                                "is_array": "0"
+                            },
+                            "online_admission_button": {
+                                "value": "Online Admission",
+                                "is_array": "0"
+                            },
+                            "online_admission_link": {
+                                "value": "https://aorasoft.com/",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "aioAboutLead01": {
+                        "settings": {
+                            "speech_slider_heading": {
+                                "value": "City Leadership",
+                                "is_array": "0"
+                            },
+                            "speech_slider_sub_heading": {
+                                "value": "City Education Management Team",
+                                "is_array": "0"
+                            },
+                            "speech_slider_count": {
+                                "value": "12",
+                                "is_array": "0"
+                            },
+                            "speech_slider_style": {
+                                "value": "directory",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "aioMvvAbout01": {
+                        "settings": {
+                            "mvv_eyebrow": {
+                                "value": "Our Identity",
+                                "is_array": "0"
+                            },
+                            "mvv_heading": {
+                                "value": "Vision, Mission & Core Values",
+                                "is_array": "0"
+                            },
+                            "mvv_intro": {
+                                "value": "The principles that guide how the City Education Office serves schools, families, and the community.",
+                                "is_array": "0"
+                            },
+                            "mvv_vision_title": {
+                                "value": "Vision",
+                                "is_array": "0"
+                            },
+                            "mvv_vision_text": {
+                                "value": "<p>A city where every school delivers quality learning, every student thrives, and education decisions are guided by timely, reliable data.</p>",
+                                "is_array": "0"
+                            },
+                            "mvv_mission_title": {
+                                "value": "Mission",
+                                "is_array": "0"
+                            },
+                            "mvv_mission_text": {
+                                "value": "<p>To lead, support, and monitor schools across Mechara-Mechata through accountable administration, teacher development, community partnership, and evidence-based planning.</p>",
+                                "is_array": "0"
+                            },
+                            "mvv_values_title": {
+                                "value": "Core Values",
+                                "is_array": "0"
+                            },
+                            "mvv_values": {
+                                "value": {
+                                    "v1": {
+                                        "value_icon": "fas fa-balance-scale",
+                                        "value_title": "Accountability",
+                                        "value_text": "We take responsibility for school outcomes and public trust."
+                                    },
+                                    "v2": {
+                                        "value_icon": "fas fa-handshake",
+                                        "value_title": "Integrity",
+                                        "value_text": "We act with honesty, fairness, and professional ethics."
+                                    },
+                                    "v3": {
+                                        "value_icon": "fas fa-users",
+                                        "value_title": "Inclusion",
+                                        "value_text": "We support equitable access to quality education for every learner."
+                                    },
+                                    "v4": {
+                                        "value_icon": "fas fa-lightbulb",
+                                        "value_title": "Excellence",
+                                        "value_text": "We pursue continuous improvement in teaching, leadership, and service."
+                                    }
+                                },
+                                "is_array": "1"
+                            }
+                        }
+                    },
+                    "aioSmsFull01": {
+                        "settings": {
+                            "sms_benefits_mode": {
+                                "value": "full",
+                                "is_array": "0"
+                            },
+                            "sms_benefits_eyebrow": {
+                                "value": "All-in-One SMS",
+                                "is_array": "0"
+                            },
+                            "sms_benefits_heading": {
+                                "value": "Benefits of the All-in-One School Management System",
+                                "is_array": "0"
+                            },
+                            "sms_benefits_intro": {
+                                "value": "A unified digital platform that strengthens school administration, city-wide monitoring, communication, transparency, and evidence-based decision-making.",
+                                "is_array": "0"
+                            },
+                            "sms_benefits_items": {
+                                "value": {
+                                    "b1": {
+                                        "benefit_icon": "fas fa-cogs",
+                                        "benefit_title": "Efficient Administration",
+                                        "benefit_text": "Manage attendance, exams, fees, staff records, and daily school operations in one secure system."
+                                    },
+                                    "b2": {
+                                        "benefit_icon": "fas fa-chart-line",
+                                        "benefit_title": "City-wide Monitoring",
+                                        "benefit_text": "Give the City Education Office live dashboards and comparable reports across schools."
+                                    },
+                                    "b3": {
+                                        "benefit_icon": "fas fa-database",
+                                        "benefit_title": "Reliable Data Management",
+                                        "benefit_text": "Keep enrollment, performance, and resource data accurate, current, and easy to use."
+                                    },
+                                    "b4": {
+                                        "benefit_icon": "fas fa-comments",
+                                        "benefit_title": "Better Communication",
+                                        "benefit_text": "Connect schools, parents, teachers, and the education office through notices and updates."
+                                    },
+                                    "b5": {
+                                        "benefit_icon": "fas fa-shield-alt",
+                                        "benefit_title": "Transparency & Accountability",
+                                        "benefit_text": "Improve oversight with clear records, role-based access, and traceable school activities."
+                                    },
+                                    "b6": {
+                                        "benefit_icon": "fas fa-lightbulb",
+                                        "benefit_title": "Smarter Decisions",
+                                        "benefit_text": "Support planning and interventions with timely insights instead of delayed paper reports."
+                                    }
+                                },
+                                "is_array": "1"
+                            },
+                            "sms_benefits_button": {
+                                "value": "Learn more",
+                                "is_array": "0"
+                            },
+                            "sms_benefits_button_link": {
+                                "value": "/aboutus-page",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "gAboutf7b34f76": {
+                        "styles": {
+                            "content_width": "",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "px",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": ""
+                        }
+                    }
+                }
+            },
+            "home_page": 0,
+            "status": "published",
+            "source_school_id": 1
+        },
+        {
+            "slug": "contact-us",
+            "name": "Contact Us",
+            "title": "Contact Us",
+            "description": "Contact Us",
+            "settings": {
+                "grids": [
+                    {
+                        "grid": "12x1",
+                        "position": "0",
+                        "grid_id": "36bbe14a8e",
+                        "data": [
+                            [
+                                {
+                                    "id": "36bbe159ab",
+                                    "section_id": "header-breadcumb",
+                                    "position": "0"
+                                }
+                            ]
+                        ]
+                    },
+                    {
+                        "grid": "12x1",
+                        "position": "1",
+                        "grid_id": "36bbe2form",
+                        "data": [
+                            [
+                                {
+                                    "id": "36bbe305ch",
+                                    "section_id": "contact-from",
+                                    "position": "0"
+                                }
+                            ]
+                        ]
+                    },
+                    {
+                        "grid": "12x1",
+                        "position": "2",
+                        "grid_id": "36bbe2mapx",
+                        "data": [
+                            [
+                                {
+                                    "id": "36bbe30e72",
+                                    "section_id": "google-map",
+                                    "position": "0"
+                                }
+                            ]
+                        ]
+                    },
+                    {
+                        "grid": "12x1",
+                        "position": "3",
+                        "grid_id": "36bbe3685b",
+                        "data": [
+                            [
+                                {
+                                    "id": "36bbe3j410",
+                                    "section_id": "event-gallery",
+                                    "position": "0"
+                                }
+                            ]
+                        ]
+                    }
+                ],
+                "section_data": {
+                    "36bbe159ab": {
+                        "settings": {
+                            "header_bg_image": {
+                                "value": [
+                                    "{\"type\":\"image\",\"name\":\"breadcrumb-img.jpg\",\"path\":\"optionbuilder/uploads/697801-05-2024_1030ambreadcrumb-img.jpg\",\"mime\":\"jpg\",\"size\":122726,\"thumbnail\":\"http://localhost/public/storage/optionbuilder/uploads/697801-05-2024_1030ambreadcrumb-img.jpg\"}"
+                                ],
+                                "is_array": "1"
+                            },
+                            "left_title": {
+                                "value": "Contact Us",
+                                "is_array": "0"
+                            },
+                            "right_home": {
+                                "value": "Home",
+                                "is_array": "0"
+                            },
+                            "right_content_title": {
+                                "value": "Contact Us",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "36bbe14a8e": {
+                        "styles": {
+                            "content_width": "",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "px",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": ""
+                        }
+                    },
+                    "36bbe30e72": {
+                        "settings": {
+                            "google_map_editor": {
+                                "value": "",
+                                "is_array": "0"
+                            },
+                            "google_map_key": {
+                                "value": "<iframe src=\"https://www.google.com/maps?q=Mechara%2C%20Oromia%2C%20Ethiopia&output=embed\" width=\"600\" height=\"450\" style=\"border:0;\" allowfullscreen=\"\" loading=\"lazy\" referrerpolicy=\"no-referrer-when-downgrade\"></iframe>",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "36bbe2jaha": {
+                        "styles": {
+                            "content_width": "",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "px",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": ""
+                        }
+                    },
+                    "36bbe3685b": {
+                        "styles": {
+                            "content_width": "",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "px",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": ""
+                        }
+                    },
+                    "36bbe3h043": {
+                        "settings": {
+                            "event_sub_heading": {
+                                "value": "#JOIN EVENTS",
+                                "is_array": "0"
+                            },
+                            "event_heading": {
+                                "value": "Join Upcoming Events",
+                                "is_array": "0"
+                            },
+                            "event_description": {
+                                "value": "Choose the most powerful courses and always be on demand",
+                                "is_array": "0"
+                            },
+                            "event_count": {
+                                "value": "2",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "36bbe3j410": {
+                        "settings": {
+                            "event_gallery_count": {
+                                "value": "3",
+                                "is_array": "0"
+                            },
+                            "event_gallery_area_column": {
+                                "value": "4",
+                                "is_array": "0"
+                            },
+                            "event_gallery_sorting": {
+                                "value": "asc",
+                                "is_array": "0"
+                            },
+                            "event_gallery_read_more_btn": {
+                                "value": "View Details",
+                                "is_array": "0"
+                            },
+                            "event_gallery_show_date": {
+                                "value": "1",
+                                "is_array": "0"
+                            },
+                            "event_gallery_show_location": {
+                                "value": "1",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "36bbe305ch": {
+                        "settings": {
+                            "heading": {
+                                "value": "Get in touch with us",
+                                "is_array": "0"
+                            },
+                            "sub_heading": {
+                                "value": "#CONTACT",
+                                "is_array": "0"
+                            },
+                            "name_placeholder": {
+                                "value": "Name",
+                                "is_array": "0"
+                            },
+                            "phone_placeholder": {
+                                "value": "Phone No",
+                                "is_array": "0"
+                            },
+                            "email_placeholder": {
+                                "value": "Type e-mail address",
+                                "is_array": "0"
+                            },
+                            "subject_placeholder": {
+                                "value": "Subject",
+                                "is_array": "0"
+                            },
+                            "message_placeholder": {
+                                "value": "Write message here",
+                                "is_array": "0"
+                            },
+                            "button_text": {
+                                "value": "Send Message",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "36bbe2form": {
+                        "styles": {
+                            "content_width": "",
+                            "padding-type": "px",
+                            "padding-top": "40",
+                            "padding-bottom": "20",
+                            "background-color": ""
+                        }
+                    },
+                    "36bbe2mapx": {
+                        "styles": {
+                            "content_width": "",
+                            "padding-type": "px",
+                            "padding-top": "10",
+                            "padding-bottom": "50",
+                            "background-color": ""
+                        }
+                    }
+                }
+            },
+            "home_page": 0,
+            "status": "published",
+            "source_school_id": 1
+        },
+        {
+            "slug": "frontend-footer",
+            "name": "footer_menu",
+            "title": "Footer",
+            "description": "Footer Menu",
+            "settings": {
+                "grids": [
+                    {
+                        "grid": "4x3",
+                        "position": "0",
+                        "grid_id": "367441gjc0",
+                        "data": [
+                            [
+                                {
+                                    "id": "3674428jf9",
+                                    "section_id": "footer-content",
+                                    "position": "0"
+                                }
+                            ],
+                            [
+                                {
+                                    "id": "367442ea7i",
+                                    "section_id": "footer-widget",
+                                    "position": "0"
+                                }
+                            ],
+                            [
+                                {
+                                    "id": "aioFootContact01",
+                                    "section_id": "footer-contact",
+                                    "position": "0"
+                                }
+                            ]
+                        ]
+                    },
+                    {
+                        "grid": "12x1",
+                        "position": "1",
+                        "grid_id": "367456b0f9",
+                        "data": [
+                            [
+                                {
+                                    "id": "3674574c2c",
+                                    "section_id": "footer-copyright",
+                                    "position": "0"
+                                }
+                            ]
+                        ]
+                    }
+                ],
+                "section_data": {
+                    "367441gjc0": {
+                        "styles": {
+                            "content_width": "",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "px",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": ""
+                        }
+                    },
+                    "3674428jf9": {
+                        "settings": {
+                            "footer_menu_image": {
+                                "value": [
+                                    "{\"type\":\"image\",\"name\":\"file_000000005e5081fda1a6ed86d34a9e14.png\",\"path\":\"optionbuilder\\/uploads\\/23711-28-2026_0143amfile_000000005e5081fda1a6ed86d34a9e14.png\",\"mime\":\"png\",\"size\":2470409,\"thumbnail\":\"http:\\/\\/localhost\\/Multi-School-Management-System\\/public\\/storage\\/optionbuilder\\/uploads\\/23711-28-2026_0143amfile_000000005e5081fda1a6ed86d34a9e14.png\"}"
+                                ],
+                                "is_array": "1"
+                            },
+                            "footer-right-content-text": {
+                                "value": "Official City Education Office portal for school oversight, academic services, and public information across Mechara-Mechata.",
+                                "is_array": "0"
+                            },
+                            "footer-content-bg-color": {
+                                "value": "rgb(19,46,107)",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "367442ea7i": {
+                        "settings": {
+                            "footer-widget-heading": {
+                                "value": "Quick Links",
+                                "is_array": "0"
+                            },
+                            "footer-widget-links": {
+                                "value": {
+                                    "fl1": {
+                                        "footer-widget-label": "About",
+                                        "footer-widget-url": "http://localhost/Multi-School-Management-System/about",
+                                        "footer-widget-open-url": "same_tab"
+                                    },
+                                    "fl2": {
+                                        "footer-widget-label": "Academics",
+                                        "footer-widget-url": "http://localhost/Multi-School-Management-System/academics",
+                                        "footer-widget-open-url": "same_tab"
+                                    },
+                                    "fl3": {
+                                        "footer-widget-label": "Noticeboard",
+                                        "footer-widget-url": "http://localhost/Multi-School-Management-System/noticeboard",
+                                        "footer-widget-open-url": "same_tab"
+                                    },
+                                    "fl4": {
+                                        "footer-widget-label": "Gallery",
+                                        "footer-widget-url": "http://localhost/Multi-School-Management-System/gallery",
+                                        "footer-widget-open-url": "same_tab"
+                                    },
+                                    "fl5": {
+                                        "footer-widget-label": "Contact",
+                                        "footer-widget-url": "http://localhost/Multi-School-Management-System/contact",
+                                        "footer-widget-open-url": "same_tab"
+                                    }
+                                },
+                                "is_array": "1"
+                            },
+                            "footer-widget-bg-color": {
+                                "value": "rgb(19,46,107)",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "3674574c2c": {
+                        "settings": {
+                            "footer-copy-right-text": {
+                                "value": "© 2026 MM City Education Office. All rights reserved.",
+                                "is_array": "0"
+                            },
+                            "footer-social-icons": {
+                                "value": {
+                                    "fs1": {
+                                        "footer-social-icon-class": "fab fa-facebook-f",
+                                        "footer-social-label": "Facebook",
+                                        "footer-social-icon-url": "https://www.facebook.com/"
+                                    },
+                                    "fs2": {
+                                        "footer-social-icon-class": "fab fa-twitter",
+                                        "footer-social-label": "Twitter",
+                                        "footer-social-icon-url": "https://twitter.com/"
+                                    },
+                                    "fs3": {
+                                        "footer-social-icon-class": "fab fa-instagram",
+                                        "footer-social-label": "Instagram",
+                                        "footer-social-icon-url": "https://www.instagram.com/"
+                                    }
+                                },
+                                "is_array": "1"
+                            }
+                        }
+                    },
+                    "367456b0f9": {
+                        "styles": {
+                            "content_width": "full_width",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "%",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": "",
+                            "background-color": "rgb(18,93,233)"
+                        }
+                    },
+                    "aioFootContact01": {
+                        "settings": {
+                            "footer_contact_heading": {
+                                "value": "Contact & Address",
+                                "is_array": "0"
+                            },
+                            "footer_contact_office_name": {
+                                "value": "MM City Education Office",
+                                "is_array": "0"
+                            },
+                            "footer_contact_address": {
+                                "value": "Mechara-Mechata City, East Oromia, Ethiopia",
+                                "is_array": "0"
+                            },
+                            "footer_contact_phone_primary": {
+                                "value": "+251 934 408 928",
+                                "is_array": "0"
+                            },
+                            "footer_contact_phone_secondary": {
+                                "value": "+251 969 707 070",
+                                "is_array": "0"
+                            },
+                            "footer_contact_email": {
+                                "value": "info@meahidalnur.com",
+                                "is_array": "0"
+                            },
+                            "footer_contact_hours": {
+                                "value": "Mon – Fri: 8:30 AM – 5:30 PM",
+                                "is_array": "0"
+                            }
+                        }
+                    }
+                }
+            },
+            "home_page": 0,
+            "status": "published",
+            "source_school_id": 1
+        },
+        {
+            "slug": "frontend-header",
+            "name": "header_menu",
+            "title": "Header",
+            "description": "Header Menu",
+            "settings": {
+                "grids": [
+                    {
+                        "grid": "12x1",
+                        "position": "0",
+                        "grid_id": "3668458d91",
+                        "data": [
+                            [
+                                {
+                                    "id": "36684594c1",
+                                    "section_id": "header-content",
+                                    "position": "0"
+                                }
+                            ]
+                        ]
+                    }
+                ],
+                "section_data": {
+                    "36682f7i00": {
+                        "settings": {
+                            "speech_user_image": {
+                                "value": [
+                                    "{\"type\":\"image\",\"name\":\"1.jpg\",\"path\":\"optionbuilder\\/uploads\\/400010-20-2023_0523pm1.jpg\",\"mime\":\"jpg\",\"size\":36474,\"thumbnail\":\"https://infixedu.ischooll.com/public\\/storage\\/optionbuilder\\/uploads\\/400010-20-2023_0523pm1.jpg\"}"
+                                ],
+                                "is_array": "1"
+                            },
+                            "speech_heading": {
+                                "value": "Head Of Institution Speech",
+                                "is_array": "0"
+                            },
+                            "speech_user_name": {
+                                "value": "Irina Mikailova",
+                                "is_array": "0"
+                            },
+                            "speech_user_designation": {
+                                "value": "Principle",
+                                "is_array": "0"
+                            },
+                            "speech_description": {
+                                "value": "গণপ্রজাতন্ত্রী বাংলাদেশ সরকারের শিক্ষা মন্ত্রণালয়, মাধ্যমিক ও উচ্চশিক্ষা অধিদপ্তর, মাধ্যমিক ও উচ্চ মাধ্যমিক শিক্ষা বোর্ড বরিশাল এর নিয়ম কানুনের আওতায় প্রতিষ্ঠিত ও সুপরিচালিত একটি ঐতিহ্যবাহী ও গৌরবমন্ডিত বিদ্যাপীঠ। তুষখালী মাধ্যমিক বিদ্যালয়টি শিক্ষা বিস্তারে প্রশংসনীয় ভূমিকা পালন করে আসছে।",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "36684594c1": {
+                        "settings": {
+                            "header_top_menu": {
+                                "value": "1",
+                                "is_array": "0"
+                            },
+                            "header-left-menus": {
+                                "value": {
+                                    "991697805676": {
+                                        "header-left-menu-icon-class": "fa fa-phone-alt",
+                                        "header-left-menu-label": "+251934408928",
+                                        "header-left-menu-icon-url": ""
+                                    },
+                                    "1698736479169": {
+                                        "header-left-menu-icon-class": "fa fa-envelope",
+                                        "header-left-menu-label": "info@meahidalnur.com",
+                                        "header-left-menu-icon-url": "mailto:info@meahidalnur.com"
+                                    }
+                                },
+                                "is_array": "1"
+                            },
+                            "header-right-menus": {
+                                "value": {
+                                    "7311697805676": {
+                                        "header-right-icon-class": "fab fa-twitter",
+                                        "header-right-menu-label": "",
+                                        "header-right-icon-url": "https://twitter.com/"
+                                    },
+                                    "1698736554262": {
+                                        "header-right-icon-class": "fab fa-instagram",
+                                        "header-right-menu-label": "",
+                                        "header-right-icon-url": "https://www.instagram.com/"
+                                    },
+                                    "1698736606333": {
+                                        "header-right-icon-class": "fab fa-facebook",
+                                        "header-right-menu-label": "",
+                                        "header-right-icon-url": "https://www.facebook.com/"
+                                    }
+                                },
+                                "is_array": "1"
+                            },
+                            "header_menu_search": {
+                                "value": "1",
+                                "is_array": "0"
+                            },
+                            "header_menu_search_placeholder": {
+                                "value": "Search...",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "3668458d91": {
+                        "styles": {
+                            "content_width": "",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "px",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": ""
+                        }
+                    },
+                    "3672b6e43b": {
+                        "settings": {
+                            "header-left-menus": {
+                                "value": {
+                                    "4571698724282": {
+                                        "header-left-menu-icon-class": "fa fa-phone-alt",
+                                        "header-left-menu-label": "+1 (123) 456-7890",
+                                        "header-left-menu-icon-url": ""
+                                    }
+                                },
+                                "is_array": "1"
+                            },
+                            "header-right-menus": {
+                                "value": {
+                                    "6191698724282": {
+                                        "header-right-icon-class": "fab fa-twitter",
+                                        "header-right-menu-label": "",
+                                        "header-right-icon-url": "https://twitter.com/"
+                                    }
+                                },
+                                "is_array": "1"
+                            },
+                            "header_menu_search": {
+                                "value": "1",
+                                "is_array": "0"
+                            },
+                            "header_menu_search_placeholder": {
+                                "value": "Search...",
+                                "is_array": "0"
+                            }
+                        }
+                    }
+                }
+            },
+            "home_page": 0,
+            "status": "published",
+            "source_school_id": 1
+        },
+        {
+            "slug": "home",
+            "name": "Home",
+            "title": "Home",
+            "description": "Home",
+            "settings": {
+                "grids": [
+                    {
+                        "grid": "12x1",
+                        "position": "0",
+                        "grid_id": "3671a78jid",
+                        "data": [
+                            [
+                                {
+                                    "id": "3671a7a4fg",
+                                    "section_id": "home-slider",
+                                    "position": "0"
+                                }
+                            ]
+                        ]
+                    },
+                    {
+                        "grid": "12x1",
+                        "position": "1",
+                        "grid_id": "3671a89b4c",
+                        "data": [
+                            [
+                                {
+                                    "id": "3671ai1j33",
+                                    "section_id": "home-about-area",
+                                    "position": "0"
+                                }
+                            ]
+                        ]
+                    },
+                    {
+                        "grid": "12x1",
+                        "position": "2",
+                        "grid_id": "gSmsHomecd5693",
+                        "data": [
+                            [
+                                {
+                                    "id": "aioSmsHome01",
+                                    "section_id": "sms-benefits",
+                                    "position": "0"
+                                }
+                            ]
+                        ]
+                    },
+                    {
+                        "grid": "12x1",
+                        "position": "3",
+                        "grid_id": "3671ai4i0f",
+                        "data": [
+                            [
+                                {
+                                    "id": "3671ai8066",
+                                    "section_id": "photo-gallery",
+                                    "position": "0"
+                                }
+                            ]
+                        ]
+                    },
+                    {
+                        "grid": "12x1",
+                        "position": "4",
+                        "grid_id": "36b934ac8g",
+                        "data": [
+                            [
+                                {
+                                    "id": "36b934bja4",
+                                    "section_id": "speech-slider",
+                                    "position": "0"
+                                }
+                            ]
+                        ]
+                    },
+                    {
+                        "grid": "12x1",
+                        "position": "5",
+                        "grid_id": "3671aiaj00",
+                        "data": [
+                            [
+                                {
+                                    "id": "3671aibicc",
+                                    "section_id": "teacher",
+                                    "position": "0"
+                                }
+                            ]
+                        ]
+                    },
+                    {
+                        "grid": "12x1",
+                        "position": "6",
+                        "grid_id": "3671aiebb4",
+                        "data": [
+                            [
+                                {
+                                    "id": "3671b6h9e0",
+                                    "section_id": "feature-area",
+                                    "position": "0"
+                                }
+                            ]
+                        ]
+                    },
+                    {
+                        "grid": "12x1",
+                        "position": "7",
+                        "grid_id": "3671aig97h",
+                        "data": [
+                            [
+                                {
+                                    "id": "3671aii3b6",
+                                    "section_id": "course",
+                                    "position": "0"
+                                }
+                            ]
+                        ]
+                    },
+                    {
+                        "grid": "12x1",
+                        "position": "8",
+                        "grid_id": "3671aii9c7",
+                        "data": [
+                            [
+                                {
+                                    "id": "3671aij0id",
+                                    "section_id": "counter",
+                                    "position": "0"
+                                }
+                            ]
+                        ]
+                    },
+                    {
+                        "grid": "12x1",
+                        "position": "9",
+                        "grid_id": "3671ajc7ff",
+                        "data": [
+                            [
+                                {
+                                    "id": "3671ajd9bf",
+                                    "section_id": "testimonial",
+                                    "position": "0"
+                                }
+                            ]
+                        ]
+                    },
+                    {
+                        "grid": "12x1",
+                        "position": "10",
+                        "grid_id": "aioNewsGriddbb36",
+                        "data": [
+                            [
+                                {
+                                    "id": "aioNewsSecb8e468",
+                                    "section_id": "news-section",
+                                    "position": "0",
+                                    "settings": {
+                                        "news_area_sub_heading": [
+                                            "Latest Updates"
+                                        ],
+                                        "news_area_heading": [
+                                            "Latest Top Posts"
+                                        ],
+                                        "news_area__description": [
+                                            "Stay informed with the latest news and announcements from MM City Education Office."
+                                        ],
+                                        "read_more_btn": [
+                                            "Read More"
+                                        ],
+                                        "news_count": [
+                                            "3"
+                                        ],
+                                        "news_area_column": [
+                                            "4"
+                                        ],
+                                        "news_sorting": [
+                                            "desc"
+                                        ]
+                                    }
+                                }
+                            ]
+                        ]
+                    }
+                ],
+                "section_data": {
+                    "36682f7i00": {
+                        "settings": {
+                            "speech_user_image": {
+                                "value": [
+                                    "{\"type\":\"image\",\"name\":\"1.jpg\",\"path\":\"optionbuilder\\/uploads\\/400010-20-2023_0523pm1.jpg\",\"mime\":\"jpg\",\"size\":36474,\"thumbnail\":\"http://localhost/public\\/storage\\/optionbuilder\\/uploads\\/400010-20-2023_0523pm1.jpg\"}"
+                                ],
+                                "is_array": "1"
+                            },
+                            "speech_heading": {
+                                "value": "Head Of Institution Speech",
+                                "is_array": "0"
+                            },
+                            "speech_user_name": {
+                                "value": "Irina Mikailova",
+                                "is_array": "0"
+                            },
+                            "speech_user_designation": {
+                                "value": "Principle",
+                                "is_array": "0"
+                            },
+                            "speech_description": {
+                                "value": "গণপ্রজাতন্ত্রী বাংলাদেশ সরকারের শিক্ষা মন্ত্রণালয়, মাধ্যমিক ও উচ্চশিক্ষা অধিদপ্তর, মাধ্যমিক ও উচ্চ মাধ্যমিক শিক্ষা বোর্ড বরিশাল এর নিয়ম কানুনের আওতায় প্রতিষ্ঠিত ও সুপরিচালিত একটি ঐতিহ্যবাহী ও গৌরবমন্ডিত বিদ্যাপীঠ। তুষখালী মাধ্যমিক বিদ্যালয়টি শিক্ষা বিস্তারে প্রশংসনীয় ভূমিকা পালন করে আসছে।",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "3671a7a4fg": {
+                        "settings": {
+                            "home_slider_count": {
+                                "value": "3",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "3671a78jid": {
+                        "styles": {
+                            "content_width": "",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "px",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": ""
+                        }
+                    },
+                    "3671a7c2fd": {
+                        "settings": {
+                            "noticeboard_title": {
+                                "value": "Notice Board",
+                                "is_array": "0"
+                            },
+                            "noticeboard_show_more": {
+                                "value": "View All",
+                                "is_array": "0"
+                            },
+                            "noticeboard_show_more_link": {
+                                "value": "/noticeboard",
+                                "is_array": "0"
+                            },
+                            "notice_gallery_count": {
+                                "value": "7",
+                                "is_array": "0"
+                            },
+                            "notice_gallery_sorting": {
+                                "value": "asc",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "3671a7b9fa": {
+                        "styles": {
+                            "content_width": "",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "px",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": ""
+                        }
+                    },
+                    "3671a89b4c": {
+                        "styles": {
+                            "content_width": "",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "px",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": ""
+                        }
+                    },
+                    "3671ai1j33": {
+                        "settings": {
+                            "home_about_area_image": {
+                                "value": [
+                                    "{\"type\":\"image\",\"name\":\"filan logo 3d.png\",\"path\":\"optionbuilder/uploads/832811-25-2026_0735pmfilan logo 3d.png\",\"mime\":\"png\",\"size\":1440207,\"thumbnail\":\"http://localhost/Multi-School-Management-System/public/storage/optionbuilder/uploads/832811-25-2026_0735pmfilan logo 3d.png\"}"
+                                ],
+                                "is_array": "1"
+                            },
+                            "home_about_area_header": {
+                                "value": "Serving Schools Across Mechara-Mechata",
+                                "is_array": "0"
+                            },
+                            "home_about_area_description": {
+                                "value": "<p>The MM City Education Office leads school improvement, teacher support, and public accountability across Mechara-Mechata.</p>",
+                                "is_array": "0"
+                            },
+                            "home_about_area_items": {
+                                "value": {
+                                    "ha1": {
+                                        "item_heading": "City-wide school oversight"
+                                    },
+                                    "ha2": {
+                                        "item_heading": "Teacher development & supervision"
+                                    },
+                                    "ha3": {
+                                        "item_heading": "Transparent education services"
+                                    }
+                                },
+                                "is_array": "1"
+                            },
+                            "home_about_area_phone": {
+                                "value": "+251 969 707 070",
+                                "is_array": "0"
+                            },
+                            "home_about_area_button": {
+                                "value": "More about us",
+                                "is_array": "0"
+                            },
+                            "home_about_area_button_link": {
+                                "value": "/aboutus-page",
+                                "is_array": "0"
+                            },
+                            "home_sms_eyebrow": {
+                                "value": "All-in-One SMS",
+                                "is_array": "0"
+                            },
+                            "home_sms_heading": {
+                                "value": "Why the School Management System matters",
+                                "is_array": "0"
+                            },
+                            "home_sms_intro": {
+                                "value": "One platform for administration, monitoring, communication, and better education decisions.",
+                                "is_array": "0"
+                            },
+                            "home_sms_items": {
+                                "value": {
+                                    "hs1": {
+                                        "benefit_icon": "fas fa-cogs",
+                                        "benefit_title": "Efficient administration",
+                                        "benefit_text": "Attendance, exams, fees, and records in one place."
+                                    },
+                                    "hs2": {
+                                        "benefit_icon": "fas fa-chart-line",
+                                        "benefit_title": "City monitoring",
+                                        "benefit_text": "Compare school performance with live dashboards."
+                                    },
+                                    "hs3": {
+                                        "benefit_icon": "fas fa-comments",
+                                        "benefit_title": "Clear communication",
+                                        "benefit_text": "Keep parents, schools, and offices informed."
+                                    },
+                                    "hs4": {
+                                        "benefit_icon": "fas fa-shield-alt",
+                                        "benefit_title": "Transparency",
+                                        "benefit_text": "Improve accountability with reliable digital records."
+                                    }
+                                },
+                                "is_array": "1"
+                            },
+                            "home_sms_button": {
+                                "value": "See all benefits",
+                                "is_array": "0"
+                            },
+                            "home_sms_button_link": {
+                                "value": "/aboutus-page",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "3671ai4i0f": {
+                        "styles": {
+                            "content_width": "",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "px",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": ""
+                        }
+                    },
+                    "3671ai8066": {
+                        "settings": {
+                            "photo_gallery_title": {
+                                "value": "Photo Of Memorable Events",
+                                "is_array": "0"
+                            },
+                            "photo_gallery_sub_title": {
+                                "value": "PHOTO GALLERY",
+                                "is_array": "0"
+                            },
+                            "photo_gallery_count": {
+                                "value": "6",
+                                "is_array": "0"
+                            },
+                            "photo_gallery_column": {
+                                "value": "4",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "3671aia54b": {
+                        "settings": {
+                            "video_sub_heading": {
+                                "value": "VIDEO GALLERY",
+                                "is_array": "0"
+                            },
+                            "video_heading": {
+                                "value": "Video of Memorable Events",
+                                "is_array": "0"
+                            },
+                            "video_gallery_count": {
+                                "value": "3",
+                                "is_array": "0"
+                            },
+                            "video_gallery_column": {
+                                "value": "4",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "3671ai96ag": {
+                        "styles": {
+                            "content_width": "",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "px",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": ""
+                        }
+                    },
+                    "3671aibicc": {
+                        "settings": {
+                            "teacher_sub_heading": {
+                                "value": "Teachers",
+                                "is_array": "0"
+                            },
+                            "teacher_heading": {
+                                "value": "Our Expart Teachers",
+                                "is_array": "0"
+                            },
+                            "teacher_count": {
+                                "value": "4",
+                                "is_array": "0"
+                            },
+                            "teacher_area_column": {
+                                "value": "3",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "3671aiaj00": {
+                        "styles": {
+                            "content_width": "",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "px",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": ""
+                        }
+                    },
+                    "3671aii3b6": {
+                        "settings": {
+                            "course_title": {
+                                "value": "Discover Our Academic Journey",
+                                "is_array": "0"
+                            },
+                            "course_sub_title": {
+                                "value": "#ACADEMICS OVERVIEW",
+                                "is_array": "0"
+                            },
+                            "course_description": {
+                                "value": "Empowering students from Grade 1 to 12 with a well-rounded and future-focused education.",
+                                "is_array": "0"
+                            },
+                            "course_count": {
+                                "value": "",
+                                "is_array": "0"
+                            },
+                            "course_area_column": {
+                                "value": "3",
+                                "is_array": "0"
+                            },
+                            "course_sorting": {
+                                "value": "asc",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "3671aig97h": {
+                        "styles": {
+                            "content_width": "",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "px",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": ""
+                        }
+                    },
+                    "3671aij0id": {
+                        "settings": {
+                            "counter_image": {
+                                "value": [
+                                    "{\"type\":\"image\",\"name\":\"IMG_4375.JPG\",\"path\":\"optionbuilder\\/uploads\\/155104-29-2025_0250pmIMG_4375.JPG\",\"mime\":\"jpg\",\"size\":1707631,\"thumbnail\":\"http:\\/\\/localhost\\/public\\/storage\\/optionbuilder\\/uploads\\/155104-29-2025_0250pmIMG_4375.JPG\"}"
+                                ],
+                                "is_array": "1"
+                            },
+                            "counter_heading": {
+                                "value": "What Will You Achieve at Mechara Micheta City School?",
+                                "is_array": "0"
+                            },
+                            "counter_description": {
+                                "value": "Explore new knowledge, strengthen your talents, and discover your true potential.<br data-start=\"318\" data-end=\"321\">At Mechara Micheta City School, every student is encouraged to dream bigger, learn deeper, and grow stronger—with inspiring teachers, exciting projects, and a vibrant school community.",
+                                "is_array": "0"
+                            },
+                            "view_course_button": {
+                                "value": "View Academics",
+                                "is_array": "0"
+                            },
+                            "view_course_button_link": {
+                                "value": "/academics",
+                                "is_array": "0"
+                            },
+                            "contact_us_button": {
+                                "value": "Contact Us",
+                                "is_array": "0"
+                            },
+                            "contact_us_button_link": {
+                                "value": "/contact-us",
+                                "is_array": "0"
+                            },
+                            "counter_list_items": {
+                                "value": {
+                                    "7331698659038": {
+                                        "item_number": "2000",
+                                        "item_heading": "Total Students Enrolled"
+                                    },
+                                    "1698659260702": {
+                                        "item_number": "70",
+                                        "item_heading": "Expert teachers"
+                                    },
+                                    "1698659262196": {
+                                        "item_number": "21",
+                                        "item_heading": "Total Class"
+                                    },
+                                    "1698659263535": {
+                                        "item_number": "15000",
+                                        "item_heading": "Graduated Students"
+                                    }
+                                },
+                                "is_array": "1"
+                            }
+                        }
+                    },
+                    "3671aii9c7": {
+                        "styles": {
+                            "content_width": "",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "px",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": ""
+                        }
+                    },
+                    "3671aj1119": {
+                        "settings": {
+                            "noticeboard_title": {
+                                "value": "Notice Board",
+                                "is_array": "0"
+                            },
+                            "noticeboard_show_more": {
+                                "value": "View All",
+                                "is_array": "0"
+                            },
+                            "noticeboard_show_more_link": {
+                                "value": "",
+                                "is_array": "0"
+                            },
+                            "notice_gallery_count": {
+                                "value": "3",
+                                "is_array": "0"
+                            },
+                            "notice_gallery_sorting": {
+                                "value": "asc",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "3671ajd9bf": {
+                        "settings": {
+                            "testimonial_sub_heading": {
+                                "value": "#CLIENT TESTIMONIAL",
+                                "is_array": "0"
+                            },
+                            "testimonial_heading": {
+                                "value": "What Clients Say About Us",
+                                "is_array": "0"
+                            },
+                            "testionmonial_count": {
+                                "value": "3",
+                                "is_array": "0"
+                            },
+                            "testionmonial_sorting": {
+                                "value": "asc",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "3671ajc7ff": {
+                        "styles": {
+                            "content_width": "",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "px",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": ""
+                        }
+                    },
+                    "3671ajgb3f": {
+                        "settings": {
+                            "news_area_sub_heading": {
+                                "value": "# POPULAR ARTICLES",
+                                "is_array": "0"
+                            },
+                            "news_area_heading": {
+                                "value": "Latest News From Blog",
+                                "is_array": "0"
+                            },
+                            "news_area__description": {
+                                "value": "Choose the most powerful courses and always",
+                                "is_array": "0"
+                            },
+                            "read_more_btn": {
+                                "value": "Read More",
+                                "is_array": "0"
+                            },
+                            "news_count": {
+                                "value": "3",
+                                "is_array": "0"
+                            },
+                            "news_area_column": {
+                                "value": "4",
+                                "is_array": "0"
+                            },
+                            "news_sorting": {
+                                "value": "asc",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "3671ajec1j": {
+                        "styles": {
+                            "content_width": "",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "px",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": ""
+                        }
+                    },
+                    "3671aiebb4": {
+                        "styles": {
+                            "content_width": "",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "px",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": ""
+                        }
+                    },
+                    "3671b6h9e0": {
+                        "settings": {
+                            "feature_area_items": {
+                                "value": {
+                                    "8111698660302": {
+                                        "item_image": [
+                                            "{\"type\":\"image\",\"name\":\"IMG_7629.JPG\",\"path\":\"optionbuilder/uploads/799504-26-2025_1136amIMG_7629.JPG\",\"mime\":\"jpg\",\"size\":1431414,\"thumbnail\":\"http://localhost/public/storage/optionbuilder/uploads/799504-26-2025_1136amIMG_7629.JPG\"}"
+                                        ],
+                                        "item_heading": "Learn New Skills",
+                                        "item_description": "Skills deepen existing passions"
+                                    },
+                                    "1698660320403": {
+                                        "item_image": [
+                                            "{\"type\":\"image\",\"name\":\"feature-icon-2.png\",\"path\":\"optionbuilder\\/uploads\\/200111-10-2023_1204pmfeature-icon-2.png\",\"mime\":\"png\",\"size\":2292,\"thumbnail\":\"http:\\/\\/localhost\\/public\\/storage\\/optionbuilder\\/uploads\\/200111-10-2023_1204pmfeature-icon-2.png\"}"
+                                        ],
+                                        "item_heading": "Expert Teacher",
+                                        "item_description": "Skills deepen existing passions"
+                                    },
+                                    "1698660678027": {
+                                        "item_image": [
+                                            "{\"type\":\"image\",\"name\":\"feature-icon-3.png\",\"path\":\"optionbuilder\\/uploads\\/196311-10-2023_1204pmfeature-icon-3.png\",\"mime\":\"png\",\"size\":2057,\"thumbnail\":\"http:\\/\\/localhost\\/public\\/storage\\/optionbuilder\\/uploads\\/196311-10-2023_1204pmfeature-icon-3.png\"}"
+                                        ],
+                                        "item_heading": "Online Degrees",
+                                        "item_description": "Skills deepen existing passions"
+                                    }
+                                },
+                                "is_array": "1"
+                            }
+                        }
+                    },
+                    "368e3de051": {
+                        "settings": {
+                            "notice_heading": {
+                                "value": "Notice Board",
+                                "is_array": "0"
+                            },
+                            "notice_count": {
+                                "value": "2",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "368e3dgiig": {
+                        "settings": {
+                            "opening_hour_heading": {
+                                "value": "Opening Hour’s",
+                                "is_array": "0"
+                            },
+                            "opening_hour_description": {
+                                "value": "Choose the most powerful courses and always",
+                                "is_array": "0"
+                            },
+                            "opening_hour_items": {
+                                "value": {
+                                    "1321700747817": {
+                                        "opening_hour_item_day": "Monday",
+                                        "opening_hour_start": "1:45 AM",
+                                        "opening_hour_end": "11:45 PM"
+                                    },
+                                    "1700747845349": {
+                                        "opening_hour_item_day": "Tuesday",
+                                        "opening_hour_start": "1:45 AM",
+                                        "opening_hour_end": "11:45 PM"
+                                    },
+                                    "1700747846079": {
+                                        "opening_hour_item_day": "Wednesday",
+                                        "opening_hour_start": "1:45 AM",
+                                        "opening_hour_end": "11:45 PM"
+                                    },
+                                    "1700747846873": {
+                                        "opening_hour_item_day": "Thursday",
+                                        "opening_hour_start": "1:45 AM",
+                                        "opening_hour_end": "11:45 PM"
+                                    },
+                                    "1700747847563": {
+                                        "opening_hour_item_day": "Friday",
+                                        "opening_hour_start": "1:45 AM",
+                                        "opening_hour_end": "11:45 PM"
+                                    },
+                                    "1700747848846": {
+                                        "opening_hour_item_day": "Saturday",
+                                        "opening_hour_start": "1:45 AM",
+                                        "opening_hour_end": "11:45 PM"
+                                    },
+                                    "1700747849980": {
+                                        "opening_hour_item_day": "Sunday",
+                                        "opening_hour_start": "Closed",
+                                        "opening_hour_end": ""
+                                    }
+                                },
+                                "is_array": "1"
+                            }
+                        }
+                    },
+                    "3671a7ece0": {
+                        "settings": {
+                            "about_area_img_1": {
+                                "value": [
+                                    "{\"type\":\"image\",\"name\":\"about-img-4.jpg\",\"path\":\"optionbuilder\\/uploads\\/867411-10-2023_1155amabout-img-4.jpg\",\"mime\":\"jpg\",\"size\":62937,\"thumbnail\":\"http://localhost/public\\/storage\\/optionbuilder\\/uploads\\/867411-10-2023_1155amabout-img-4.jpg\"}"
+                                ],
+                                "is_array": "1"
+                            },
+                            "about_area_img_3": {
+                                "value": [
+                                    "{\"type\":\"image\",\"name\":\"about-img-2.jpg\",\"path\":\"optionbuilder\\/uploads\\/267511-10-2023_1155amabout-img-2.jpg\",\"mime\":\"jpg\",\"size\":37688,\"thumbnail\":\"http://localhost/public\\/storage\\/optionbuilder\\/uploads\\/267511-10-2023_1155amabout-img-2.jpg\"}"
+                                ],
+                                "is_array": "1"
+                            },
+                            "about_area_img_2": {
+                                "value": [
+                                    "{\"type\":\"image\",\"name\":\"about-img-3.jpg\",\"path\":\"optionbuilder\\/uploads\\/777511-10-2023_1155amabout-img-3.jpg\",\"mime\":\"jpg\",\"size\":6167,\"thumbnail\":\"http://localhost/public\\/storage\\/optionbuilder\\/uploads\\/777511-10-2023_1155amabout-img-3.jpg\"}"
+                                ],
+                                "is_array": "1"
+                            },
+                            "about_area_heading": {
+                                "value": "When Ambition Meets Opportunity.",
+                                "is_array": "0"
+                            },
+                            "about_area_description": {
+                                "value": "Explore new skills, deepen existing passions, and get lost creativity What you find just might surprise and inspire you. With so much to explore isn’t existing passions, and get lost in creativity.",
+                                "is_array": "0"
+                            },
+                            "about_area_list_items": {
+                                "value": {
+                                    "3651698657239": {
+                                        "item_image": [
+                                            "{\"type\":\"image\",\"name\":\"feature-icon-1.png\",\"path\":\"optionbuilder\\/uploads\\/822211-10-2023_1155amfeature-icon-1.png\",\"mime\":\"png\",\"size\":2208,\"thumbnail\":\"http://localhost/public\\/storage\\/optionbuilder\\/uploads\\/822211-10-2023_1155amfeature-icon-1.png\"}"
+                                        ],
+                                        "item_heading": "International Certification",
+                                        "item_description": "You can start and finish one of these popular courses in under our site"
+                                    },
+                                    "1698657283783": {
+                                        "item_image": [
+                                            "{\"type\":\"image\",\"name\":\"feature-icon-2.png\",\"path\":\"optionbuilder\\/uploads\\/430711-10-2023_1155amfeature-icon-2.png\",\"mime\":\"png\",\"size\":2292,\"thumbnail\":\"http://localhost/public\\/storage\\/optionbuilder\\/uploads\\/430711-10-2023_1155amfeature-icon-2.png\"}"
+                                        ],
+                                        "item_heading": "World’s Best Curriculum",
+                                        "item_description": "You can start and finish one of these popular courses in under our site"
+                                    }
+                                },
+                                "is_array": "1"
+                            }
+                        }
+                    },
+                    "36b934bja4": {
+                        "settings": {
+                            "speech_slider_heading": {
+                                "value": "SPEECH",
+                                "is_array": "0"
+                            },
+                            "speech_slider_sub_heading": {
+                                "value": "Speech of honorable members",
+                                "is_array": "0"
+                            },
+                            "speech_slider_count": {
+                                "value": "4",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "36b934ac8g": {
+                        "styles": {
+                            "content_width": "",
+                            "width-height-type": "px",
+                            "width": "",
+                            "height": "",
+                            "min-width": "",
+                            "max-width": "",
+                            "min-height": "",
+                            "max-height": "",
+                            "margin-type": "px",
+                            "margin-top": "",
+                            "margin-right": "",
+                            "margin-bottom": "",
+                            "margin-left": "",
+                            "padding-type": "px",
+                            "padding-top": "",
+                            "padding-right": "",
+                            "padding-bottom": "",
+                            "padding-left": "",
+                            "z-index": "",
+                            "classes": "",
+                            "custom_attributes": "",
+                            "background-size": "",
+                            "background-position": ""
+                        }
+                    },
+                    "36b97d3e6g": {
+                        "settings": {
+                            "news_area_sub_heading": {
+                                "value": "# POPULAR ARTICLES",
+                                "is_array": "0"
+                            },
+                            "news_area_heading": {
+                                "value": "Latest News From Blog",
+                                "is_array": "0"
+                            },
+                            "news_area__description": {
+                                "value": "Choose the most powerful courses and always",
+                                "is_array": "0"
+                            },
+                            "read_more_btn": {
+                                "value": "Read More",
+                                "is_array": "0"
+                            },
+                            "news_count": {
+                                "value": "3",
+                                "is_array": "0"
+                            },
+                            "news_area_column": {
+                                "value": "4",
+                                "is_array": "0"
+                            },
+                            "news_sorting": {
+                                "value": "asc",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "aioNewsSecb8e468": {
+                        "settings": {
+                            "news_area_sub_heading": {
+                                "value": "Latest Posts",
+                                "is_array": "0"
+                            },
+                            "news_area_heading": {
+                                "value": "Top 3 Recent Blog Posts",
+                                "is_array": "0"
+                            },
+                            "news_area__description": {
+                                "value": "Stay updated with the latest news and announcements from the City Education Office.",
+                                "is_array": "0"
+                            },
+                            "read_more_btn": {
+                                "value": "Read More",
+                                "is_array": "0"
+                            },
+                            "news_count": {
+                                "value": "3",
+                                "is_array": "0"
+                            },
+                            "news_area_column": {
+                                "value": "4",
+                                "is_array": "0"
+                            },
+                            "news_sorting": {
+                                "value": "desc",
+                                "is_array": "0"
+                            }
+                        }
+                    },
+                    "aioNewsGriddbb36": {
+                        "styles": {
+                            "content_width": ""
+                        }
+                    },
+                    "aioSmsHome01": {
+                        "settings": {
+                            "sms_benefits_mode": {
+                                "value": "home",
+                                "is_array": "0"
+                            },
+                            "sms_benefits_eyebrow": {
+                                "value": "All-in-One SMS",
+                                "is_array": "0"
+                            },
+                            "sms_benefits_heading": {
+                                "value": "Why the All-in-One School Management System matters",
+                                "is_array": "0"
+                            },
+                            "sms_benefits_intro": {
+                                "value": "A unified digital platform that strengthens school administration, city-wide monitoring, communication, transparency, and evidence-based decision-making.",
+                                "is_array": "0"
+                            },
+                            "sms_benefits_image": {
+                                "value": [
+                                    "{\"type\":\"image\",\"name\":\"about-img-1.jpg\",\"path\":\"theme\\/edulia\\/img\\/about-img-1.jpg\",\"mime\":\"jpg\",\"size\":0,\"thumbnail\":\"http:\\/\\/localhost\\/Multi-School-Management-System\\/public\\/theme\\/edulia\\/img\\/about-img-1.jpg\"}"
+                                ],
+                                "is_array": "1"
+                            },
+                            "sms_benefits_items": {
+                                "value": {
+                                    "hb1": {
+                                        "benefit_icon": "fas fa-cogs",
+                                        "benefit_title": "Efficient administration",
+                                        "benefit_text": "Attendance, exams, fees, and school records managed in one secure system."
+                                    },
+                                    "hb2": {
+                                        "benefit_icon": "fas fa-chart-line",
+                                        "benefit_title": "City-wide monitoring",
+                                        "benefit_text": "Compare school performance with clear dashboards and timely reports."
+                                    },
+                                    "hb3": {
+                                        "benefit_icon": "fas fa-comments",
+                                        "benefit_title": "Better communication",
+                                        "benefit_text": "Keep parents, schools, and the education office informed with ease."
+                                    },
+                                    "hb4": {
+                                        "benefit_icon": "fas fa-shield-alt",
+                                        "benefit_title": "Transparency & accountability",
+                                        "benefit_text": "Improve oversight with reliable digital records and role-based access."
+                                    }
+                                },
+                                "is_array": "1"
+                            },
+                            "sms_benefits_button": {
+                                "value": "See all benefits",
+                                "is_array": "0"
+                            },
+                            "sms_benefits_button_link": {
+                                "value": "/aboutus-page",
+                                "is_array": "0"
+                            }
+                        }
+                    }
+                }
+            },
+            "home_page": 1,
+            "status": "published",
+            "source_school_id": 1
+        }
+    ]
+}

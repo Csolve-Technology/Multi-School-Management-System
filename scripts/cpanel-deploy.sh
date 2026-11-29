@@ -43,4 +43,13 @@ php artisan cache:clear
 php artisan route:clear
 php artisan view:clear
 
+# Page layouts/content live in DB (not git). Sync committed Frontend CMS pages
+# so home/about/SMS/speech/etc. match local after every deploy.
+if [[ -f database/data/city_pagebuilder_pages.json ]]; then
+  php artisan city:sync-pagebuilder-pages
+  echo "==> Synced pagebuilder pages from database/data/city_pagebuilder_pages.json"
+else
+  echo "WARN: database/data/city_pagebuilder_pages.json missing — Frontend CMS layouts were not synced"
+fi
+
 echo "==> Deploy finished OK"
