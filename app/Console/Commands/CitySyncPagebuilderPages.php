@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Larabuild\Pagebuilder\Models\Page;
 
@@ -13,14 +14,25 @@ class CitySyncPagebuilderPages extends Command
     protected $signature = 'city:sync-pagebuilder-pages
         {--school= : Target school id (default: public website school + any school that already has matching slugs)}
         {--file= : JSON file path (default: database/data/city_pagebuilder_pages.json)}
-        {--dry-run : Show actions without writing}';
+        {--force : Required in production; acknowledges overwrite of live pagebuilder content}
+        {--dry-run : Show actions without writing}
+        {--no-backup : Skip writing a pre-sync backup (not recommended)}';
 
-    protected $description = 'Sync public Frontend CMS page layouts/content from committed JSON (fixes live missing sections after git pull)';
+    protected $description = 'OVERWRITES Frontend CMS page layouts from JSON. Production requires --force. Always backs up first.';
 
     public function handle(): int
     {
         $file = $this->option('file') ?: base_path('database/data/city_pagebuilder_pages.json');
         $dry = (bool) $this->option('dry-run');
+        $force = (bool) $this->option('force');
+
+        if (app()->environment('production') && !$force && !$dry) {
+            $this->error('Refusing to overwrite production pagebuilder pages without --force.');
+            $this->line('This command replaces live Frontend CMS layouts with the JSON export.');
+            $this->line('If you really intend to push local layouts: php artisan city:sync-pagebuilder-pages --force');
+            $this->line('To restore a previous backup: php artisan city:restore-pagebuilder-pages --latest');
+            return 1;
+        }
 
         if (!is_file($file)) {
             $this->error("Missing export file: {$file}");
@@ -45,9 +57,21 @@ class CitySyncPagebuilderPages extends Command
             return 1;
         }
 
-        $this->info('Syncing ' . count($payload['pages']) . ' page(s) → school(s): ' . implode(', ', $schoolIds));
+        $slugs = collect($payload['pages'])->pluck('slug')->filter()->values()->all();
+
+        $this->warn('This will OVERWRITE page settings for: ' . implode(', ', $slugs));
+        $this->info('Target school(s): ' . implode(', ', $schoolIds));
         if (!empty($payload['exported_at'])) {
             $this->line('Export timestamp: ' . $payload['exported_at']);
+        }
+
+        if (!$dry && !$this->option('no-backup')) {
+            $backupPath = $this->writePreSyncBackup($schoolIds, $slugs);
+            if ($backupPath) {
+                $this->info("Pre-sync backup saved: {$backupPath}");
+            } else {
+                $this->warn('Could not write pre-sync backup (continuing).');
+            }
         }
 
         $updated = 0;
@@ -103,10 +127,8 @@ class CitySyncPagebuilderPages extends Command
         }
 
         if (!$dry) {
-            // Clear any leftover forever page caches / app cache that may keep old grids
             try {
-                $ids = Page::whereIn('slug', collect($payload['pages'])->pluck('slug')->filter()->all())
-                    ->pluck('id');
+                $ids = Page::whereIn('slug', $slugs)->pluck('id');
                 foreach ($ids as $id) {
                     Cache::forget('pagebuilder__pageData_' . $id);
                 }
@@ -118,9 +140,63 @@ class CitySyncPagebuilderPages extends Command
         }
 
         $this->info(($dry ? 'Dry-run complete.' : 'Sync complete.') . " updated={$updated} created={$created}");
-        $this->line('Hard-refresh the public site. If a CDN caches HTML, purge it too.');
+        if (!$dry) {
+            $this->line('Hard-refresh the public site. Restore with: php artisan city:restore-pagebuilder-pages --latest');
+        }
 
         return 0;
+    }
+
+    /**
+     * Snapshot current live pages before overwrite.
+     */
+    protected function writePreSyncBackup(array $schoolIds, array $slugs): ?string
+    {
+        $dir = storage_path('app/backups/pagebuilder');
+        if (!File::isDirectory($dir)) {
+            File::makeDirectory($dir, 0775, true);
+        }
+
+        $pages = DB::table('infixedu__pages')
+            ->whereIn('school_id', $schoolIds)
+            ->whereIn('slug', $slugs)
+            ->orderBy('school_id')
+            ->orderBy('id')
+            ->get();
+
+        $out = [
+            'backed_up_at' => now()->toIso8601String(),
+            'reason' => 'pre-sync backup before city:sync-pagebuilder-pages',
+            'school_ids' => $schoolIds,
+            'slugs' => $slugs,
+            'pages' => [],
+        ];
+
+        foreach ($pages as $page) {
+            $settings = $page->settings;
+            if (is_string($settings)) {
+                $decoded = json_decode($settings, true);
+                $settings = is_array($decoded) ? $decoded : $settings;
+            }
+            $out['pages'][] = [
+                'id' => (int) $page->id,
+                'school_id' => (int) $page->school_id,
+                'slug' => $page->slug,
+                'name' => $page->name,
+                'title' => $page->title,
+                'description' => $page->description,
+                'settings' => $settings,
+                'home_page' => (int) $page->home_page,
+                'status' => $page->status,
+            ];
+        }
+
+        $path = $dir . '/pages-pre-sync-' . now()->format('Ymd-His') . '.json';
+        if (file_put_contents($path, json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) === false) {
+            return null;
+        }
+
+        return $path;
     }
 
     /**
@@ -138,7 +214,6 @@ class CitySyncPagebuilderPages extends Command
             $ids[] = (int) cityPublicWebsiteSchoolId();
         }
 
-        // Also sync every school that already has these public pages
         $existing = DB::table('infixedu__pages')
             ->whereIn('slug', ['home', 'aboutus-page', 'frontend-header', 'frontend-footer', 'contact-us'])
             ->distinct()

@@ -28,6 +28,12 @@ return [
     |
     */
 
-    'compiled' => realpath(storage_path('framework/views')),
+    // Do not wrap in realpath(): realpath() returns false when the directory
+    // is missing (common after a fresh git clone on cPanel), which triggers
+    // "Please provide a valid cache path." Ensure deploy creates this dir.
+    'compiled' => env(
+        'VIEW_COMPILED_PATH',
+        storage_path('framework/views')
+    ),
 
 ];

@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # Run on the cPanel server after code is updated (git pull or rsync).
 # Usage: ./scripts/cpanel-deploy.sh /home/USER/path/to/app
+#
+# SAFETY: This script never overwrites Frontend CMS / pagebuilder DB content
+# with local demo JSON. Page layouts live in the production database.
+# To push layouts intentionally, set CITY_SYNC_PAGEBUILDER=1 and pass
+# --force to the artisan command (see docs/CITY_PAGEBUILDER_DATA_SAFETY.md).
 
 set -euo pipefail
 
@@ -28,28 +33,50 @@ if [[ ! -f vendor/autoload.php ]]; then
 fi
 echo "==> Skipping composer (not available on server); using existing vendor/"
 
+# Laravel requires these dirs at boot (Blade compiler / cache / sessions).
+# Fresh git clones often omit empty storage subdirs → "Please provide a valid cache path."
+mkdir -p storage/framework/views
+mkdir -p storage/framework/cache/data
+mkdir -p storage/framework/sessions
+mkdir -p storage/framework/testing
+mkdir -p storage/logs
+mkdir -p bootstrap/cache
+mkdir -p storage/app/public/optionbuilder/uploads
+mkdir -p storage/app/backups/pagebuilder
+chmod -R 775 storage bootstrap/cache 2>/dev/null || true
+
+# Clear stale config early so a cached false view path cannot block artisan.
+php artisan config:clear 2>/dev/null || true
+
+# Schema only — migrations should not wipe CMS content.
+# Prefer additive migrations; never put local demo content into migrations.
 php artisan migrate --force --no-interaction
 
 # Ensure public disk is web-accessible (About / pagebuilder images)
-mkdir -p storage/app/public/optionbuilder/uploads
 if [[ ! -e public/storage ]]; then
   php artisan storage:link --force 2>/dev/null || ln -sfn ../storage/app/public public/storage
   echo "==> Created public/storage link"
 fi
 chmod -R 775 storage bootstrap/cache public/storage 2>/dev/null || true
 
-php artisan config:clear
 php artisan cache:clear
 php artisan route:clear
 php artisan view:clear
 
-# Page layouts/content live in DB (not git). Sync committed Frontend CMS pages
-# so home/about/SMS/speech/etc. match local after every deploy.
-if [[ -f database/data/city_pagebuilder_pages.json ]]; then
-  php artisan city:sync-pagebuilder-pages
-  echo "==> Synced pagebuilder pages from database/data/city_pagebuilder_pages.json"
+# ---------------------------------------------------------------------------
+# Frontend CMS / pagebuilder pages are PRODUCTION DATA (not code).
+# Do NOT sync database/data/city_pagebuilder_pages.json on every deploy —
+# that file is a local export and will overwrite live edits / media paths.
+# ---------------------------------------------------------------------------
+if [[ "${CITY_SYNC_PAGEBUILDER:-0}" == "1" ]]; then
+  echo "==> CITY_SYNC_PAGEBUILDER=1 — syncing pagebuilder (will backup existing pages first)"
+  php artisan city:sync-pagebuilder-pages --force
+  echo "==> Synced pagebuilder pages (backup saved under storage/app/backups/pagebuilder/)"
 else
-  echo "WARN: database/data/city_pagebuilder_pages.json missing — Frontend CMS layouts were not synced"
+  echo "==> Skipping pagebuilder JSON sync (production-safe default)."
+  echo "    To sync intentionally: CITY_SYNC_PAGEBUILDER=1 bash scripts/cpanel-deploy.sh"
+  echo "    Or: php artisan city:sync-pagebuilder-pages --force"
+  echo "    Restore: php artisan city:restore-pagebuilder-pages --latest"
 fi
 
 echo "==> Deploy finished OK"

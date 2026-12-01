@@ -66,7 +66,9 @@ class CityExportPagebuilderPages extends Command
         );
 
         $this->info('Exported ' . count($out['pages']) . " page(s) → {$file}");
-        $this->line('Commit this file, push, pull on live, then run: php artisan city:sync-pagebuilder-pages');
+        $this->warn('Do NOT auto-run sync on every deploy — it overwrites live CMS content.');
+        $this->line('On production only when intentional: php artisan city:sync-pagebuilder-pages --force');
+        $this->line('Restore if needed: php artisan city:restore-pagebuilder-pages --latest');
 
         return 0;
     }

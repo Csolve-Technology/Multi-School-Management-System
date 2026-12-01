@@ -116,13 +116,15 @@ GitHub → **Actions** tab → watch **Deploy to cPanel**. Site updates in ~1–
 
 [`scripts/cpanel-deploy.sh`](../scripts/cpanel-deploy.sh):
 
-- `composer install --no-dev`
+- Skips composer on this host (uses existing `vendor/`)
 - `php artisan migrate --force`
 - Clears config/cache/routes/views
 - Fixes permissions on `storage` and `bootstrap/cache`
 - Applies `.htaccess.production` if docroot still has `/school/` rewrite
 
-It does **not** overwrite `.env` or delete uploaded files in `storage/app`.
+It does **not** overwrite `.env`, uploaded files in `storage/app`, or Frontend CMS pagebuilder pages.
+
+**Important:** pagebuilder JSON sync is **off by default**. Never set `CITY_SYNC_PAGEBUILDER=1` unless you intentionally want to replace live layouts. See [`CITY_PAGEBUILDER_DATA_SAFETY.md`](CITY_PAGEBUILDER_DATA_SAFETY.md).
 
 ---
 
