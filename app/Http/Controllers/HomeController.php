@@ -22,6 +22,7 @@ use App\SmGeneralSettings;
 use App\InfixModuleManager;
 use App\Models\DueFeesLoginPrevent;
 use App\Services\SchoolAdminDashboard;
+use App\Services\TeacherDashboard;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use App\Models\SmCalendarSetting;
@@ -223,18 +224,11 @@ class HomeController extends Controller
             });
             $notices = $notices->get();
 
-            $analytics = (new SchoolAdminDashboard())->build((int) $school_id, (int) getAcademicId());
+            $isTeacher = (int) Auth::user()->role_id === 4
+                || (int) (optional(Auth::user()->staff)->role_id ?? 0) === 4
+                || (int) (optional(Auth::user()->staff)->previous_role_id ?? 0) === 4;
 
-            $data =[
-                'totalStudents' => $analytics['students']['total'],
-                'totalParents' => SmStudent::where('active_status', 1)
-                    ->where('school_id', $school_id)
-                    ->whereNotNull('parent_id')
-                    ->distinct('parent_id')
-                    ->count('parent_id'),
-                'totalTeachers' => $analytics['teachers']['total'],
-                'totalStaffs' => $analytics['staff']['total'],
-                'analytics' => $analytics,
+            $data = [
                 'toDos' => SmToDo::where('created_by', $user_id)
                     ->where('school_id', $school_id)
                     ->get(),
@@ -243,6 +237,26 @@ class HomeController extends Controller
                 'events' => $events,
                 'year' => YearCheck::getYear(),
             ];
+
+            if ($isTeacher) {
+                // Teacher dashboard: scoped teaching stats only — never school-wide admin KPIs.
+                $data['teacherDashboard'] = (new TeacherDashboard())->build(
+                    (int) $user_id,
+                    (int) $school_id,
+                    (int) getAcademicId()
+                );
+            } else {
+                $analytics = (new SchoolAdminDashboard())->build((int) $school_id, (int) getAcademicId());
+                $data['totalStudents'] = $analytics['students']['total'];
+                $data['totalParents'] = SmStudent::where('active_status', 1)
+                    ->where('school_id', $school_id)
+                    ->whereNotNull('parent_id')
+                    ->distinct('parent_id')
+                    ->count('parent_id');
+                $data['totalTeachers'] = $analytics['teachers']['total'];
+                $data['totalStaffs'] = $analytics['staff']['total'];
+                $data['analytics'] = $analytics;
+            }
 
             if (Session::has('info_check')) {
                 session(['info_check' => 'no']);
@@ -258,11 +272,13 @@ class HomeController extends Controller
             ->get();
             $academicCalendar = new SmAcademicCalendarController();
             $data['events'] = $academicCalendar->calenderData();
-            if(isSubscriptionEnabled()){
-                return view('backEnd.dashboard',compact('calendar_events','package_info'))->with($data);
-            }else{
-                return view('backEnd.dashboard',compact('calendar_events'))->with($data);
+
+            $view = $isTeacher ? 'backEnd.teacher_dashboard' : 'backEnd.dashboard';
+            if (isSubscriptionEnabled()) {
+                return view($view, compact('calendar_events', 'package_info'))->with($data);
             }
+
+            return view($view, compact('calendar_events'))->with($data);
 
         } catch (\Exception $e) {
             Toastr::error('Operation Failed, ' . $e, 'Failed');
