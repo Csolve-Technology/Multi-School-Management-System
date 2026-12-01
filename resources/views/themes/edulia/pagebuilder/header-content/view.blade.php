@@ -4,9 +4,11 @@
 @endpushonce
 @php
     $generalSetting = generalSetting();
+    $settingsSchoolId = (int) ($generalSetting->school_id
+        ?? (app()->bound('school') ? app('school')->id : 1));
     $is_registration_permission = false;
     if (moduleStatusCheck('ParentRegistration')) {
-        $reg_setting = Modules\ParentRegistration\Entities\SmRegistrationSetting::where('school_id', $generalSetting->school_id)->first();
+        $reg_setting = Modules\ParentRegistration\Entities\SmRegistrationSetting::where('school_id', $settingsSchoolId)->first();
         $is_registration_position = $reg_setting ? $reg_setting->position : null;
         $is_registration_permission = $reg_setting ? $reg_setting->registration_permission == 1 : false;
     }
@@ -14,13 +16,16 @@
     // Same language list as admin dashboard (SmLanguage for this school)
     $siteLanguages = function_exists('publicSiteLanguages')
         ? publicSiteLanguages()
-        : \App\SmLanguage::where('school_id', $generalSetting->school_id ?? 1)->orderBy('id')->get();
+        : \App\SmLanguage::where('school_id', $settingsSchoolId)->orderBy('id')->get();
 
     $currentLocale = app()->getLocale();
     $currentLanguage = $siteLanguages->firstWhere('language_universal', $currentLocale) ?: $siteLanguages->first();
     $currentLocaleLabel = function_exists('siteLocaleShortLabel')
         ? siteLocaleShortLabel($currentLanguage, $currentLocale)
         : strtoupper($currentLanguage->language_universal ?? $currentLocale);
+    $headerLogoUrl = pagesetting('header_menu_image')
+        ? pagesetting('header_menu_image')[0]['thumbnail']
+        : defaultLogo(optional($generalSetting)->logo);
 @endphp
 <header class="heading aio-header">
     <div class="heading_sub">
@@ -111,7 +116,7 @@
         </button>
 
         <a href="{{ url('/') }}" class="aio-mobile-bar__brand heading_logo">
-            <img src="{{ pagesetting('header_menu_image') ? pagesetting('header_menu_image')[0]['thumbnail'] : defaultLogo($generalSetting->logo) }}" alt="{{ cityBrand('name', 'Mechara-Micheta City Education Office') }}">
+            <img src="{{ $headerLogoUrl }}" alt="{{ cityBrand('name', 'Mechara-Micheta City Education Office') }}">
             <span class="aio-mobile-bar__brand-text">
                 <strong>{{ __('site.brand_short') }}</strong>
                 <small>{{ __('site.education_office') }}</small>
@@ -160,7 +165,7 @@
                 <div class="col-lg-3 col-md-3 my-auto">
                     <div class="d-flex align-items-center">
                         <a href="{{url('/')}}" class="heading_main_logo mobile-menu-left">
-                            <img src="{{pagesetting('header_menu_image') ? pagesetting('header_menu_image')[0]['thumbnail'] : defaultLogo($generalSetting->logo) }}" alt="{{ cityBrand('name', 'Mechara-Micheta City Education Office') }}">
+                            <img src="{{ $headerLogoUrl }}" alt="{{ cityBrand('name', 'Mechara-Micheta City Education Office') }}">
                         </a>
                         <div class="aio-brand-text">
                             <strong>{{ cityBrand('name', 'Mechara-Micheta City Education Office') }}</strong>

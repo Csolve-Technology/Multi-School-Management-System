@@ -1,14 +1,16 @@
 @php
     $generalSetting = generalSetting();
+    $settingsSchoolId = (int) ($generalSetting->school_id
+        ?? (app()->bound('school') ? app('school')->id : 1));
     $is_registration_permission = false;
     if (moduleStatusCheck('ParentRegistration')) {
-        $reg_setting = Modules\ParentRegistration\Entities\SmRegistrationSetting::where('school_id', $generalSetting->school_id)->first();
+        $reg_setting = Modules\ParentRegistration\Entities\SmRegistrationSetting::where('school_id', $settingsSchoolId)->first();
         $is_registration_position = $reg_setting ? $reg_setting->position : null;
         $is_registration_permission = $reg_setting ? $reg_setting->registration_permission == 1 : false;
     }
     $logoUrl = pagesetting('header_menu_image')
         ? pagesetting('header_menu_image')[0]['thumbnail']
-        : defaultLogo($generalSetting->logo ?? null);
+        : defaultLogo(optional($generalSetting)->logo);
     $authHref = auth()->check() ? url('/admin-dashboard') : url('/login');
     $authLabel = auth()->check() ? __('edulia.dashboard') : __('common.login');
 @endphp
