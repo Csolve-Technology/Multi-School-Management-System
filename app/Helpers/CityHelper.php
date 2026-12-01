@@ -897,3 +897,113 @@ if (!function_exists('cityBrandCss')) {
         return ":root {\n" . implode("\n", $lines) . "\n}";
     }
 }
+
+if (!function_exists('loginCmsSettings')) {
+    /**
+     * Read Frontend CMS login-content settings for the public/login school.
+     * Safe when the login_page row is missing (returns []).
+     */
+    function loginCmsSettings(?int $schoolId = null): array
+    {
+        static $cache = [];
+
+        $schoolId = $schoolId ?: (function_exists('publicSiteSchoolId')
+            ? publicSiteSchoolId()
+            : (app()->bound('school') ? (int) app('school')->id : 1));
+
+        if (array_key_exists($schoolId, $cache)) {
+            return $cache[$schoolId];
+        }
+
+        $settings = [];
+        try {
+            if (!class_exists(\Larabuild\Pagebuilder\Models\Page::class)) {
+                return $cache[$schoolId] = $settings;
+            }
+
+            $page = \Larabuild\Pagebuilder\Models\Page::query()
+                ->where('school_id', $schoolId)
+                ->where(function ($q) {
+                    $q->where('name', 'login_page')->orWhere('slug', 'frontend-login');
+                })
+                ->first();
+
+            if (!$page && function_exists('cityPublicWebsiteSchoolId')) {
+                $publicId = (int) cityPublicWebsiteSchoolId();
+                if ($publicId !== (int) $schoolId) {
+                    $page = \Larabuild\Pagebuilder\Models\Page::query()
+                        ->where('school_id', $publicId)
+                        ->where(function ($q) {
+                            $q->where('name', 'login_page')->orWhere('slug', 'frontend-login');
+                        })
+                        ->first();
+                }
+            }
+
+            $sectionData = $page->settings['section_data'] ?? [];
+            if (is_array($sectionData)) {
+                foreach ($sectionData as $section) {
+                    $fields = $section['settings'] ?? [];
+                    if (!is_array($fields)) {
+                        continue;
+                    }
+                    foreach ($fields as $key => $meta) {
+                        if (!is_array($meta) || !array_key_exists('value', $meta)) {
+                            continue;
+                        }
+                        $value = $meta['value'];
+                        if ($value === null || $value === '') {
+                            continue;
+                        }
+                        $settings[$key] = $value;
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            $settings = [];
+        }
+
+        return $cache[$schoolId] = $settings;
+    }
+}
+
+if (!function_exists('loginCmsSetting')) {
+    /**
+     * One Frontend CMS login setting with fallback.
+     */
+    function loginCmsSetting(string $key, $default = null)
+    {
+        $settings = loginCmsSettings();
+        if (!array_key_exists($key, $settings) || $settings[$key] === null || $settings[$key] === '') {
+            return $default;
+        }
+
+        return $settings[$key];
+    }
+}
+
+if (!function_exists('loginCmsLogoUrl')) {
+    /**
+     * Optional login logo from Frontend CMS; null means use system default logo.
+     */
+    function loginCmsLogoUrl(): ?string
+    {
+        $file = loginCmsSetting('login_logo');
+        if (!$file) {
+            return null;
+        }
+
+        if (function_exists('pbMediaUrl')) {
+            $url = pbMediaUrl($file);
+            if ($url) {
+                return $url;
+            }
+        }
+
+        if (is_array($file) && !empty($file[0]['thumbnail'])) {
+            return $file[0]['thumbnail'];
+        }
+
+        return null;
+    }
+}

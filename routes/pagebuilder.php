@@ -44,6 +44,7 @@ $pBuilder->group(function () {
     Route::get('header/build', 'header')->name('pagebuilder.header');
     Route::get('frontend-reset/{slug}', 'frontendReset')->name('pagebuilder.frontend.reset');
 
+    Route::get('login/build', 'login')->name('pagebuilder.login');
     Route::get('footer/build', 'footer')->name('pagebuilder.footer');
     Route::get('pages/{id}/build', 'build')->name('pagebuilder.build');
     Route::post('pages/{id}/store', 'storeComponentData');
@@ -57,8 +58,16 @@ Route::get('pages/{id}/iframe', [PageBuilderController::class, 'iframe'])->name(
 
 
 Route::fallback(function () {
+    $path = request()->path();
+
+    // Missing static files must 404 as assets — never fall through to pagebuilder/login HTML.
+    // (Happens when public/theme was replaced with an older folder that lacks new CSS/JS.)
+    if (preg_match('/\.(css|js|map|png|jpe?g|gif|webp|svg|ico|woff2?|ttf|eot|mp4|webm|pdf|json)$/i', $path)) {
+        abort(404);
+    }
+
     $builder = new PageBuilderController();
-    return $builder->renderPage(request()->path()); 
+    return $builder->renderPage($path);
 })->where('/', '.*')->name('pagebuilder.page');
 
 

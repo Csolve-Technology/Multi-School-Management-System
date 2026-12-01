@@ -217,6 +217,7 @@ return [
     'page_list' => 'Page List',
     'Home Slider' => 'Home Slider',
     'Header Content' => 'Header Content',
+    'Login Content' => 'Login Content',
     'Footer Content'=> 'Footer Content',
     'theme_based_pages' => 'Theme Based Pages',
     'not_found_data' => 'Not Found Data',

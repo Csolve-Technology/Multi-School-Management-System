@@ -3,7 +3,7 @@
 @section('builder-content')
 <div class="pb-bodywrapper">
     <div class="pb-preloader-outer">
-        <img src="{{ asset(generalSetting()->preloader_image)}}" alt="#">
+        <img src="{{ asset(optional(generalSetting())->preloader_image ?: 'public/uploads/settings/preloader.gif') }}" alt="">
     </div>
     
 

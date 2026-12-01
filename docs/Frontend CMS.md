@@ -17,5 +17,7 @@ git add database/data/city_pagebuilder_pages.json
 git commit -m "Update Frontend CMS page layouts"
 git push
 # then pull + deploy on live
-That keeps Home / About / Contact / Header / Footer sections consistent on every update without editing the live pagebuilder by hand.
+That keeps Home / About / Contact / Header / Footer / Login sections consistent on every update without editing the live pagebuilder by hand.
+
+Login page UI (title, brand name, button labels, placeholders, optional logo) is editable under Frontend CMS → Login Content (`/login/build`).
 

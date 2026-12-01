@@ -29,14 +29,18 @@ class PageSettings
     {
         $school_id = auth()->user()->school_id;
         $page = Page::where(['name'=> $pageName,'school_id' => $school_id])->first();
-        
+
+        if (!$page) {
+            return null;
+        }
+
         if (config('cache.default') != 'null') {
             return Cache::rememberForever('pagebuilder__pageData_' . $page->id, function () use ($page) {
                 return $page;
             });
-        } else {
-            return $page;
         }
+
+        return $page;
     }
 
     private function fetchPage($pageId)

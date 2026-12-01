@@ -15,8 +15,33 @@
         }
     }
 
-    $logoUrl = defaultLogo($gs->logo ?? null);
-    $schoolName = cityBrand('name', 'Mechara-Micheta City Education Office');
+    $schoolName = function_exists('loginCmsSetting')
+        ? loginCmsSetting('login_brand_name', cityBrand('name', 'Mechara-Micheta City Education Office'))
+        : cityBrand('name', 'Mechara-Micheta City Education Office');
+    $loginTitle = function_exists('loginCmsSetting')
+        ? loginCmsSetting('login_page_title', __('auth.login'))
+        : __('auth.login');
+    $loginSubtitle = function_exists('loginCmsSetting') ? loginCmsSetting('login_subtitle', '') : '';
+    $loginEmailPlaceholder = function_exists('loginCmsSetting')
+        ? loginCmsSetting('login_email_placeholder', 'Enter Username or Email Address')
+        : 'Enter Username or Email Address';
+    $loginPasswordPlaceholder = function_exists('loginCmsSetting')
+        ? loginCmsSetting('login_password_placeholder', __('auth.enter_password'))
+        : __('auth.enter_password');
+    $loginRememberLabel = function_exists('loginCmsSetting')
+        ? loginCmsSetting('login_remember_label', __('auth.remember_me'))
+        : __('auth.remember_me');
+    $loginForgotLabel = function_exists('loginCmsSetting')
+        ? loginCmsSetting('login_forgot_label', __('auth.forget_password') . '?')
+        : (__('auth.forget_password') . '?');
+    $loginButtonText = function_exists('loginCmsSetting')
+        ? loginCmsSetting('login_button_text', 'Sign In')
+        : 'Sign In';
+    $loginHomeLabel = function_exists('loginCmsSetting')
+        ? loginCmsSetting('login_home_link_label', __('Back to website'))
+        : __('Back to website');
+    $cmsLogo = function_exists('loginCmsLogoUrl') ? loginCmsLogoUrl() : null;
+    $logoUrl = $cmsLogo ?: defaultLogo(optional($gs)->logo);
 @endphp
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}" @if (isset($ttl_rtl) && $ttl_rtl == 1) dir="rtl" class="rtl" @endif>
@@ -25,8 +50,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <link rel="icon" href="{{ asset($gs->favicon ?: 'public/uploads/settings/favicon.png') }}" type="image/png" />
-    <title>{{ $schoolName }} — @lang('auth.login')</title>
+    <link rel="icon" href="{{ asset(($gs->favicon ?? null) ?: 'public/uploads/settings/favicon.png') }}" type="image/png" />
+    <title>{{ $schoolName }} — {{ $loginTitle }}</title>
     <meta name="_token" content="{!! csrf_token() !!}" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -299,14 +324,17 @@
                 <p class="aio-login__brand">{{ $schoolName }}</p>
 
                 <div class="login_wrapper_content">
-                    <h4>@lang('auth.login')</h4>
+                    <h4>{{ $loginTitle }}</h4>
+                    @if (!empty($loginSubtitle))
+                        <p class="aio-login__subtitle" style="text-align:center;color:var(--aio-muted);margin:-8px 0 16px;font-size:0.92rem;">{{ $loginSubtitle }}</p>
+                    @endif
                     <form action="{{ route('login') }}" method="POST">
                         @csrf
                         <input type="hidden" name="username" id="username-hidden">
                         <div class="input-control">
                             <label for="email-address" class="input-control-icon"><i class="fal fa-envelope"></i></label>
                             <input type="text" name="email" id="email-address" class="input-control-input"
-                                placeholder="Enter Username or Email Address" value="{{ old('email') }}">
+                                placeholder="{{ $loginEmailPlaceholder }}" value="{{ old('email') }}">
                         </div>
                         @if ($errors->has('email'))
                             <span class="text-danger text-left mb-15" role="alert">
@@ -316,7 +344,7 @@
                         <div class="input-control has-password-toggle">
                             <label for="password" class="input-control-icon"><i class="fal fa-lock-alt"></i></label>
                             <input type="password" name="password" id="password" class="input-control-input"
-                                placeholder="@lang('auth.enter_password')" autocomplete="current-password">
+                                placeholder="{{ $loginPasswordPlaceholder }}" autocomplete="current-password">
                             <button type="button" class="password-toggle" id="password-toggle"
                                 aria-label="Show password" aria-pressed="false">
                                 <i class="fal fa-eye" aria-hidden="true"></i>
@@ -331,12 +359,12 @@
                             <label for="rememberMe" class="checkbox">
                                 <input type="checkbox" class="checkbox-input" name="remember" id="rememberMe"
                                     {{ old('remember') ? 'checked' : '' }}>
-                                <span class="checkbox-title">@lang('auth.remember_me')</span>
+                                <span class="checkbox-title">{{ $loginRememberLabel }}</span>
                             </label>
-                            <a href="{{ route('recoveryPassord') }}" id="forget">@lang('auth.forget_password')?</a>
+                            <a href="{{ route('recoveryPassord') }}" id="forget">{{ $loginForgotLabel }}</a>
                         </div>
                         <div class="input-control">
-                            <input type="submit" class="input-control-input" value="Sign In">
+                            <input type="submit" class="input-control-input" value="{{ $loginButtonText }}">
                         </div>
                     </form>
                 </div>
@@ -397,7 +425,7 @@
             </div>
             @endif
 
-            <a href="{{ url('/') }}" class="aio-login__home">← {{ __('Back to website') }}</a>
+            <a href="{{ url('/') }}" class="aio-login__home">← {{ $loginHomeLabel }}</a>
         </div>
     </section>
 

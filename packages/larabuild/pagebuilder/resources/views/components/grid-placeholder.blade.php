@@ -39,7 +39,15 @@
 								)
 
 									<div class="pb-section-content section-data-{{ $component['section_id'] }} w-100">
-										{!! view('themes.'.activeTheme().'.pagebuilder.' . $component['section_id']. '.view')->render() !!}
+										@php
+											try {
+												$__pbSectionHtml = view('themes.'.activeTheme().'.pagebuilder.' . $component['section_id']. '.view')->render();
+											} catch (\Throwable $e) {
+												report($e);
+												$__pbSectionHtml = '<div class="pb-section-error" style="padding:16px;border:1px dashed #f59e0b;border-radius:8px;color:#92400e;background:#fffbeb;">Section preview unavailable</div>';
+											}
+										@endphp
+										{!! $__pbSectionHtml !!}
 									</div>
 							
 								@endcomponent

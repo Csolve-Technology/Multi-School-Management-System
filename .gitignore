@@ -37,3 +37,4 @@ storage.zip
 !/storage/framework/sessions/.gitignore
 /storage/framework/views/*
 !/storage/framework/views/.gitignore
+public.zip

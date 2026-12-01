@@ -24,6 +24,7 @@ class CityExportPagebuilderPages extends Command
             'contact-us',
             'frontend-header',
             'frontend-footer',
+            'frontend-login',
         ];
 
         $pages = DB::table('infixedu__pages')

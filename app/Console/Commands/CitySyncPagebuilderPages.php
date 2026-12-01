@@ -215,7 +215,7 @@ class CitySyncPagebuilderPages extends Command
         }
 
         $existing = DB::table('infixedu__pages')
-            ->whereIn('slug', ['home', 'aboutus-page', 'frontend-header', 'frontend-footer', 'contact-us'])
+            ->whereIn('slug', ['home', 'aboutus-page', 'frontend-header', 'frontend-footer', 'frontend-login', 'contact-us'])
             ->distinct()
             ->pluck('school_id')
             ->map(fn ($id) => (int) $id)

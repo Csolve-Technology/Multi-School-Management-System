@@ -34,6 +34,7 @@ class CityRecoverPagebuilder extends Command
         'news-comment-list',
         'pagebuilder',
         'pagebuilder.header',
+        'pagebuilder.login',
         'pagebuilder.footer',
     ];
 
@@ -116,6 +117,12 @@ class CityRecoverPagebuilder extends Command
                 'lang_name' => 'front_settings.Header Content',
                 'parent_route' => 'frontend_cms',
                 'position' => 3,
+            ],
+            'pagebuilder.login' => [
+                'name' => 'Login Content',
+                'lang_name' => 'front_settings.Login Content',
+                'parent_route' => 'frontend_cms',
+                'position' => 5,
             ],
             'pagebuilder.footer' => [
                 'name' => 'Footer Content',
@@ -278,7 +285,7 @@ class CityRecoverPagebuilder extends Command
             return;
         }
 
-        $permissions = Permission::whereIn('route', ['frontend_cms', 'pagebuilder', 'pagebuilder.header', 'pagebuilder.footer'])
+        $permissions = Permission::whereIn('route', ['frontend_cms', 'pagebuilder', 'pagebuilder.header', 'pagebuilder.login', 'pagebuilder.footer'])
             ->get()
             ->keyBy('route');
 
@@ -404,7 +411,7 @@ class CityRecoverPagebuilder extends Command
             $this->line("  [{$ok}] school {$row->school_id} theme={$row->active_theme}");
         }
 
-        foreach (['frontend_cms', 'pagebuilder', 'pagebuilder.header', 'pagebuilder.footer'] as $route) {
+        foreach (['frontend_cms', 'pagebuilder', 'pagebuilder.header', 'pagebuilder.login', 'pagebuilder.footer'] as $route) {
             $p = Permission::where('route', $route)->first();
             if (!$p) {
                 $this->line("  [MISSING] permission {$route}");
