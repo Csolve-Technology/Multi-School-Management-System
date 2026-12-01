@@ -21,6 +21,18 @@ class SmSpeechSlider extends Component
     public function render(): View|Closure|string
     {
         $schoolId = app()->bound('school') ? app('school')->id : 1;
+        $hasLayoutColumns = \Illuminate\Support\Facades\Schema::hasColumn('speech_sliders', 'layout');
+
+        // Older DBs (before layout migration): show existing speeches as-is.
+        if (!$hasLayoutColumns) {
+            $all = SpeechSlider::forSchool($schoolId)->orderBy('id')->get();
+            $featuredCount = max(1, (int) ($this->count ?: 4));
+            return view('components.'.activeTheme().'.sm-speech-slider', [
+                'featuredLeaders' => $all->take($featuredCount),
+                'managementLeaders' => $all->slice($featuredCount)->values(),
+                'style' => $this->style,
+            ]);
+        }
 
         $featured = SpeechSlider::forSchool($schoolId)
             ->active()
@@ -34,6 +46,7 @@ class SmSpeechSlider extends Component
             ->where('layout', SpeechSlider::LAYOUT_MANAGEMENT)
             ->get();
 
+        // After additive migrate, legacy rows default to featured — still show them.
         if ($featured->isEmpty() && $management->isEmpty()) {
             $all = SpeechSlider::forSchool($schoolId)->active()->ordered()->get();
             $featuredCount = max(1, (int) ($this->count ?: 4));

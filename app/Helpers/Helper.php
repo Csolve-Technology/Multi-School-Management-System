@@ -1,5 +1,11 @@
 <?php
 
+// Load city helpers even when vendor/composer autoload_files.php is stale
+// (common on cPanel when composer dump-autoload cannot be run).
+if (is_file(__DIR__ . '/CityHelper.php')) {
+    require_once __DIR__ . '/CityHelper.php';
+}
+
 if (is_file(__DIR__ . '/ExcelImportHelper.php')) {
     require_once __DIR__ . '/ExcelImportHelper.php';
 }
@@ -1382,9 +1388,12 @@ if (!function_exists('feesPayment')) {
 if (!function_exists('generalSetting')) {
     function generalSetting()
     {
+        $platformSchoolId = function_exists('cityPlatformSchoolId')
+            ? cityPlatformSchoolId()
+            : (int) config('city.platform_school_id', 1);
         $schoolId = function_exists('resolveTenantSchoolId')
             ? resolveTenantSchoolId()
-            : (Auth::check() ? (int) Auth::user()->school_id : cityPlatformSchoolId());
+            : (Auth::check() ? (int) Auth::user()->school_id : $platformSchoolId);
 
         $cached = session()->get('generalSetting');
         if ($cached && (int) ($cached->school_id ?? 0) === $schoolId) {
@@ -1447,9 +1456,12 @@ if (!function_exists('dashboardBackground')) {
 if (!function_exists('allStyles')) {
     function allStyles()
     {
+        $platformSchoolId = function_exists('cityPlatformSchoolId')
+            ? cityPlatformSchoolId()
+            : (int) config('city.platform_school_id', 1);
         $schoolId = function_exists('resolveTenantSchoolId')
             ? resolveTenantSchoolId()
-            : (Auth::check() ? (int) Auth::user()->school_id : cityPlatformSchoolId());
+            : (Auth::check() ? (int) Auth::user()->school_id : $platformSchoolId);
 
         $cached = session()->get('all_styles');
         if ($cached && $cached->isNotEmpty() && (int) ($cached->first()->school_id ?? 0) === $schoolId) {
@@ -1514,9 +1526,12 @@ if (!function_exists('userLanguage')) {
 if (!function_exists('schoolConfig')) {
     function schoolConfig()
     {
+        $platformSchoolId = function_exists('cityPlatformSchoolId')
+            ? cityPlatformSchoolId()
+            : (int) config('city.platform_school_id', 1);
         $schoolId = function_exists('resolveTenantSchoolId')
             ? resolveTenantSchoolId()
-            : (Auth::check() ? (int) Auth::user()->school_id : cityPlatformSchoolId());
+            : (Auth::check() ? (int) Auth::user()->school_id : $platformSchoolId);
 
         if (app()->bound('school_info')) {
             $info = app('school_info');
@@ -1540,8 +1555,11 @@ if (!function_exists('selectedLanguage')) {
         if (session()->has('selected_language')) {
             return session()->get('selected_language');
         } else {
+            $platformSchoolId = function_exists('cityPlatformSchoolId')
+                ? cityPlatformSchoolId()
+                : (int) config('city.platform_school_id', 1);
             $selected_language = Auth::check() ? SmGeneralSettings::where('school_id', resolveTenantSchoolId())->first() :
-                DB::table('sm_general_settings')->where('school_id', cityPlatformSchoolId())->first();
+                DB::table('sm_general_settings')->where('school_id', $platformSchoolId)->first();
             session()->put('selected_language', $selected_language);
 
             return session()->get('selected_language');
@@ -1562,8 +1580,11 @@ if (!function_exists('getSession')) {
         if (session()->has('session')) {
             return session()->get('session');
         } else {
+            $platformSchoolId = function_exists('cityPlatformSchoolId')
+                ? cityPlatformSchoolId()
+                : (int) config('city.platform_school_id', 1);
             $selected_language = Auth::check() ? SmGeneralSettings::where('school_id', resolveTenantSchoolId())->first() :
-                DB::table('sm_general_settings')->where('school_id', cityPlatformSchoolId())->first();
+                DB::table('sm_general_settings')->where('school_id', $platformSchoolId)->first();
             $session = DB::table('sm_academic_years')->where('id', $selected_language->session_id)->first();
             session()->put('session', $session);
 
@@ -3293,7 +3314,10 @@ if (!function_exists('SaasSchool')) {
                 $school = \App\SmSchool::where(['domain' => $domain, 'active_status' => 1])->firstOrFail();
                 optional($request->route())->forgetParameter('subdomain');
             } else if ($host == $short_url) {
-                $school = \App\SmSchool::findOrFail(cityPlatformSchoolId());
+                $platformSchoolId = function_exists('cityPlatformSchoolId')
+                    ? cityPlatformSchoolId()
+                    : (int) config('city.platform_school_id', 1);
+                $school = \App\SmSchool::findOrFail($platformSchoolId);
             } else if ($host != $short_url and config('app.allow_custom_domain')) {
                 $school = \App\SmSchool::where(['custom_domain' => $host, 'active_status' => 1])->firstOrFail();
             } elseif (Auth::check()) {

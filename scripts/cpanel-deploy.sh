@@ -45,6 +45,16 @@ mkdir -p storage/app/public/optionbuilder/uploads
 mkdir -p storage/app/backups/pagebuilder
 chmod -R 775 storage bootstrap/cache 2>/dev/null || true
 
+# City helpers must exist on disk (autoload may be stale without composer).
+if [[ ! -f app/Helpers/CityHelper.php ]]; then
+  echo "ERROR: app/Helpers/CityHelper.php is missing — pull/sync the latest app code."
+  exit 1
+fi
+if [[ ! -f config/city.php ]]; then
+  echo "ERROR: config/city.php is missing — pull/sync the latest app code."
+  exit 1
+fi
+
 # Clear stale config early so a cached false view path cannot block artisan.
 php artisan config:clear 2>/dev/null || true
 

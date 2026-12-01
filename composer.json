@@ -94,9 +94,9 @@
             "Larabuild\\Optionbuilder\\": "packages/larabuild/optionbuilder/src/"
         },
         "files": [
+            "app/Helpers/CityHelper.php",
             "app/Helpers/Helper.php",
             "app/Helpers/saas.php",
-            "app/Helpers/CityHelper.php",
             "app/Helpers/FeesHelper.php",
             "app/Helpers/ExamHelper.php",
             "app/Helpers/Basic.php",
