@@ -1,12 +1,26 @@
 @php
     $generalSetting = generalSetting();
+    $headerBrand = function_exists('headerCmsBrand') ? headerCmsBrand() : [
+        'name' => null,
+        'phone' => null,
+        'email' => null,
+        'address' => null,
+    ];
+
     $heading = pagesetting('footer_contact_heading') ?: __('site.contact_address');
     $officeName = pagesetting('footer_contact_office_name')
+        ?: ($headerBrand['name'] ?? null)
         ?: ($generalSetting->school_name ?? cityBrand('name', 'Mechara-Micheta City Education Office'));
-    $address = pagesetting('footer_contact_address') ?: ($generalSetting->address ?? '');
-    $phonePrimary = pagesetting('footer_contact_phone_primary') ?: ($generalSetting->phone ?? '');
+    $address = pagesetting('footer_contact_address')
+        ?: ($headerBrand['address'] ?? null)
+        ?: ($generalSetting->address ?? '');
+    $phonePrimary = pagesetting('footer_contact_phone_primary')
+        ?: ($headerBrand['phone'] ?? null)
+        ?: ($generalSetting->phone ?? '');
     $phoneSecondary = pagesetting('footer_contact_phone_secondary') ?: '';
-    $email = pagesetting('footer_contact_email') ?: ($generalSetting->email ?? '');
+    $email = pagesetting('footer_contact_email')
+        ?: ($headerBrand['email'] ?? null)
+        ?: ($generalSetting->email ?? '');
     $hours = pagesetting('footer_contact_hours') ?: '';
 @endphp
 <div class="footer-item aio-footer-contact">

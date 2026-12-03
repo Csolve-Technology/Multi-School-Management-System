@@ -8,20 +8,30 @@
         $is_registration_position = $reg_setting ? $reg_setting->position : null;
         $is_registration_permission = $reg_setting ? $reg_setting->registration_permission == 1 : false;
     }
-    $logoUrl = pagesetting('header_menu_image')
-        ? pagesetting('header_menu_image')[0]['thumbnail']
-        : defaultLogo(optional($generalSetting)->logo);
+
+    $headerBrand = function_exists('headerCmsBrand') ? headerCmsBrand() : [
+        'name' => cityBrand('name', 'Mechara-Micheta City Education Office'),
+        'tagline' => __('site.tagline'),
+        'phone' => null,
+        'email' => null,
+        'address' => null,
+        'logo' => null,
+    ];
+    $logoUrl = $headerBrand['logo']
+        ?: (function_exists('pbMediaUrl') ? pbMediaUrl(pagesetting('header_menu_image')) : null)
+        ?: defaultLogo(optional($generalSetting)->logo);
     $authHref = auth()->check() ? url('/admin-dashboard') : url('/login');
     $authLabel = auth()->check() ? __('edulia.dashboard') : __('common.login');
+    $phoneTel = $headerBrand['phone'] ? preg_replace('/\s+/', '', $headerBrand['phone']) : null;
 @endphp
 
 <div class="aio-mobile-nav">
     <div class="aio-mobile-nav__header">
         <a href="{{ url('/') }}" class="aio-mobile-nav__brand">
-            <img src="{{ $logoUrl }}" alt="{{ cityBrand('name', 'Mechara-Micheta City Education Office') }}">
+            <img src="{{ $logoUrl }}" alt="{{ $headerBrand['name'] }}">
             <span>
-                <strong>{{ cityBrand('name', 'Mechara-Micheta City Education Office') }}</strong>
-                <small>{{ __('site.tagline') }}</small>
+                <strong>{{ $headerBrand['name'] }}</strong>
+                <small>{{ $headerBrand['tagline'] }}</small>
             </span>
         </a>
         <a href="{{ $authHref }}" class="aio-mobile-nav__cta">
@@ -173,17 +183,28 @@
     </nav>
 
     <div class="aio-mobile-nav__footer">
-        <a href="{{ url('/contact-us') }}" class="aio-mobile-nav__link">
-            <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
-            <span>{{ __('site.contact') }}</span>
-        </a>
-        <a href="mailto:info@meahidalnur.com" class="aio-mobile-nav__link">
-            <i class="fas fa-envelope" aria-hidden="true"></i>
-            <span>info@meahidalnur.com</span>
-        </a>
-        <a href="tel:+251934408928" class="aio-mobile-nav__link">
-            <i class="fas fa-phone-alt" aria-hidden="true"></i>
-            <span>+251 934 408 928</span>
-        </a>
+        @if (!empty($headerBrand['address']))
+            <a href="{{ url('/contact-us') }}" class="aio-mobile-nav__link">
+                <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+                <span>{{ $headerBrand['address'] }}</span>
+            </a>
+        @else
+            <a href="{{ url('/contact-us') }}" class="aio-mobile-nav__link">
+                <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+                <span>{{ __('site.contact') }}</span>
+            </a>
+        @endif
+        @if (!empty($headerBrand['email']))
+            <a href="mailto:{{ $headerBrand['email'] }}" class="aio-mobile-nav__link">
+                <i class="fas fa-envelope" aria-hidden="true"></i>
+                <span>{{ $headerBrand['email'] }}</span>
+            </a>
+        @endif
+        @if (!empty($headerBrand['phone']) && $phoneTel)
+            <a href="tel:{{ $phoneTel }}" class="aio-mobile-nav__link">
+                <i class="fas fa-phone-alt" aria-hidden="true"></i>
+                <span>{{ $headerBrand['phone'] }}</span>
+            </a>
+        @endif
     </div>
 </div>

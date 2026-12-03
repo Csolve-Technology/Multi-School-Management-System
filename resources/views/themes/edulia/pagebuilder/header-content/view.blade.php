@@ -23,9 +23,17 @@
     $currentLocaleLabel = function_exists('siteLocaleShortLabel')
         ? siteLocaleShortLabel($currentLanguage, $currentLocale)
         : strtoupper($currentLanguage->language_universal ?? $currentLocale);
-    $headerLogoUrl = pagesetting('header_menu_image')
-        ? pagesetting('header_menu_image')[0]['thumbnail']
-        : defaultLogo(optional($generalSetting)->logo);
+
+    $headerBrand = function_exists('headerCmsBrand') ? headerCmsBrand() : [
+        'name' => cityBrand('name', 'Mechara-Micheta City Education Office'),
+        'tagline' => __('site.tagline'),
+        'short' => __('site.brand_short'),
+        'subtitle' => __('site.education_office'),
+        'logo' => null,
+    ];
+    $headerLogoUrl = $headerBrand['logo']
+        ?: (function_exists('pbMediaUrl') ? pbMediaUrl(pagesetting('header_menu_image')) : null)
+        ?: defaultLogo(optional($generalSetting)->logo);
 @endphp
 <header class="heading aio-header">
     <div class="heading_sub">
@@ -35,7 +43,7 @@
                     <nav class="heading_sub_left">
                         <ul>
                             <li>
-                                <span>{{ __('site.tagline') }}</span>
+                                <span>{{ $headerBrand['tagline'] }}</span>
                             </li>
                             @if (!empty(pagesetting('header-left-menus')))
                                 @foreach(pagesetting('header-left-menus') as $rightMenu)
@@ -116,10 +124,10 @@
         </button>
 
         <a href="{{ url('/') }}" class="aio-mobile-bar__brand heading_logo">
-            <img src="{{ $headerLogoUrl }}" alt="{{ cityBrand('name', 'Mechara-Micheta City Education Office') }}">
+            <img src="{{ $headerLogoUrl }}" alt="{{ $headerBrand['name'] }}">
             <span class="aio-mobile-bar__brand-text">
-                <strong>{{ __('site.brand_short') }}</strong>
-                <small>{{ __('site.education_office') }}</small>
+                <strong>{{ $headerBrand['short'] }}</strong>
+                <small>{{ $headerBrand['subtitle'] }}</small>
             </span>
         </a>
 
@@ -165,11 +173,11 @@
                 <div class="col-lg-3 col-md-3 my-auto">
                     <div class="d-flex align-items-center">
                         <a href="{{url('/')}}" class="heading_main_logo mobile-menu-left">
-                            <img src="{{ $headerLogoUrl }}" alt="{{ cityBrand('name', 'Mechara-Micheta City Education Office') }}">
+                            <img src="{{ $headerLogoUrl }}" alt="{{ $headerBrand['name'] }}">
                         </a>
                         <div class="aio-brand-text">
-                            <strong>{{ cityBrand('name', 'Mechara-Micheta City Education Office') }}</strong>
-                            <span>{{ __('site.tagline') }}</span>
+                            <strong>{{ $headerBrand['name'] }}</strong>
+                            <span>{{ $headerBrand['tagline'] }}</span>
                         </div>
                     </div>
                 </div>

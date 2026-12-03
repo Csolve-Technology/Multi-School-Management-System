@@ -898,6 +898,216 @@ if (!function_exists('cityBrandCss')) {
     }
 }
 
+if (!function_exists('frontendCmsPageSettings')) {
+    /**
+     * Read section settings from a Frontend CMS page (by name/slug) for a school.
+     * Used when pagesetting() is unavailable outside the current section render.
+     */
+    function frontendCmsPageSettings(string $pageName, ?string $slug = null, ?int $schoolId = null): array
+    {
+        static $cache = [];
+
+        $schoolId = $schoolId ?: (function_exists('publicSiteSchoolId')
+            ? publicSiteSchoolId()
+            : (app()->bound('school') ? (int) app('school')->id : 1));
+        $cacheKey = $schoolId . ':' . $pageName . ':' . ($slug ?: '');
+
+        if (array_key_exists($cacheKey, $cache)) {
+            return $cache[$cacheKey];
+        }
+
+        $settings = [];
+        try {
+            if (!class_exists(\Larabuild\Pagebuilder\Models\Page::class)) {
+                return $cache[$cacheKey] = $settings;
+            }
+
+            $page = \Larabuild\Pagebuilder\Models\Page::query()
+                ->where('school_id', $schoolId)
+                ->where(function ($q) use ($pageName, $slug) {
+                    $q->where('name', $pageName);
+                    if ($slug) {
+                        $q->orWhere('slug', $slug);
+                    }
+                })
+                ->first();
+
+            if (!$page && function_exists('cityPublicWebsiteSchoolId')) {
+                $publicId = (int) cityPublicWebsiteSchoolId();
+                if ($publicId !== (int) $schoolId) {
+                    $page = \Larabuild\Pagebuilder\Models\Page::query()
+                        ->where('school_id', $publicId)
+                        ->where(function ($q) use ($pageName, $slug) {
+                            $q->where('name', $pageName);
+                            if ($slug) {
+                                $q->orWhere('slug', $slug);
+                            }
+                        })
+                        ->first();
+                }
+            }
+
+            $sectionData = $page->settings['section_data'] ?? [];
+            if (is_array($sectionData)) {
+                foreach ($sectionData as $section) {
+                    $fields = $section['settings'] ?? [];
+                    if (!is_array($fields)) {
+                        continue;
+                    }
+                    foreach ($fields as $key => $meta) {
+                        if (!is_array($meta) || !array_key_exists('value', $meta)) {
+                            continue;
+                        }
+                        $value = $meta['value'];
+                        if ($value === null || $value === '') {
+                            continue;
+                        }
+                        // Prefer non-empty later sections only if key not set yet
+                        if (!array_key_exists($key, $settings)) {
+                            $settings[$key] = $value;
+                        }
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            $settings = [];
+        }
+
+        return $cache[$cacheKey] = $settings;
+    }
+}
+
+if (!function_exists('headerCmsSetting')) {
+    /**
+     * One Header Content CMS value. Prefer live pagesetting() when in that section.
+     */
+    function headerCmsSetting(string $key, $default = null)
+    {
+        $isEmpty = static function ($value): bool {
+            if ($value === null || $value === '') {
+                return true;
+            }
+            if (is_array($value) && count($value) === 0) {
+                return true;
+            }
+
+            return false;
+        };
+
+        if (function_exists('pagesetting')) {
+            try {
+                $live = pagesetting($key);
+                if (!$isEmpty($live)) {
+                    return $live;
+                }
+            } catch (\Throwable $e) {
+                // fall through to page lookup
+            }
+        }
+
+        $settings = frontendCmsPageSettings('header_menu', 'frontend-header');
+        if (!array_key_exists($key, $settings) || $isEmpty($settings[$key])) {
+            return $default;
+        }
+
+        return $settings[$key];
+    }
+}
+
+if (!function_exists('headerCmsBrand')) {
+    /**
+     * Brand strings for header / mobile — CMS first, then cityBrand / lang fallbacks.
+     *
+     * @return array{name:string,tagline:string,short:string,subtitle:string,phone:?string,email:?string,address:?string,logo:?string}
+     */
+    function headerCmsBrand(): array
+    {
+        $name = trim((string) headerCmsSetting(
+            'header_brand_name',
+            function_exists('cityBrand') ? cityBrand('name', 'Mechara-Micheta City Education Office') : 'Mechara-Micheta City Education Office'
+        ));
+        $tagline = trim((string) headerCmsSetting('header_tagline', __('site.tagline')));
+        $short = trim((string) headerCmsSetting('header_brand_short', __('site.brand_short')));
+        $subtitle = trim((string) headerCmsSetting('header_brand_subtitle', __('site.education_office')));
+        $phone = trim((string) headerCmsSetting('header_contact_phone', ''));
+        $email = trim((string) headerCmsSetting('header_contact_email', ''));
+        $address = trim((string) headerCmsSetting('header_contact_address', ''));
+
+        // Fall back to left-menu repeater for phone/email if dedicated fields empty
+        if ($phone === '' || $email === '') {
+            $left = headerCmsSetting('header-left-menus', []);
+            if (is_array($left)) {
+                foreach ($left as $item) {
+                    if (!is_array($item)) {
+                        continue;
+                    }
+                    $label = trim((string) ($item['header-left-menu-label'] ?? ''));
+                    $url = trim((string) ($item['header-left-menu-icon-url'] ?? ''));
+                    $icon = strtolower((string) ($item['header-left-menu-icon-class'] ?? ''));
+                    if ($phone === '' && (str_contains($icon, 'phone') || str_starts_with($url, 'tel:') || preg_match('/\+?\d[\d\s\-]{6,}/', $label))) {
+                        $phone = $label !== '' ? $label : preg_replace('/^tel:/i', '', $url);
+                    }
+                    if ($email === '' && (str_contains($icon, 'envelope') || str_contains($icon, 'mail') || str_starts_with($url, 'mailto:') || str_contains($label, '@'))) {
+                        $email = $label !== '' ? $label : preg_replace('/^mailto:/i', '', $url);
+                    }
+                }
+            }
+        }
+
+        $logo = null;
+        if (function_exists('pbMediaUrl')) {
+            $logo = pbMediaUrl(headerCmsSetting('header_menu_image'));
+        }
+        if (!$logo) {
+            $logo = defaultLogo(optional(generalSetting())->logo ?? null);
+        }
+
+        return [
+            'name' => $name !== '' ? $name : 'Mechara-Micheta City Education Office',
+            'tagline' => $tagline !== '' ? $tagline : 'All In One School Management System',
+            'short' => $short !== '' ? $short : 'Mechara-Micheta',
+            'subtitle' => $subtitle !== '' ? $subtitle : 'Education Office',
+            'phone' => $phone !== '' ? $phone : null,
+            'email' => $email !== '' ? $email : null,
+            'address' => $address !== '' ? $address : null,
+            'logo' => $logo,
+        ];
+    }
+}
+
+if (!function_exists('footerCmsSetting')) {
+    function footerCmsSetting(string $key, $default = null)
+    {
+        $isEmpty = static function ($value): bool {
+            if ($value === null || $value === '') {
+                return true;
+            }
+            if (is_array($value) && count($value) === 0) {
+                return true;
+            }
+
+            return false;
+        };
+
+        if (function_exists('pagesetting')) {
+            try {
+                $live = pagesetting($key);
+                if (!$isEmpty($live)) {
+                    return $live;
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+
+        $settings = frontendCmsPageSettings('footer_menu', 'frontend-footer');
+        if (!array_key_exists($key, $settings) || $isEmpty($settings[$key])) {
+            return $default;
+        }
+
+        return $settings[$key];
+    }
+}
+
 if (!function_exists('loginCmsSettings')) {
     /**
      * Read Frontend CMS login-content settings for the public/login school.

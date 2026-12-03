@@ -4,10 +4,12 @@
     $editorHtml = pagesetting('google_map_editor');
     $editorText = trim(preg_replace('/\s+/', ' ', strip_tags((string) $editorHtml)));
 
-    $officeName = cityBrand('name', 'Mechara-Micheta City Education Office');
-    $address = 'Mechara-Mechata City, East Oromia, Ethiopia';
-    $phone = '+251 934 408 928';
-    $email = 'info@meahidalnur.com';
+    $headerBrand = function_exists('headerCmsBrand') ? headerCmsBrand() : [];
+    $officeName = $headerBrand['name'] ?? cityBrand('name', 'Mechara-Micheta City Education Office');
+    $address = ($headerBrand['address'] ?? null)
+        ?: ($generalSetting->address ?? 'Mechara-Mechata City, East Oromia, Ethiopia');
+    $phone = ($headerBrand['phone'] ?? null) ?: ($generalSetting->phone ?? '');
+    $email = ($headerBrand['email'] ?? null) ?: ($generalSetting->email ?? '');
 @endphp
 <section class="aio-contact aio-contact--map">
     <div class="aio-contact__intro aio-contact__intro--center">
@@ -17,27 +19,33 @@
     </div>
 
     <div class="aio-contact__info-grid">
-        <div class="aio-contact__info-card">
-            <span class="aio-contact__info-icon" aria-hidden="true"><i class="fas fa-map-marker-alt"></i></span>
-            <div>
-                <h3>Address</h3>
-                <p>{{ $address }}</p>
+        @if ($address)
+            <div class="aio-contact__info-card">
+                <span class="aio-contact__info-icon" aria-hidden="true"><i class="fas fa-map-marker-alt"></i></span>
+                <div>
+                    <h3>Address</h3>
+                    <p>{{ $address }}</p>
+                </div>
             </div>
-        </div>
-        <div class="aio-contact__info-card">
-            <span class="aio-contact__info-icon" aria-hidden="true"><i class="fas fa-phone-alt"></i></span>
-            <div>
-                <h3>Phone</h3>
-                <p><a href="tel:{{ preg_replace('/\s+/', '', $phone) }}">{{ $phone }}</a></p>
+        @endif
+        @if ($phone)
+            <div class="aio-contact__info-card">
+                <span class="aio-contact__info-icon" aria-hidden="true"><i class="fas fa-phone-alt"></i></span>
+                <div>
+                    <h3>Phone</h3>
+                    <p><a href="tel:{{ preg_replace('/\s+/', '', $phone) }}">{{ $phone }}</a></p>
+                </div>
             </div>
-        </div>
-        <div class="aio-contact__info-card">
-            <span class="aio-contact__info-icon" aria-hidden="true"><i class="fas fa-envelope"></i></span>
-            <div>
-                <h3>Email</h3>
-                <p><a href="mailto:{{ $email }}">{{ $email }}</a></p>
+        @endif
+        @if ($email)
+            <div class="aio-contact__info-card">
+                <span class="aio-contact__info-icon" aria-hidden="true"><i class="fas fa-envelope"></i></span>
+                <div>
+                    <h3>Email</h3>
+                    <p><a href="mailto:{{ $email }}">{{ $email }}</a></p>
+                </div>
             </div>
-        </div>
+        @endif
         <div class="aio-contact__info-card">
             <span class="aio-contact__info-icon" aria-hidden="true"><i class="fas fa-building"></i></span>
             <div>
