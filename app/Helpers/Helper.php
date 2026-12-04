@@ -4426,6 +4426,34 @@ if (!function_exists('pbNormalizeStoredMediaValue')) {
     }
 }
 
+if (!function_exists('pbImageSrc')) {
+    /**
+     * Blade-friendly media URL for any pagesetting()/CMS file field value.
+     * Always rebuilds from path when possible so localhost / old-host thumbnails work on live.
+     */
+    function pbImageSrc($file, ?string $fallback = null): ?string
+    {
+        $url = function_exists('pbMediaUrl') ? pbMediaUrl($file) : null;
+        if ($url) {
+            return $url;
+        }
+        if (is_array($file) && !empty($file[0])) {
+            $url = function_exists('pbMediaUrl') ? pbMediaUrl($file[0]) : null;
+            if ($url) {
+                return $url;
+            }
+            if (!empty($file[0]['thumbnail']) && function_exists('pbNormalizeMediaUrl')) {
+                return pbNormalizeMediaUrl((string) $file[0]['thumbnail']);
+            }
+        }
+        if (is_string($file) && $file !== '' && function_exists('pbNormalizeMediaUrl')) {
+            return pbNormalizeMediaUrl($file);
+        }
+
+        return $fallback;
+    }
+}
+
 if (!function_exists('pbPublicStorageUrl')) {
     /**
      * Build a browser URL for a file on the public disk.

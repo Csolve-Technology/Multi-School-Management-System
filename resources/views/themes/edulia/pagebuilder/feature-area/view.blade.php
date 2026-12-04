@@ -74,9 +74,10 @@
             <div class="aio-feature-grid">
                 @foreach (pagesetting('feature_area_items') as $item)
                     <article class="aio-feature-card">
-                        @if (!empty(gv($item, 'item_image')[0]['thumbnail']))
+                        @php $featureImg = pbImageSrc(gv($item, 'item_image')); @endphp
+                        @if ($featureImg)
                             <div class="aio-feature-card__icon">
-                                <img src="{{ gv($item, 'item_image')[0]['thumbnail'] }}" alt="{{ $item['item_heading'] ?? __('edulia.Image') }}">
+                                <img src="{{ $featureImg }}" alt="{{ $item['item_heading'] ?? __('edulia.Image') }}">
                             </div>
                         @endif
                         <h4>{{ $item['item_heading'] }}</h4>

@@ -161,7 +161,12 @@ if (!function_exists('getComponentStyles')) {
                     if (isset($styleSettings[$attribute]) && $styleSettings[$attribute] != "") {
                         if ($attribute == 'image') {
                             $bg = json_decode($styleSettings[$attribute][0], true);
-                            $css .= 'background-image:url(\'' . $bg['thumbnail'] . '\');';
+                            $bgUrl = function_exists('pbImageSrc')
+                                ? pbImageSrc($bg)
+                                : ($bg['thumbnail'] ?? '');
+                            if ($bgUrl) {
+                                $css .= 'background-image:url(\'' . $bgUrl . '\');';
+                            }
                         } else {
                             $css .= $attribute . ':' . $styleSettings[$attribute] . ($styleSettings[$valueType] ?? '') . ';';
                         }

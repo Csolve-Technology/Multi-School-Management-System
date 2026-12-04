@@ -3,12 +3,7 @@
     $title = pagesetting('login_page_title') ?: __('auth.login');
     $subtitle = pagesetting('login_subtitle');
     $button = pagesetting('login_button_text') ?: 'Sign In';
-    $logo = null;
-    if (pagesetting('login_logo') && function_exists('pbMediaUrl')) {
-        $logo = pbMediaUrl(pagesetting('login_logo'));
-    } elseif (pagesetting('login_logo') && !empty(pagesetting('login_logo')[0]['thumbnail'])) {
-        $logo = pagesetting('login_logo')[0]['thumbnail'];
-    }
+    $logo = pbImageSrc(pagesetting('login_logo'));
 @endphp
 <div class="aio-login-cms-preview" style="max-width:420px;margin:24px auto;padding:28px 24px;border:1px solid #e5e7eb;border-radius:16px;background:#fff;text-align:center;">
     @if($logo)

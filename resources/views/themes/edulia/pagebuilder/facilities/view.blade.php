@@ -11,7 +11,7 @@
                 <div class="col-lg-6 offset-lg-1 col-md-6">
                     @if(pagesetting('facilities_image_upload'))
                         <div class="facilities_img">
-                            <img src="{{ pagesetting('facilities_image_upload')[0]['thumbnail'] }}" alt="">
+                            <img src="{{ pbImageSrc(pagesetting('facilities_image_upload')) }}" alt="">
                         </div>
                     @endif
                 </div>
@@ -21,7 +21,7 @@
                 <div class="col-md-6">
                     @if(pagesetting('facilities_image_upload'))
                         <div class="facilities_img">
-                            <img src="{{ pagesetting('facilities_image_upload')[0]['thumbnail'] }}" alt="">
+                            <img src="{{ pbImageSrc(pagesetting('facilities_image_upload')) }}" alt="">
                         </div>
                     @endif
                 </div>

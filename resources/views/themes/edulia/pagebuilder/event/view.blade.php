@@ -14,7 +14,7 @@
             <div class="col-md-5">
                 @if (!empty(pagesetting('event_img')))
                     <div class="events_preview_img">
-                        <img src="{{ pagesetting('event_img')[0]['thumbnail'] }}" alt="{{ __('edulia.Image') }}">
+                        <img src="{{ pbImageSrc(pagesetting('event_img')) }}" alt="{{ __('edulia.Image') }}">
                     </div>
                 @endif
             </div>

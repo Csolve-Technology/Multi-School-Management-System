@@ -962,8 +962,11 @@ if (!function_exists('frontendCmsPageSettings')) {
                         if ($value === null || $value === '') {
                             continue;
                         }
-                        // Prefer non-empty later sections only if key not set yet
-                        if (!array_key_exists($key, $settings)) {
+                        if (is_array($value) && count($value) === 0) {
+                            continue;
+                        }
+                        // Prefer first non-empty value; allow later sections to replace empty placeholders
+                        if (!array_key_exists($key, $settings) || $settings[$key] === null || $settings[$key] === '' || (is_array($settings[$key]) && count($settings[$key]) === 0)) {
                             $settings[$key] = $value;
                         }
                     }
@@ -1055,7 +1058,9 @@ if (!function_exists('headerCmsBrand')) {
         }
 
         $logo = null;
-        if (function_exists('pbMediaUrl')) {
+        if (function_exists('pbImageSrc')) {
+            $logo = pbImageSrc(headerCmsSetting('header_menu_image'));
+        } elseif (function_exists('pbMediaUrl')) {
             $logo = pbMediaUrl(headerCmsSetting('header_menu_image'));
         }
         if (!$logo) {

@@ -28,7 +28,7 @@
                             <a href="{{ $item['icon_link'] }}"
                                 target='{{ $item['icon_link_option'] }}'>
                                 <img style="max-width: {{ $item['icon_size'] }}%;"
-                                    src="{{ $item['icon_svg'][0]['thumbnail'] }}"
+                                    src="{{ pbImageSrc($item['icon_svg'] ?? null) }}"
                                     alt="{{ __('edulia.SVG') }}">
                             </a>
                         @endif

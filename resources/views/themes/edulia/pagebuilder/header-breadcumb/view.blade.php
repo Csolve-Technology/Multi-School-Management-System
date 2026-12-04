@@ -1,4 +1,4 @@
-<section class="bradcrumb_area aio-page-banner" @if(pagesetting('header_bg_image')) style="background-image:url('{{ pagesetting('header_bg_image')[0]['thumbnail'] }}')" @endif>
+<section class="bradcrumb_area aio-page-banner" @if(pbImageSrc(pagesetting('header_bg_image'))) style="background-image:url('{{ pbImageSrc(pagesetting('header_bg_image')) }}')" @endif>
   <div class="container">
       <div class="row">
           <div class="col-md-12">

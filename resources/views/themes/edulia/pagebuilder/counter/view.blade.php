@@ -1,6 +1,6 @@
 <!-- cta area start -->
 <section class="section_padding_off cta_area aio-cta"
-    @if (!empty(pagesetting('counter_image'))) style="background-image: url('{{ pagesetting('counter_image')[0]['thumbnail'] }}')" @endif>
+    @if (pbImageSrc(pagesetting('counter_image'))) style="background-image: url('{{ pbImageSrc(pagesetting('counter_image')) }}')" @endif>
     <div class="container">
         <div class="row">
             <div class="col-md-12 text-center">

@@ -7,7 +7,7 @@
             @if (!empty(pagesetting('speech_user_image')))
                 <div class="about_us_img">
                     <div style="width: 40%; height: 100%;" class="about_us_img_inner">
-                        <img src="{{ pagesetting('speech_user_image')[0]['thumbnail'] }}"
+                        <img src="{{ pbImageSrc(pagesetting('speech_user_image')) }}"
                             alt="{{ pagesetting('speech_user_name') }}">
                     </div>
                 </div>

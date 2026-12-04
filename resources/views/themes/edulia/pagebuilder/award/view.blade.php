@@ -18,7 +18,7 @@
                                 <td>
                                     @if (!empty($item['scholarship_item_img']))
                                         <img style="height: 50px; width: 50px;"
-                                            src="{{ $item['scholarship_item_img'][0]['thumbnail'] }}"
+                                            src="{{ pbImageSrc($item['scholarship_item_img'] ?? null) }}"
                                             alt="{{ __('edulia.Image') }}">
                                     @endif
                                 </td>

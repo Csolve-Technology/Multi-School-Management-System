@@ -2,7 +2,7 @@
     <div class="row">
         @if (!empty(pagesetting('app_banner_image')))
             <div class="col-xxl-4 col-4 col-sm-5 download_app_container">
-                <img src="{{ pagesetting('app_banner_image')[0]['thumbnail'] }}" class="download_app_image"
+                <img src="{{ pbImageSrc(pagesetting('app_banner_image')) }}" class="download_app_image"
                     alt="{{ __('edulia.Image') }}">
             </div>
         @endif
@@ -14,7 +14,7 @@
                         @foreach (pagesetting('app_banner_items') as $item)
                             <li>
                                 @if (!empty($item['item_icon']))
-                                    <img src="{{ $item['item_icon'][0]['thumbnail'] }}"
+                                    <img src="{{ pbImageSrc($item['item_icon'] ?? null) }}"
                                         alt="{{ __('edulia.Image') }}">
                                 @endif
                                 {{ $item['item_heading'] }}
@@ -28,7 +28,7 @@
                     @foreach (pagesetting('app_download_items') as $item)
                         <a href="{{ $item['item_link'] }}" target="_blank">
                             @if (!empty($item['item_image']))
-                                <img src="{{ $item['item_image'][0]['thumbnail'] }}" alt="{{ __('edulia.Image') }}">
+                                <img src="{{ pbImageSrc($item['item_image'] ?? null) }}" alt="{{ __('edulia.Image') }}">
                             @endif
                         </a>
                     @endforeach
