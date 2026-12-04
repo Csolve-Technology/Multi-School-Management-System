@@ -274,10 +274,12 @@
             let _this = $(this);
             let timestamp       = Date.now();
             let multi_items 	= _this.data('multi_items');
+            let allowMulti      = multi_items === true || multi_items === 'true' || multi_items === 1 || multi_items === '1';
             let fieldId 	    = _this.data('id');
             let extensions      = _this.data('ext');
             let repeater_id 	= _this.data('repeater_id');
             let parent_rep 		= _this.data('parent_rep');
+            let $wrap           = _this.closest('.op-upload-img');
             let max_size        =  0;
             if(_this.data('max_size') !=''){
                 max_size = Number(_this.data('max_size')) * 1024;
@@ -292,6 +294,14 @@
             let clonedItem 	    = '';
             const files         = event.target.files; 
             let formData        = new FormData;
+            let replacePaths = [];
+            $wrap.children('li.op-img-thumbnail').not('.d-none').find('input[type=hidden]').each(function(){
+                if (!this.value) return;
+                try {
+                    let parsed = JSON.parse(this.value);
+                    if (parsed && parsed.path) replacePaths.push(parsed.path);
+                } catch (e) {}
+            });
             for(let i = 0; i < files.length; i++){
                 const fsize = Math.round((files[i].size/1024));
                 if( fsize > max_size ){
@@ -305,9 +315,11 @@
                 }
                 formData.append(`files[${files[i].name}]`, files[i]);
                 _this.parents('.op-upload-img-info').after(skeleton);
-                // $(skeleton).insertAfter();
             }
             formData.append('extensions', extensions);
+            if (!allowMulti && replacePaths.length) {
+                formData.append('replace_paths', JSON.stringify(replacePaths));
+            }
             $.ajaxSetup({
                 headers: {
                     'X-CSRF-TOKEN': '{{ csrf_token() }}'
@@ -321,29 +333,25 @@
                 processData: false,
                 data:  formData,
                 success: function(data){
-                    _this.parents('.op-upload-img').find('.ob-file-skel').remove();
+                    $wrap.find('.ob-file-skel').remove();
                     if( data.type == 'success'){
                         if( data.files ){
+                            let $template = $wrap.children('li.op-img-thumbnail.d-none').first();
+                            if (!$template.length) {
+                                $template = $wrap.children('li.op-img-thumbnail').first().clone(true);
+                                $template.addClass('d-none');
+                                $template.find('img').attr('src', '#');
+                                $template.find("input[type='hidden']").val('').removeAttr('name');
+                                $wrap.children('li.op-upload-img-info').first().after($template);
+                            }
+                            if (!allowMulti) {
+                                $wrap.children('li.op-img-thumbnail').not($template).remove();
+                            }
                             data.files.forEach(function( file, index ) {
-                                let _thumbnail = _this.parents('.op-upload-img-info').next('li .op-img-thumbnail');
-                                
-                                if(  multi_items === false ){
-                                    _this.parents('.op-upload-img').find('.op-img-thumbnail').not(':first').remove();
-                                    let item = _thumbnail.first();
-                                    clonedItem 	= item;
-                                }else if( multi_items === true ){
-                                    let item = _thumbnail.first();
-                                    clonedItem 	= item.clone();
-                                }
+                                clonedItem = $template.clone(true);
 
                                 if( typeof repeater_id != 'undefined' && repeater_id != null  ){
                                     if( typeof parent_rep != 'undefined' && parent_rep != null  ){
-                                        _this.parents('.op-upload-img').find('.op-img-thumbnail input[type=hidden]').each((index,i) => {
-                                            if(i.value !=''){
-                                                $(i).attr('name',`${parent_rep}[${repeater_id}][${timestamp}][${fieldId}][]`)
-                                                .attr('value',i.value);
-                                            }
-                                        });
                                         clonedItem.find("input[type='hidden']").attr('name',`${parent_rep}[${repeater_id}][${timestamp}][${fieldId}][]`);
                                     }else{
                                         clonedItem.find("input[type='hidden']").attr('name',`${repeater_id}[${fieldId}][]`);
@@ -351,10 +359,14 @@
                                 }else{
                                     clonedItem.find("input[type='hidden']").attr('name',`${fieldId}[]`);
                                 }
-                                clonedItem.find('img').attr('src', file.thumbnail);    
+                                let thumbUrl = file.thumbnail || '';
+                                if (thumbUrl && thumbUrl.indexOf('v=') === -1) {
+                                    thumbUrl += (thumbUrl.indexOf('?') >= 0 ? '&' : '?') + 'v=' + Date.now();
+                                }
+                                clonedItem.find('img').attr('src', thumbUrl);
                                 clonedItem.find("input[type='hidden']").val(JSON.stringify(file));
-                                _this.parents('.op-upload-img-info').last('li .op-img-thumbnail').after(clonedItem);
                                 clonedItem.removeClass('d-none');
+                                $wrap.append(clonedItem);
                             });
                         }
                     }else{

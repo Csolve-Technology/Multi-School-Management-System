@@ -4304,6 +4304,128 @@ if (!function_exists('defaultLogo')) {
     }
 }
 
+if (!function_exists('pbSyncPublicStorageFile')) {
+    /**
+     * Ensure a public-disk file is also reachable under public/storage.
+     * Needed on cPanel when public/storage is a copied directory (not a symlink).
+     */
+    function pbSyncPublicStorageFile(?string $relativePath): bool
+    {
+        if ($relativePath === null || $relativePath === '') {
+            return false;
+        }
+
+        $relativePath = ltrim(str_replace('\\', '/', $relativePath), '/');
+        foreach (['public/storage/', 'storage/', 'app/public/'] as $prefix) {
+            if (str_starts_with($relativePath, $prefix)) {
+                $relativePath = substr($relativePath, strlen($prefix));
+                break;
+            }
+        }
+        $relativePath = ltrim($relativePath, '/');
+        if ($relativePath === '' || str_contains($relativePath, '..')) {
+            return false;
+        }
+
+        $source = storage_path('app/public/' . $relativePath);
+        if (!is_file($source)) {
+            return false;
+        }
+
+        $publicRoot = public_path('storage');
+        $dest = $publicRoot . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
+
+        // Symlink/junction already points at storage/app/public — nothing to copy.
+        if (is_link($publicRoot)) {
+            return true;
+        }
+
+        $destDir = dirname($dest);
+        if (!is_dir($destDir)) {
+            @mkdir($destDir, 0775, true);
+        }
+
+        // Always refresh so replacements are visible immediately on live.
+        return (bool) @copy($source, $dest);
+    }
+}
+
+if (!function_exists('pbDeletePublicStorageFile')) {
+    function pbDeletePublicStorageFile(?string $relativePath): void
+    {
+        if ($relativePath === null || $relativePath === '') {
+            return;
+        }
+
+        $relativePath = ltrim(str_replace('\\', '/', $relativePath), '/');
+        foreach (['public/storage/', 'storage/', 'app/public/'] as $prefix) {
+            if (str_starts_with($relativePath, $prefix)) {
+                $relativePath = substr($relativePath, strlen($prefix));
+                break;
+            }
+        }
+        $relativePath = ltrim($relativePath, '/');
+        if ($relativePath === '' || str_contains($relativePath, '..')) {
+            return;
+        }
+
+        $diskFile = storage_path('app/public/' . $relativePath);
+        if (is_file($diskFile)) {
+            @unlink($diskFile);
+        }
+
+        $publicFile = public_path('storage/' . $relativePath);
+        if (is_file($publicFile) && realpath($publicFile) !== realpath($diskFile)) {
+            @unlink($publicFile);
+        }
+    }
+}
+
+if (!function_exists('pbNormalizeStoredMediaValue')) {
+    /**
+     * Normalize pagebuilder/optionbuilder file field values so logos always
+     * store a fresh path + current-host thumbnail (and keep a single image for single-file fields).
+     *
+     * @param  mixed  $value
+     * @return mixed
+     */
+    function pbNormalizeStoredMediaValue($value, bool $singleFile = true)
+    {
+        if (!is_array($value)) {
+            return $value;
+        }
+
+        $normalized = [];
+        foreach ($value as $item) {
+            if (is_string($item)) {
+                $decoded = json_decode($item, true);
+                $item = is_array($decoded) ? $decoded : null;
+            }
+            if (!is_array($item) || empty($item['path'])) {
+                if (is_array($item)) {
+                    $normalized[] = $item;
+                }
+                continue;
+            }
+
+            $path = ltrim(str_replace('\\', '/', (string) $item['path']), '/');
+            pbSyncPublicStorageFile($path);
+            $item['path'] = $path;
+            $thumb = function_exists('pbMediaUrl') ? pbMediaUrl($item) : null;
+            if ($thumb) {
+                $item['thumbnail'] = $thumb . (str_contains($thumb, '?') ? '&' : '?') . 'v=' . time();
+            }
+            $normalized[] = $item;
+        }
+
+        if ($singleFile && count($normalized) > 1) {
+            $normalized = [end($normalized)];
+        }
+
+        return array_values($normalized);
+    }
+}
+
 if (!function_exists('pbPublicStorageUrl')) {
     /**
      * Build a browser URL for a file on the public disk.
@@ -4415,6 +4537,10 @@ if (!function_exists('pbMediaUrl')) {
             }
 
             // Optionbuilder uploads: storage/app/public/{path} → /public/storage/{path}
+            // Keep mirror in sync so replacements show on cPanel copy-based public/storage.
+            if (function_exists('pbSyncPublicStorageFile')) {
+                pbSyncPublicStorageFile($path);
+            }
             return pbPublicStorageUrl($path);
         }
 

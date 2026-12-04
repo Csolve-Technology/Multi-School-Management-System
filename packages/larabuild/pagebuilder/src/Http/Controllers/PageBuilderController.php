@@ -170,7 +170,33 @@ class PageBuilderController extends Controller
             $sectionId = $form_data['section_id'] ?? null;
             unset($form_data['_method'], $form_data['_token'], $form_data['section_id']);
             $settings['section_data'][$sectionId]['settings'] = [];
+            $singleMediaKeys = [
+                'header_menu_image',
+                'footer_menu_image',
+                'login_logo',
+                'home_about_area_image',
+                'about_area_img_1',
+                'sms_benefits_image',
+                'background_image',
+            ];
             foreach ($form_data as $key => $value) {
+                if (is_array($value) && function_exists('pbNormalizeStoredMediaValue')) {
+                    $looksLikeMedia = false;
+                    foreach ($value as $item) {
+                        $decoded = is_string($item) ? json_decode($item, true) : $item;
+                        if (is_array($decoded) && !empty($decoded['path'])) {
+                            $looksLikeMedia = true;
+                            break;
+                        }
+                    }
+                    if ($looksLikeMedia) {
+                        $single = in_array($key, $singleMediaKeys, true)
+                            || str_ends_with($key, '_image')
+                            || str_ends_with($key, '_logo')
+                            || $key === 'image';
+                        $value = pbNormalizeStoredMediaValue($value, $single);
+                    }
+                }
                 $isArray = is_array($value) ? 1 : 0;
                 $settings['section_data'][$sectionId]['settings'][$key]['value'] = $value;
                 $settings['section_data'][$sectionId]['settings'][$key]['is_array'] = $isArray;

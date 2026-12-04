@@ -69,6 +69,19 @@ class OptionBuilderController extends Controller {
                 setEnvironmentValue($env_data);
             foreach ($form_data as $field => $value) {
                 if (isset($value) && !is_null($value)) {
+                    if (is_array($value) && function_exists('pbNormalizeStoredMediaValue')) {
+                        $looksLikeMedia = false;
+                        foreach ($value as $item) {
+                            $decoded = is_string($item) ? json_decode($item, true) : $item;
+                            if (is_array($decoded) && !empty($decoded['path'])) {
+                                $looksLikeMedia = true;
+                                break;
+                            }
+                        }
+                        if ($looksLikeMedia) {
+                            $value = pbNormalizeStoredMediaValue($value, true);
+                        }
+                    }
                     Settings::set($data['section_key'], $field, $value);
                 }
             }
@@ -136,8 +149,8 @@ class OptionBuilderController extends Controller {
             ]);
         }
 
+        $arr = [];
         if (!empty($data['files'])) {
-            $arr = [];
             foreach ($data['files'] as $file) {
                 if (is_file($file)) {
                     $ext        = $file->guessExtension();
@@ -149,6 +162,11 @@ class OptionBuilderController extends Controller {
                     $safeExt    = strtolower($file->getClientOriginalExtension() ?: ($ext ?: 'bin'));
                     $fileName   = rand(1, 9999) . date('m-d-Y_hia') . ($safeBase ?: 'file') . '.' . $safeExt;
                     $filepath   = $file->storeAs('optionbuilder/uploads', $fileName, 'public');
+                    $filepath   = str_replace('\\', '/', (string) $filepath);
+
+                    if (function_exists('pbSyncPublicStorageFile')) {
+                        pbSyncPublicStorageFile($filepath);
+                    }
 
                     if (substr($file->getMimeType(), 0, 5) == 'image') {
                         $type = 'image';
@@ -163,18 +181,42 @@ class OptionBuilderController extends Controller {
                     ];
 
                     // Canonical URL via helper (works local + live /public/storage paths)
-                    $media['thumbnail'] = function_exists('pbMediaUrl')
+                    $thumbnail = function_exists('pbMediaUrl')
                         ? pbMediaUrl($media)
-                        : asset('public/storage/' . str_replace('\\', '/', $filepath));
+                        : asset('public/storage/' . $filepath);
 
-                    if ($type !== 'image' || empty($media['thumbnail'])) {
-                        $media['thumbnail'] = asset('public/vendor/optionbuilder/images/file-preview.png');
+                    if ($type !== 'image' || empty($thumbnail)) {
+                        $thumbnail = asset('public/vendor/optionbuilder/images/file-preview.png');
+                    } else {
+                        // Bust browser/CDN cache when replacing logos on live.
+                        $thumbnail .= (str_contains($thumbnail, '?') ? '&' : '?') . 'v=' . time();
                     }
 
-                    array_push($arr, $media);
+                    $media['thumbnail'] = $thumbnail;
+                    $arr[] = $media;
                 }
             }
         }
+
+        // Optional: remove previous media when Frontend CMS replaces a single logo.
+        $replacePaths = $request->input('replace_paths');
+        if (is_string($replacePaths)) {
+            $decoded = json_decode($replacePaths, true);
+            $replacePaths = is_array($decoded) ? $decoded : [];
+        }
+        if (is_array($replacePaths) && function_exists('pbDeletePublicStorageFile')) {
+            $kept = array_column($arr, 'path');
+            foreach ($replacePaths as $oldPath) {
+                $oldPath = ltrim(str_replace('\\', '/', (string) $oldPath), '/');
+                if ($oldPath === '' || in_array($oldPath, $kept, true)) {
+                    continue;
+                }
+                if (str_starts_with($oldPath, 'optionbuilder/uploads/')) {
+                    pbDeletePublicStorageFile($oldPath);
+                }
+            }
+        }
+
         return response()->json([
             'type'          => 'success',
             'files'         => $arr,
