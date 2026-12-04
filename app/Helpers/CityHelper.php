@@ -1211,7 +1211,9 @@ if (!function_exists('loginCmsLogoUrl')) {
         }
 
         if (is_array($file) && !empty($file[0]['thumbnail'])) {
-            return $file[0]['thumbnail'];
+            return function_exists('pbNormalizeMediaUrl')
+                ? pbNormalizeMediaUrl((string) $file[0]['thumbnail'])
+                : $file[0]['thumbnail'];
         }
 
         return null;

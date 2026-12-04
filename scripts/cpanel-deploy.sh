@@ -62,12 +62,17 @@ php artisan config:clear 2>/dev/null || true
 # Prefer additive migrations; never put local demo content into migrations.
 php artisan migrate --force --no-interaction
 
-# Ensure public disk is web-accessible (About / pagebuilder images)
-if [[ ! -e public/storage ]]; then
-  php artisan storage:link --force 2>/dev/null || ln -sfn ../storage/app/public public/storage
-  echo "==> Created public/storage link"
-fi
-chmod -R 775 storage bootstrap/cache public/storage 2>/dev/null || true
+# Ensure public disk is web-accessible (header/footer/login/pagebuilder images).
+# cPanel often blocks symlinks — city:ensure-public-storage falls back to a directory mirror.
+mkdir -p storage/app/public/optionbuilder/uploads
+php artisan city:ensure-public-storage 2>/dev/null \
+  || php artisan city:ensure-public-storage --copy 2>/dev/null \
+  || {
+       echo "==> WARNING: could not prepare public/storage automatically"
+       echo "    Run: php artisan city:ensure-public-storage --copy --force"
+     }
+chmod -R 775 storage bootstrap/cache 2>/dev/null || true
+chmod -R a+rX public/storage storage/app/public 2>/dev/null || true
 
 php artisan cache:clear
 php artisan route:clear

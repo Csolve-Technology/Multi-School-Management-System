@@ -55,7 +55,8 @@
                 <div class="row mb-20">
                     <div class="col-lg-12">
                         <div class="alert alert-danger mb-0">
-                            <strong>Import details</strong>
+                            <strong>Import stopped — no students were saved.</strong>
+                            <p class="mb-2">Fix every error below, then upload the file again.</p>
                             <ul class="mb-0 pl-3">
                                 @foreach(session('bulk_import_errors') as $importError)
                                     <li>{{ $importError }}</li>

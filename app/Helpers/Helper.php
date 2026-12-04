@@ -4304,6 +4304,73 @@ if (!function_exists('defaultLogo')) {
     }
 }
 
+if (!function_exists('pbPublicStorageUrl')) {
+    /**
+     * Build a browser URL for a file on the public disk.
+     * Infix uses project-root docroot, so assets are under /public/storage/...
+     */
+    function pbPublicStorageUrl(string $relativePath): string
+    {
+        $relativePath = ltrim(str_replace('\\', '/', $relativePath), '/');
+
+        foreach (['public/storage/', 'storage/', 'app/public/'] as $prefix) {
+            if (str_starts_with($relativePath, $prefix)) {
+                $relativePath = substr($relativePath, strlen($prefix));
+                break;
+            }
+        }
+
+        $relativePath = ltrim($relativePath, '/');
+        if ($relativePath === '') {
+            return asset('public/storage');
+        }
+
+        $dir = trim(dirname($relativePath), '.\\/');
+        $base = rawurlencode(basename($relativePath));
+        $rel = $dir === '' ? 'public/storage/' . $base : 'public/storage/' . $dir . '/' . $base;
+
+        return asset($rel);
+    }
+}
+
+if (!function_exists('pbNormalizeMediaUrl')) {
+    /**
+     * Force media URLs onto the current APP_URL and Infix /public/storage path.
+     * Fixes localhost / old-domain thumbnails saved in pagebuilder JSON.
+     */
+    function pbNormalizeMediaUrl(string $url): string
+    {
+        $url = trim(str_replace('\\', '/', $url));
+        if ($url === '') {
+            return $url;
+        }
+
+        // Relative path → rebuild with asset()
+        if (!preg_match('#^https?://#i', $url)) {
+            $path = ltrim($url, '/');
+            if (str_starts_with($path, 'public/storage/') || str_starts_with($path, 'storage/') || str_contains($path, 'optionbuilder/uploads/')) {
+                return pbPublicStorageUrl($path);
+            }
+            return asset($path);
+        }
+
+        $parts = parse_url($url);
+        $path = $parts['path'] ?? '';
+
+        if (preg_match('#/(?:public/)?storage/(.+)$#i', $path, $m)) {
+            return pbPublicStorageUrl($m[1]);
+        }
+
+        // Same path on current host (handles APP_URL / https changes)
+        $app = rtrim((string) config('app.url'), '/');
+        if ($app !== '' && preg_match('#^https?://[^/]+(.*)$#i', $url, $m)) {
+            return $app . ($m[1] !== '' ? $m[1] : '');
+        }
+
+        return str_replace(' ', '%20', $url);
+    }
+}
+
 if (!function_exists('pbMediaUrl')) {
     /**
      * Build a public URL for pagebuilder / optionbuilder media.
@@ -4323,7 +4390,7 @@ if (!function_exists('pbMediaUrl')) {
             if (is_array($decoded)) {
                 $file = $decoded;
             } else {
-                return str_replace(' ', '%20', $file);
+                return pbNormalizeMediaUrl($file);
             }
         }
 
@@ -4342,31 +4409,17 @@ if (!function_exists('pbMediaUrl')) {
             // Already a public/theme asset path
             if (str_starts_with($path, 'public/') || str_starts_with($path, 'theme/')) {
                 $rel = str_starts_with($path, 'public/') ? $path : 'public/' . $path;
-                return asset(dirname($rel) . '/' . rawurlencode(basename($rel)));
+                $dir = trim(dirname($rel), '.\\/');
+                $base = rawurlencode(basename($rel));
+                return asset($dir === '' ? $base : $dir . '/' . $base);
             }
 
-            // Optionbuilder uploads land on the public disk: storage/app/public/{path}
-            // Infix exposes them as /public/storage/{path} (project root as APP_URL).
-            $diskFile = storage_path('app/public/' . $path);
-            $publicLink = public_path('storage/' . $path);
-
-            if (is_file($diskFile) || is_file($publicLink)) {
-                $rel = 'public/storage/' . $path;
-                return asset(dirname($rel) . '/' . rawurlencode(basename($rel)));
-            }
-
-            // File missing locally still emit the canonical URL (live may have the file)
-            $rel = 'public/storage/' . $path;
-            return asset(dirname($rel) . '/' . rawurlencode(basename($rel)));
+            // Optionbuilder uploads: storage/app/public/{path} → /public/storage/{path}
+            return pbPublicStorageUrl($path);
         }
 
         if (!empty($file['thumbnail'])) {
-            $thumb = (string) $file['thumbnail'];
-            // Rewrite absolute /storage/... thumbnails to Infix /public/storage/...
-            if (preg_match('#^(https?://[^/]+)/(storage/)(.+)$#i', $thumb, $m)) {
-                $thumb = $m[1] . '/public/' . $m[2] . $m[3];
-            }
-            return str_replace(' ', '%20', $thumb);
+            return pbNormalizeMediaUrl((string) $file['thumbnail']);
         }
 
         return null;

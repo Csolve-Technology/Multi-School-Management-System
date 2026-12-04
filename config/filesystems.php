@@ -51,7 +51,8 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
-            'url' => env('APP_URL').'/storage',
+            // Infix docroot is the project root, so public-disk files are served under /public/storage
+            'url' => rtrim(env('APP_URL', ''), '/') . '/public/storage',
             'visibility' => 'public',
         ],
 

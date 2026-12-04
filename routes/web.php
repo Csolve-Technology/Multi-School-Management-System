@@ -43,6 +43,29 @@ Route::group(['middleware' => ['subdomain']], function ($routes) {
     require('tenant.php');
 });
 
+/**
+ * Fallback for pagebuilder / optionbuilder media when public/storage symlink
+ * is missing or blocked on cPanel. Static files still win when the link works
+ * (RewriteCond %{REQUEST_FILENAME} !-f).
+ */
+Route::get('public/storage/{path}', function (string $path) {
+    $path = str_replace('\\', '/', $path);
+    $path = ltrim($path, '/');
+    if ($path === '' || str_contains($path, '..')) {
+        abort(404);
+    }
+
+    $full = storage_path('app/public/' . $path);
+    $realBase = realpath(storage_path('app/public'));
+    $realFile = realpath($full);
+
+    if ($realBase === false || $realFile === false || !str_starts_with($realFile, $realBase) || !is_file($realFile)) {
+        abort(404);
+    }
+
+    return response()->file($realFile);
+})->where('path', '.*')->name('city.public.storage');
+
 Route::get('migrate', function () {
     if(Auth::check() && Auth::id() == 1){
         \Artisan::call('migrate', ['--force' => true]);

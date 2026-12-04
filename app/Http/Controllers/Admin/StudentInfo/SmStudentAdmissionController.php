@@ -1468,16 +1468,12 @@ class SmStudentAdmissionController extends Controller
             $service->stageUpload($file);
             $result = $service->processStagedRows($request, $this);
 
-            if ($result['imported'] > 0) {
-                Toastr::success($result['message'], 'Success');
-            } else {
-                Toastr::error($result['errors'][0] ?? $result['message'], 'Failed');
-            }
-
             if (!empty($result['errors'])) {
+                Toastr::error($result['message'] ?: 'Import stopped. Fix all validation errors and try again.', 'Failed');
                 return redirect()->back()->with('bulk_import_errors', array_slice($result['errors'], 0, 50));
             }
 
+            Toastr::success($result['message'], 'Success');
             return redirect()->back();
         } catch (\Throwable $e) {
             $service->cleanupTemps();

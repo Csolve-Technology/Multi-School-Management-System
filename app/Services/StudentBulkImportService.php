@@ -226,6 +226,7 @@ class StudentBulkImportService
         $errors = [];
         $eligible = [];
 
+        // Validate every row first. Any error aborts the whole import (all-or-nothing).
         foreach ($rows as $index => $row) {
             $excelRow = $index + 2;
             $admission = trim((string) $row->admission_number);
@@ -233,86 +234,93 @@ class StudentBulkImportService
             $email = strtolower(trim((string) $row->email));
             $guardianEmail = strtolower(trim((string) $row->guardian_email));
             $roll = trim((string) $row->roll_no);
+            $rowHasError = false;
 
             if ($admission === '') {
                 $errors[] = "Row {$excelRow}: Admission number is required.";
-                continue;
+                $rowHasError = true;
             }
             if ($firstName === '') {
-                $errors[] = "Row {$excelRow}: First name is required (admission {$admission}).";
-                continue;
+                $errors[] = "Row {$excelRow}: First name is required"
+                    . ($admission !== '' ? " (admission {$admission})" : '') . '.';
+                $rowHasError = true;
             }
 
-            $admissionKey = strtolower($admission);
-            if (isset($seenAdmissions[$admissionKey])) {
-                $errors[] = "Row {$excelRow}: Duplicate admission number \"{$admission}\" in the file.";
-                continue;
-            }
-            if (isset($existingAdmissions[$admissionKey])) {
-                $errors[] = "Row {$excelRow}: Admission number \"{$admission}\" already exists for this school.";
-                continue;
+            $admissionKey = $admission !== '' ? strtolower($admission) : null;
+            if ($admissionKey !== null) {
+                if (isset($seenAdmissions[$admissionKey])) {
+                    $errors[] = "Row {$excelRow}: Duplicate admission number \"{$admission}\" in the file.";
+                    $rowHasError = true;
+                } elseif (isset($existingAdmissions[$admissionKey])) {
+                    $errors[] = "Row {$excelRow}: Admission number \"{$admission}\" already exists for this school.";
+                    $rowHasError = true;
+                }
+                $seenAdmissions[$admissionKey] = true;
             }
 
             if ($email !== '') {
                 if (isset($seenEmails[$email])) {
                     $errors[] = "Row {$excelRow}: Duplicate student email \"{$email}\" in the file.";
-                    continue;
-                }
-                if (isset($existingEmails[$email])) {
+                    $rowHasError = true;
+                } elseif (isset($existingEmails[$email])) {
                     $errors[] = "Row {$excelRow}: Student email \"{$email}\" already exists for this school.";
-                    continue;
+                    $rowHasError = true;
                 }
+                $seenEmails[$email] = true;
             }
 
             if ($guardianEmail !== '') {
                 if (isset($seenGuardianEmails[$guardianEmail])) {
                     $errors[] = "Row {$excelRow}: Duplicate guardian email \"{$guardianEmail}\" in the file.";
-                    continue;
-                }
-                if (isset($existingGuardianEmails[$guardianEmail])) {
+                    $rowHasError = true;
+                } elseif (isset($existingGuardianEmails[$guardianEmail])) {
                     $errors[] = "Row {$excelRow}: Guardian email \"{$guardianEmail}\" already exists for this school.";
-                    continue;
+                    $rowHasError = true;
                 }
+                $seenGuardianEmails[$guardianEmail] = true;
             }
 
             if ($roll !== '') {
                 $rollKey = strtolower($roll);
                 if (isset($seenRolls[$rollKey])) {
                     $errors[] = "Row {$excelRow}: Duplicate roll number \"{$roll}\" in the file.";
-                    continue;
-                }
-                if (isset($existingRolls[$rollKey])) {
+                    $rowHasError = true;
+                } elseif (isset($existingRolls[$rollKey])) {
                     $errors[] = "Row {$excelRow}: Roll number \"{$roll}\" already exists in this class/section for the selected year.";
-                    continue;
+                    $rowHasError = true;
                 }
+                $seenRolls[$rollKey] = true;
             }
 
-            if ($studentLimit !== null && ($activeStudentCount + count($eligible)) >= $studentLimit) {
-                $errors[] = "Row {$excelRow}: Student subscription limit reached. Remaining rows were skipped.";
-                break;
+            if (!$rowHasError) {
+                $eligible[] = ['excel_row' => $excelRow, 'row' => $row];
             }
+        }
 
-            $seenAdmissions[$admissionKey] = true;
-            if ($email !== '') {
-                $seenEmails[$email] = true;
-            }
-            if ($guardianEmail !== '') {
-                $seenGuardianEmails[$guardianEmail] = true;
-            }
-            if ($roll !== '') {
-                $seenRolls[strtolower($roll)] = true;
-            }
+        if ($studentLimit !== null && count($eligible) > 0
+            && ($activeStudentCount + count($eligible)) > $studentLimit) {
+            $remaining = max(0, $studentLimit - $activeStudentCount);
+            $errors[] = "This file has " . count($eligible) . " valid student row(s), but only {$remaining} seat(s) remain under the subscription limit. Import stopped; no students were saved.";
+        }
 
-            $eligible[] = ['excel_row' => $excelRow, 'row' => $row];
+        // All-or-nothing: any validation error blocks database inserts entirely.
+        if ($errors !== []) {
+            StudentBulkTemporary::where('user_id', $userId)->delete();
+            return [
+                'imported' => 0,
+                'skipped' => 0,
+                'errors' => $errors,
+                'message' => 'Import stopped. Fix all validation errors and upload the file again. No students were saved.',
+            ];
         }
 
         if ($eligible === []) {
             StudentBulkTemporary::where('user_id', $userId)->delete();
             return [
                 'imported' => 0,
-                'skipped' => count($errors),
-                'errors' => $errors,
-                'message' => 'No students were imported.',
+                'skipped' => 0,
+                'errors' => ['No student rows found in the file. Add data under the header row and try again.'],
+                'message' => 'Import failed',
             ];
         }
 
@@ -341,7 +349,6 @@ class StudentBulkImportService
                         $admissionController
                     );
                     $imported++;
-                    $activeStudentCount++;
                 } catch (\Throwable $e) {
                     Log::error('Student bulk row failed', [
                         'school_id' => $schoolId,
@@ -365,19 +372,11 @@ class StudentBulkImportService
             throw $e;
         }
 
-        $skipped = count($errors);
-        $message = $imported > 0
-            ? "Successfully imported {$imported} student(s)."
-            : 'No students were imported.';
-        if ($skipped > 0) {
-            $message .= " {$skipped} row(s) skipped.";
-        }
-
         return [
             'imported' => $imported,
-            'skipped' => $skipped,
-            'errors' => $errors,
-            'message' => $message,
+            'skipped' => 0,
+            'errors' => [],
+            'message' => "Successfully imported {$imported} student(s).",
         ];
     }
 
