@@ -93,18 +93,26 @@ if (!function_exists('excelImportUploadedFile')) {
 if (!function_exists('excelImportErrorMessage')) {
     function excelImportErrorMessage(\Throwable $e): string
     {
-        $message = $e->getMessage();
-        if ($e instanceof \RuntimeException && (
-            stripos($message, 'zip') !== false
-            || stripos($message, 'xlsx') !== false
-            || stripos($message, 'csv or xls') !== false
-        )) {
+        $message = trim((string) $e->getMessage());
+        if ($e instanceof \RuntimeException && $message !== '') {
             return $message;
         }
         if (stripos($message, 'ZipArchive') !== false || stripos($message, 'Class "ZipArchive"') !== false) {
             return 'Spreadsheet import failed because PHP ZipArchive is unavailable. Use a .csv or .xls file, or enable the php-zip extension on the server.';
         }
-        return 'Operation Failed';
+        if (stripos($message, 'Unrecognized format') !== false || stripos($message, 'cannot be found') !== false) {
+            return 'Invalid spreadsheet format. Please upload a valid .xlsx, .xls, or .csv file using the sample template.';
+        }
+        if (stripos($message, 'Duplicate entry') !== false) {
+            if (preg_match("/Duplicate entry '([^']+)'/", $message, $m)) {
+                return "Duplicate value blocked the import: {$m[1]}.";
+            }
+            return 'A duplicate admission number or email blocked the import.';
+        }
+        if ($message !== '') {
+            return \Illuminate\Support\Str::limit($message, 300);
+        }
+        return 'Student import failed. Please check the file and try again.';
     }
 }
 

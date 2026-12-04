@@ -74,6 +74,7 @@ use Modules\University\Repositories\Interfaces\UnDepartmentRepositoryInterface;
 use Modules\University\Repositories\Interfaces\UnSemesterLabelRepositoryInterface;
 use App\Rules\FileValidationRule;
 use App\SmLeaveDefine;
+use App\Services\StudentBulkImportService;
 
 class SmStudentAdmissionController extends Controller
 {
@@ -1405,7 +1406,6 @@ class SmStudentAdmissionController extends Controller
 
     public function studentBulkStore(Request $request)
     {
-
         if (moduleStatusCheck('University')) {
             $request->validate(
                 [
@@ -1416,10 +1416,10 @@ class SmStudentAdmissionController extends Controller
                     'un_semester_id' => 'required',
                     'un_semester_label_id' => 'required',
                     'un_section_id' => 'required',
-                    'file' => 'required'
+                    'file' => 'required|file',
                 ],
                 [
-                    'session.required' => 'Academic year field is required.'
+                    'session.required' => 'Academic year field is required.',
                 ]
             );
         } else {
@@ -1428,317 +1428,66 @@ class SmStudentAdmissionController extends Controller
                     'session' => 'required',
                     'class' => 'required',
                     'section' => 'required',
-                    'file' => 'required'
+                    'file' => 'required|file',
                 ],
                 [
-                    'session.required' => 'Academic year field is required.'
+                    'session.required' => 'Academic year field is required.',
                 ]
             );
         }
 
-        $file_type = strtolower($request->file->getClientOriginalExtension());
-        if ($file_type <> 'csv' && $file_type <> 'xlsx' && $file_type <> 'xls') {
+        $service = app(StudentBulkImportService::class);
+        $service->prepareRuntime();
+
+        $file = $request->file('file');
+        $extension = strtolower((string) $file->getClientOriginalExtension());
+        if (!in_array($extension, ['csv', 'xlsx', 'xls'], true)) {
             Toastr::warning('The file must be a file of type: xlsx, csv or xls', 'Warning');
             return redirect()->back();
-        } else {
-            try {
-                DB::beginTransaction();
-                $path = $request->file('file');
-                try {
-                    excelImportUploadedFile(new StudentsImport, $request->file('file'));
-                } catch (\Throwable $e) {
-                    DB::rollBack();
-                    Toastr::error(excelImportErrorMessage($e), 'Failed');
-                    return redirect()->back();
-                }
-                $data = StudentBulkTemporary::where('user_id', Auth::user()->id)->get();
+        }
 
-                $shcool_details = SmGeneralSettings::where('school_id', auth()->user()->school_id)->first();
-                $school_name = explode(' ', $shcool_details->school_name);
-                $short_form = '';
-                foreach ($school_name as $value) {
-                    $ch = str_split($value);
-                    $short_form = $short_form . '' . $ch[0];
-                }
-
-                if (!empty($data)) {
-                    foreach ($data as $key => $value) {
-                        if (isSubscriptionEnabled()) {
-
-                            $active_student = SmStudent::where('school_id', Auth::user()->school_id)->where('active_status', 1)->count();
-
-                            if (\Modules\Saas\Entities\SmPackagePlan::student_limit() <= $active_student && saasDomain() != 'school') {
-
-                                DB::commit();
-                                StudentBulkTemporary::where('user_id', Auth::user()->id)->delete();
-                                Toastr::error('Your student limit has been crossed.', 'Failed');
-                                return redirect('student-list');
-                            }
-                        }
-
-
-                        $ad_check = SmStudent::where('admission_no', (int)$value->admission_number)->where('school_id', Auth::user()->school_id)->get();
-                        //  return $ad_check;
-
-                        if ($ad_check->count() > 0) {
-                            if ($value->phone_number || $value->email) {
-                                $user = User::when($value->phone_number && !$value->email, function ($q) use ($value) {
-                                    $q->where('phone_number', $value->phone_number)->orWhere('username', $value->phone_number);
-                                })
-                                    ->when($value->email && !$value->phone_number, function ($q) use ($value) {
-                                        $q->where('email', $value->email)->orWhere('username', $value->email);
-                                    })
-                                    ->when($value->email && $value->phone_number, function ($q) use ($value) {
-                                        $q->where('email', $value->email);
-                                    })->first();
-                                if ($user) {
-                                    if ($user->role_id == 2) {
-                                        if (moduleStatusCheck('University')) {
-                                            $model = StudentRecord::query();
-                                            $studentRecord = universityFilter($model, $request)->first();
-                                        } else {
-                                            $studentRecord = StudentRecord::where('class_id', $request->class)
-                                                ->where('section_id', $request->section)
-                                                ->where('academic_id', $request->session)
-                                                ->where('student_id', $user->student->id)
-                                                ->where('school_id', auth()->user()->school_id)
-                                                ->first();
-                                        }
-                                        if (!$studentRecord) {
-                                            $this->insertStudentRecord($request->merge([
-                                                'student_id' => $user->student->id,
-                                                'roll_number' => $request->roll_no
-                                            ]));
-                                        }
-                                    }
-                                }
-                            }
-                            DB::rollback();
-                            StudentBulkTemporary::where('user_id', Auth::user()->id)->delete();
-                            Toastr::error('Admission number should be unique.', 'Failed');
-                            return redirect()->back();
-                        }
-
-                        if ($value->email != "") {
-                            $chk = DB::table('sm_students')->where('email', $value->email)->where('school_id', Auth::user()->school_id)->count();
-                            if ($chk >= 1) {
-                                DB::rollback();
-                                StudentBulkTemporary::where('user_id', Auth::user()->id)->delete();
-                                Toastr::error('Student Email address should be unique.', 'Failed');
-                                return redirect()->back();
-                            }
-                        }
-
-                        if ($value->guardian_email != "") {
-                            $chk = DB::table('sm_parents')->where('guardians_email', $value->guardian_email)->where('school_id', Auth::user()->school_id)->count();
-                            if ($chk >= 1) {
-                                DB::rollback();
-                                StudentBulkTemporary::where('user_id', Auth::user()->id)->delete();
-                                Toastr::error('Guardian Email address should be unique.', 'Failed');
-                                return redirect()->back();
-                            }
-                        }
-
-                        $parentInfo = ($value->father_name || $value->father_phone || $value->mother_name || $value->mother_phone || $value->guardian_email || $value->guardian_phone)  ? true : false;
-                        try {
-
-                            if ($value->admission_number == null) {
-                                continue;
-                            } else {
-                            }
-
-                            $academic_year = moduleStatusCheck('University')
-                                ? UnAcademicYear::find($request->un_session_id) : SmAcademicYear::find($request->session);
-
-
-                            $user_stu = new User();
-                            $user_stu->role_id = 2;
-                            $user_stu->full_name = $value->first_name . ' ' . $value->last_name;
-                            $user_stu->username = $value->mobile ?: ($value->email ?: $value->admission_number);
-                            $user_stu->email = $value->email;
-                            $user_stu->phone_number = $value->mobile ?? null;
-                            $user_stu->school_id = Auth::user()->school_id;
-                            $user_stu->password = Hash::make(123456);
-                            $user_stu->created_at = $academic_year->year . '-01-01 12:00:00';
-                            $user_stu->save();
-
-                            $user_stu->toArray();
-
-                            try {
-                                $userIdParent = null;
-                                $hasParent = null;
-                                if ($value->guardian_email || $value->guardian_phone) {
-                                    $user_parent = new User();
-                                    $user_parent->role_id = 3;
-                                    $user_parent->full_name = $value->father_name;
-
-                                    if (empty($value->guardian_email)) {
-                                        $data_parent['email'] = 'par_' . $value->admission_number;
-
-                                        $user_parent->username = $value->guardian_phone ? $value->guardian_phone : 'par_' . $value->admission_number;
-                                    } else {
-
-                                        $data_parent['email'] = $value->guardian_email;
-
-                                        $user_parent->username = $value->guardian_phone ? $value->guardian_phone : $value->guardian_email;
-                                    }
-
-                                    $user_parent->email = $value->guardian_email;
-
-                                    $user_parent->password = Hash::make(123456);
-                                    $user_parent->school_id = Auth::user()->school_id;
-
-                                    $user_parent->created_at = $academic_year->year . '-01-01 12:00:00';
-
-                                    $user_parent->save();
-                                    $user_parent->toArray();
-                                    $userIdParent = $user_parent->id;
-                                }
-                                try {
-                                    if ($parentInfo) {
-                                        $parent = new SmParent();
-
-                                        if (
-                                            $value->relation == 'F' ||
-                                            $value->guardian_relation == 'F' ||
-                                            $value->guardian_relation == 'F' ||
-                                            strtolower($value->guardian_relation) == 'father' ||
-                                            strtolower($value->guardian_relation) == 'father'
-                                        ) {
-                                            $relationFull = 'Father';
-                                            $relation = 'F';
-                                        } elseif (
-                                            $value->relation == 'M' ||
-                                            $value->guardian_relation == 'M' ||
-                                            $value->guardian_relation == 'M' ||
-                                            strtolower($value->guardian_relation) == 'mother' ||
-                                            strtolower($value->guardian_relation) == 'mother'
-                                        ) {
-                                            $relationFull = 'Mother';
-                                            $relation = 'M';
-                                        } else {
-                                            $relationFull = 'Other';
-                                            $relation = 'O';
-                                        }
-                                        $parent->guardians_relation = $relationFull;
-                                        $parent->relation = $relation;
-
-                                        $parent->user_id = $userIdParent;
-                                        $parent->fathers_name = $value->father_name;
-                                        $parent->fathers_mobile = $value->father_phone;
-                                        $parent->fathers_occupation = $value->fathe_occupation;
-                                        $parent->mothers_name = $value->mother_name;
-                                        $parent->mothers_mobile = $value->mother_phone;
-                                        $parent->mothers_occupation = $value->mother_occupation;
-                                        $parent->guardians_name = $value->guardian_name;
-                                        $parent->guardians_mobile = $value->guardian_phone;
-                                        $parent->guardians_occupation = $value->guardian_occupation;
-                                        $parent->guardians_address = $value->guardian_address;
-                                        $parent->guardians_email = $value->guardian_email;
-                                        $parent->school_id = Auth::user()->school_id;
-                                        $parent->academic_id = $request->session;
-
-                                        $parent->created_at = $academic_year->year . '-01-01 12:00:00';
-
-                                        $parent->save();
-                                        $parent->toArray();
-                                        $hasParent = $parent->id;
-                                    }
-                                    try {
-                                        $student = new SmStudent();
-                                        // $student->siblings_id = $value->sibling_id;
-                                        // $student->class_id = $request->class;
-                                        // $student->section_id = $request->section;
-                                        $student->session_id = $request->session;
-                                        $student->user_id = $user_stu->id;
-
-                                        $student->parent_id = $hasParent ? $parent->id : null;
-                                        $student->role_id = 2;
-
-                                        $student->admission_no = $value->admission_number;
-                                        $student->roll_no = $value->roll_no;
-                                        $student->first_name = $value->first_name;
-                                        $student->last_name = $value->last_name;
-                                        $student->full_name = $value->first_name . ' ' . $value->last_name;
-                                        $student->gender_id = $value->gender;
-                                        $student->date_of_birth = date('Y-m-d', strtotime($value->date_of_birth));
-                                        $student->caste = $value->caste;
-                                        $student->email = $value->email;
-                                        $student->mobile = $value->mobile;
-                                        $student->admission_date = date('Y-m-d', strtotime($value->admission_date));
-                                        $student->bloodgroup_id = $value->blood_group;
-                                        $student->religion_id = $value->religion;
-                                        $student->height = $value->height;
-                                        $student->weight = $value->weight;
-                                        $student->current_address = $value->current_address;
-                                        $student->permanent_address = $value->permanent_address;
-                                        $student->national_id_no = $value->national_identification_no;
-                                        $student->local_id_no = $value->local_identification_no;
-                                        $student->bank_account_no = $value->bank_account_no;
-                                        $student->bank_name = $value->bank_name;
-                                        $student->previous_school_details = $value->previous_school_details;
-                                        $student->aditional_notes = $value->note;
-                                        $student->school_id = Auth::user()->school_id;
-                                        $student->academic_id = $request->session;
-                                        if (moduleStatusCheck('University')) {
-
-                                            $student->un_academic_id = $request->un_academic_id;
-                                        }
-                                        $student->created_at = $academic_year->year . '-01-01 12:00:00';
-                                        $student->save();
-                                        $this->insertStudentRecord($request->merge([
-                                            'student_id' => $student->id,
-                                            'is_default' => 1,
-                                            'roll_number' => $value->roll_no
-                                        ]));
-
-                                        $user_info = [];
-
-                                        if ($value->email != "") {
-                                            $user_info[] = array('email' => $value->email, 'username' => $value->email);
-                                        }
-
-
-                                        if ($value->guardian_email != "") {
-                                            $user_info[] = array('email' => $value->guardian_email, 'username' => $data_parent['email']);
-                                        }
-                                    } catch (\Illuminate\Database\QueryException $e) {
-                                        DB::rollback();
-                                        Toastr::error('Operation Failed', 'Failed');
-                                        return redirect()->back();
-                                    } catch (\Exception $e) {
-                                        DB::rollback();
-                                        Toastr::error('Operation Failed', 'Failed');
-                                        return redirect()->back();
-                                    }
-                                } catch (\Exception $e) {
-                                    DB::rollback();
-                                    Toastr::error('Operation Failed', 'Failed');
-                                    return redirect()->back();
-                                }
-                            } catch (\Exception $e) {
-                                DB::rollback();
-                                Toastr::error('Operation Failed', 'Failed');
-                                return redirect()->back();
-                            }
-                        } catch (\Exception $e) {
-                            DB::rollback();
-                            Toastr::error('Operation Failed', 'Failed');
-                            return redirect()->back();
-                        }
-                    }
-
-                    StudentBulkTemporary::where('user_id', Auth::user()->id)->delete();
-
-                    DB::commit();
-                    Toastr::success('Operation successful', 'Success');
-                    return redirect()->back();
-                }
-            } catch (\Throwable $e) {
-                DB::rollBack();
-                Toastr::error(function_exists('excelImportErrorMessage') ? excelImportErrorMessage($e) : 'Operation Failed', 'Failed');
+        // School-scoped class/section/session ownership check (multi-school isolation)
+        if (!moduleStatusCheck('University')) {
+            $schoolId = (int) Auth::user()->school_id;
+            $classOk = SmClass::where('id', $request->class)->where('school_id', $schoolId)->exists();
+            $sectionOk = \App\SmSection::where('id', $request->section)->where('school_id', $schoolId)->exists();
+            $sessionOk = SmAcademicYear::where('id', $request->session)->where('school_id', $schoolId)->exists();
+            if (!$classOk || !$sectionOk || !$sessionOk) {
+                Toastr::error('Selected academic year, class, or section is invalid for this school.', 'Failed');
                 return redirect()->back();
             }
+        }
+
+        try {
+            $headerErrors = $service->validateSpreadsheetHeaders($file);
+            if (!empty($headerErrors)) {
+                Toastr::error($headerErrors[0], 'Failed');
+                return redirect()->back()->with('bulk_import_errors', $headerErrors);
+            }
+
+            $service->stageUpload($file);
+            $result = $service->processStagedRows($request, $this);
+
+            if ($result['imported'] > 0) {
+                Toastr::success($result['message'], 'Success');
+            } else {
+                Toastr::error($result['errors'][0] ?? $result['message'], 'Failed');
+            }
+
+            if (!empty($result['errors'])) {
+                return redirect()->back()->with('bulk_import_errors', array_slice($result['errors'], 0, 50));
+            }
+
+            return redirect()->back();
+        } catch (\Throwable $e) {
+            $service->cleanupTemps();
+            Log::error('Student bulk import failed', [
+                'school_id' => Auth::user()->school_id ?? null,
+                'user_id' => Auth::id(),
+                'error' => $e->getMessage(),
+            ]);
+            Toastr::error($service->safeMessage($e), 'Failed');
+            return redirect()->back();
         }
     }
 

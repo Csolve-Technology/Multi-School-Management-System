@@ -51,6 +51,21 @@
                 </div>
             @endif
 
+            @if(session('bulk_import_errors'))
+                <div class="row mb-20">
+                    <div class="col-lg-12">
+                        <div class="alert alert-danger mb-0">
+                            <strong>Import details</strong>
+                            <ul class="mb-0 pl-3">
+                                @foreach(session('bulk_import_errors') as $importError)
+                                    <li>{{ $importError }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
             {{ Form::open([
                 'class' => 'form-horizontal',
                 'files' => true,
