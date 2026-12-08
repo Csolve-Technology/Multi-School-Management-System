@@ -417,6 +417,13 @@
                                     </div>
                                     <div class="single-report-admit mt-50">
                                         <div class="student_marks_table pt-0 mt-0">
+                                            @if (!empty($tabulationRows) && !empty($tabulationSubjects))
+                                                @include('backEnd.reports.partials.tabulation_sheet_table', [
+                                                    'tabulationRows' => $tabulationRows,
+                                                    'tabulationSubjects' => $tabulationSubjects,
+                                                    'fail_grade_name' => $fail_grade_name ?? null,
+                                                ])
+                                            @else
                                             <div class="table-responsive">
                                                 <table class="mt-0 mb-20 table table-striped table-bordered scrolled_table">
                                                     <thead>
@@ -698,6 +705,7 @@
                                                         myFunction({{ $main_subject_total_gpa }}, {{ $Optional_subject_count }});
                                                     </script>
                                             </div>
+                                            @endif
                                             @php
                                                 $examReportSignature = examReportSignatures();
                                             @endphp
@@ -822,6 +830,13 @@
                                             <div class="col-12">
                                                 <div class="single-report-admit">
                                                     <div class="student_marks_table pt-0">
+                                                        @if (!empty($tabulationRows) && !empty($tabulationSubjects))
+                                                            @include('backEnd.reports.partials.tabulation_sheet_table', [
+                                                                'tabulationRows' => $tabulationRows,
+                                                                'tabulationSubjects' => $tabulationSubjects,
+                                                                'fail_grade_name' => $fail_grade_name ?? null,
+                                                            ])
+                                                        @else
                                                         <div class="table-responsive">
                                                             <table class="mt-30 mb-20 table table-bordered w-100 scrolled_table">
                                                                 <thead>
@@ -1056,6 +1071,7 @@
                                                                 myFunction({{ $main_subject_total_gpa }}, {{ $Optional_subject_count }});
                                                             </script>
                                                         </div>
+                                                        @endif
                                                         @php
                                                             $examReportSignature = examReportSignatures();
                                                         @endphp

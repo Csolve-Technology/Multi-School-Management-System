@@ -203,6 +203,7 @@
             $('.data-table').DataTable({
                 processing: true,
                 serverSide: true,
+                order: [[1, 'asc']],
                 "ajax": $.fn.dataTable.pipeline({
                     url: "{{ url('student-list-datatable') }}",
                     data: {

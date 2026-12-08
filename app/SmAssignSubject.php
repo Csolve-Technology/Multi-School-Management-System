@@ -132,14 +132,34 @@ class SmAssignSubject extends Model
     public static function getMarksOfPart($student_id, $subject_id, $class_id, $section_id, $exam_term_id)
     {
         try {
-            $results = SmMarkStore::where([
+            // Align part marks to exam setup order (same as getNumberOfPart)
+            $setups = SmExamSetup::where([
+                ['class_id', $class_id],
+                ['subject_id', $subject_id],
+                ['section_id', $section_id],
+                ['exam_term_id', $exam_term_id],
+            ])->orderBy('id')->get();
+
+            $stored = SmMarkStore::where([
                 ['student_id', $student_id],
                 ['class_id', $class_id],
                 ['subject_id', $subject_id],
                 ['section_id', $section_id],
                 ['exam_term_id', $exam_term_id],
-            ])->get();
-            return $results;
+            ])->get()->keyBy('exam_setup_id');
+
+            return $setups->map(function ($setup) use ($stored) {
+                $row = $stored->get($setup->id);
+                if ($row) {
+                    return $row;
+                }
+                $empty = new SmMarkStore();
+                $empty->exam_setup_id = $setup->id;
+                $empty->total_marks = null;
+                $empty->is_absent = 0;
+
+                return $empty;
+            })->values();
         } catch (\Exception $e) {
             $data = [];
             return $data;

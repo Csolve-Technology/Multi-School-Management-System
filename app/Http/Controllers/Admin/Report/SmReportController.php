@@ -30,6 +30,7 @@ use Modules\University\Http\Controllers\ExamCommonController;
 use App\Http\Requests\Admin\Examination\ProgressCardReportRequest;
 use App\Http\Controllers\Admin\StudentInfo\SmStudentReportController;
 use App\Http\Requests\Admin\Examination\TabulationSheetReportRequest;
+use App\Services\TabulationSheetBuilder;
 
 class SmReportController extends Controller
 {
@@ -70,35 +71,50 @@ class SmReportController extends Controller
                     $exam_term_id = $request->exam;
                     $class_id = $request->class;
                     $section_id = $request->section;
+                    $schoolId = (int) Auth::user()->school_id;
+                    $academicId = (int) getAcademicId();
+
                     $exam_content = SmExamSetting::where('exam_type', $exam_term_id)
                         ->where('active_status', 1)
-                        ->where('academic_id', getAcademicId())
-                        ->where('school_id', Auth::user()->school_id)
+                        ->where('academic_id', $academicId)
+                        ->where('school_id', $schoolId)
                         ->first();
 
                     $exam_types = SmExamType::where('active_status', 1)
-                        ->where('academic_id', getAcademicId())
-                        ->where('school_id', Auth::user()->school_id)
+                        ->where('academic_id', $academicId)
+                        ->where('school_id', $schoolId)
                         ->get();
 
                     $classes = SmClass::where('active_status', 1)
-                        ->where('academic_id', getAcademicId())
-                        ->where('school_id', Auth::user()->school_id)
+                        ->where('academic_id', $academicId)
+                        ->where('school_id', $schoolId)
                         ->get();
 
+                    $built = (new TabulationSheetBuilder())->build(
+                        $schoolId,
+                        $academicId,
+                        (int) $exam_term_id,
+                        (int) $class_id,
+                        (int) $section_id
+                    );
 
+                    $subjects = $built['subjects'];
+                    $tabulationSubjects = $built['subjects'];
+                    $tabulationRows = $built['rows'];
+                    $setups_by_subject = $built['setups_by_subject'];
+                    $students = $built['students'];
                     $marks = SmMarkStore::where([
                         ['exam_term_id', $exam_term_id],
                         ['class_id', $class_id],
                         ['section_id', $section_id],
-                    ])->where('academic_id', getAcademicId())
-                        ->where('school_id', Auth::user()->school_id)
+                    ])->where('academic_id', $academicId)
+                        ->where('school_id', $schoolId)
                         ->get();
 
                     $grade_chart = SmMarksGrade::select('grade_name', 'gpa', 'percent_from as start', 'percent_upto as end', 'description')
                         ->where('active_status', 1)
-                        ->where('academic_id', getAcademicId())
-                        ->where('school_id', Auth::user()->school_id)
+                        ->where('academic_id', $academicId)
+                        ->where('school_id', $schoolId)
                         ->orderBy('gpa', 'desc')
                         ->get()
                         ->toArray();
@@ -112,43 +128,21 @@ class SmReportController extends Controller
                     $tabulation_details['grade_chart'] = $grade_chart;
                     $year = YearCheck::getYear();
 
-                    $examSubjects = SmExam::where([['exam_type_id', $exam_term_id], ['section_id', $section_id], ['class_id', $class_id]])
-                        ->where('school_id', Auth::user()->school_id)
-                        ->where('academic_id', getAcademicId())
-                        ->get();
-
-                    $examSubjectIds = [];
-                    foreach ($examSubjects as $examSubject) {
-                        $examSubjectIds[] = $examSubject->subject_id;
-                    }
-
-                    $subjects = SmAssignSubject::where([
-                        ['class_id', $request->class],
-                        ['section_id', $request->section]
-                    ])->where('academic_id', getAcademicId())
-                        ->where('school_id', Auth::user()->school_id)
-                        ->whereIn('subject_id', $examSubjectIds)
-                        ->get();
-
                     $optional_subject_setup = SmClassOptionalSubject::where('class_id', '=', $request->class)->first();
-                    $student_ids = SmStudentReportController::classSectionStudent($request);
-                    $students = SmStudent::whereIn('id', $student_ids)
-                        ->where('school_id', Auth::user()->school_id)
-                        ->get()->sortBy('roll_no');
 
                     $max_grade = SmMarksGrade::where('active_status', 1)
-                        ->where('academic_id', getAcademicId())
-                        ->where('school_id', Auth::user()->school_id)
+                        ->where('academic_id', $academicId)
+                        ->where('school_id', $schoolId)
                         ->max('gpa');
 
                     $fail_grade = SmMarksGrade::where('active_status', 1)
-                        ->where('academic_id', getAcademicId())
-                        ->where('school_id', Auth::user()->school_id)
+                        ->where('academic_id', $academicId)
+                        ->where('school_id', $schoolId)
                         ->min('gpa');
 
                     $fail_grade_name = SmMarksGrade::where('active_status', 1)
-                        ->where('academic_id', getAcademicId())
-                        ->where('school_id', Auth::user()->school_id)
+                        ->where('academic_id', $academicId)
+                        ->where('school_id', $schoolId)
                         ->where('gpa', $fail_grade)
                         ->first();
 
@@ -160,6 +154,9 @@ class SmReportController extends Controller
                         'tabulation_details',
                         'year',
                         'subjects',
+                        'tabulationSubjects',
+                        'tabulationRows',
+                        'setups_by_subject',
                         'optional_subject_setup',
                         'exam_term_id',
                         'class_id',
@@ -409,12 +406,29 @@ class SmReportController extends Controller
 
                     $class_name = $get_class->class_name;
                     $section_name = $get_section->section_name;
+
+                    $built = (new TabulationSheetBuilder())->build(
+                        (int) Auth::user()->school_id,
+                        (int) getAcademicId(),
+                        (int) $exam_term_id,
+                        (int) $class_id,
+                        (int) $section_id,
+                        (int) $request->student
+                    );
+                    $tabulationSubjects = $built['subjects'];
+                    $tabulationRows = $built['rows'];
+                    $setups_by_subject = $built['setups_by_subject'];
+                    $subjects = $built['subjects'];
+
                     return view('backEnd.reports.tabulation_sheet_report',
                         compact('optional_subject_setup',
                             'exam_types',
                             'classes',
                             'marks',
                             'subjects',
+                            'tabulationSubjects',
+                            'tabulationRows',
+                            'setups_by_subject',
                             'exam_term_id',
                             'class_id',
                             'section_id',
@@ -467,64 +481,51 @@ class SmReportController extends Controller
                     $exam_term_id = $request->exam_term_id;
                     $class_id = $request->class_id;
                     $section_id = $request->section_id;
-                    $exam_content = SmExamSetting::where('exam_type', $exam_term_id)
-                        ->where('active_status', 1)
-                        ->where('academic_id', getAcademicId())
-                        ->where('school_id', Auth::user()->school_id)
-                        ->first();
+                    $schoolId = (int) Auth::user()->school_id;
+                    $academicId = (int) getAcademicId();
 
                     $exam_content = SmExamSetting::where('exam_type', $exam_term_id)
                         ->where('active_status', 1)
-                        ->where('academic_id', getAcademicId())
-                        ->where('school_id', Auth::user()->school_id)
+                        ->where('academic_id', $academicId)
+                        ->where('school_id', $schoolId)
                         ->first();
-
 
                     $fail_grade = SmMarksGrade::where('active_status', 1)
-                        ->where('academic_id', getAcademicId())
-                        ->where('school_id', Auth::user()->school_id)
+                        ->where('academic_id', $academicId)
+                        ->where('school_id', $schoolId)
                         ->min('gpa');
 
                     $fail_grade_name = SmMarksGrade::where('active_status', 1)
-                        ->where('academic_id', getAcademicId())
-                        ->where('school_id', Auth::user()->school_id)
+                        ->where('academic_id', $academicId)
+                        ->where('school_id', $schoolId)
                         ->where('gpa', $fail_grade)
                         ->first();
 
                     $max_grade = SmMarksGrade::where('active_status', 1)
-                        ->where('academic_id', getAcademicId())
-                        ->where('school_id', Auth::user()->school_id)
+                        ->where('academic_id', $academicId)
+                        ->where('school_id', $schoolId)
                         ->max('gpa');
 
                     $grade_chart = SmMarksGrade::select('grade_name', 'gpa', 'percent_from as start', 'percent_upto as end', 'description')
                         ->where('active_status', 1)
-                        ->where('academic_id', getAcademicId())
-                        ->where('school_id', Auth::user()->school_id)
+                        ->where('academic_id', $academicId)
+                        ->where('school_id', $schoolId)
                         ->orderBy('gpa', 'desc')
                         ->get()
                         ->toArray();
 
-                    $students = SmStudent::whereIn('id', $student_ids)
-                        ->where('school_id', Auth::user()->school_id)
-                        ->get()->sortBy('roll_no');
-
-                    $examSubjects = SmExam::where([['exam_type_id', $exam_term_id], ['section_id', $section_id], ['class_id', $class_id]])
-                        ->where('school_id', Auth::user()->school_id)
-                        ->where('academic_id', getAcademicId())
-                        ->get();
-
-                    $examSubjectIds = [];
-                    foreach ($examSubjects as $examSubject) {
-                        $examSubjectIds[] = $examSubject->subject_id;
-                    }
-
-                    $subjects = SmAssignSubject::where([
-                        ['class_id', $request->class_id],
-                        ['section_id', $request->section_id]
-                    ])->where('academic_id', getAcademicId())
-                        ->where('school_id', Auth::user()->school_id)
-                        ->whereIn('subject_id', $examSubjectIds)
-                        ->get();
+                    $built = (new TabulationSheetBuilder())->build(
+                        $schoolId,
+                        $academicId,
+                        (int) $exam_term_id,
+                        (int) $class_id,
+                        (int) $section_id
+                    );
+                    $subjects = $built['subjects'];
+                    $tabulationSubjects = $built['subjects'];
+                    $tabulationRows = $built['rows'];
+                    $setups_by_subject = $built['setups_by_subject'];
+                    $students = $built['students'];
 
                     $optional_subject_setup = SmClassOptionalSubject::where('class_id', '=', $request->class_id)->first();
 
@@ -539,7 +540,7 @@ class SmReportController extends Controller
                     $tabulation_details['grade_chart'] = $grade_chart;
 
                     $optional_subject_mark = '';
-
+                    $get_optional_subject = '';
                     foreach ($students as $student) {
                         $get_optional_subject = SmOptionalSubjectAssign::where('student_id', $student->id)
                             ->where('session_id', '=', $student->session_id)
@@ -553,7 +554,7 @@ class SmReportController extends Controller
                     $mark_sheet = SmResultStore::where([['class_id', $request->class_id], ['exam_type_id', $request->exam_term_id], ['section_id', $request->section_id]])
                         ->whereIn('subject_id', $subjects->pluck('subject_id')
                             ->toArray())
-                        ->where('school_id', Auth::user()->school_id)
+                        ->where('school_id', $schoolId)
                         ->get();
 
                     $allClass = 0;
@@ -562,6 +563,9 @@ class SmReportController extends Controller
 
                     return view('backEnd.reports.tabulation_sheet_report_print',
                         compact('allClass',
+                            'tabulationSubjects',
+                            'tabulationRows',
+                            'setups_by_subject',
                             'exam_term_id',
                             'class_id',
                             'section_id',
@@ -759,12 +763,28 @@ class SmReportController extends Controller
                     $single = 0;
                     $year = YearCheck::getYear();
 
+                    $built = (new TabulationSheetBuilder())->build(
+                        (int) Auth::user()->school_id,
+                        (int) getAcademicId(),
+                        (int) $exam_term_id,
+                        (int) $class_id,
+                        (int) $section_id,
+                        $student_id ? (int) $student_id : null
+                    );
+                    $tabulationSubjects = $built['subjects'];
+                    $tabulationRows = $built['rows'];
+                    $setups_by_subject = $built['setups_by_subject'];
+                    $subjects = $built['subjects'];
+
                     return view('backEnd.reports.tabulation_sheet_report_print',
                         compact('optional_subject_setup',
                             'exam_types',
                             'classes',
                             'marks',
                             'subjects',
+                            'tabulationSubjects',
+                            'tabulationRows',
+                            'setups_by_subject',
                             'exam_term_id',
                             'class_id',
                             'section_id',

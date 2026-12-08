@@ -90,6 +90,7 @@ $(document).ready(function() {
     $('.data-table').DataTable({
                   processing: true,
                   serverSide: true,
+                  order: [[1, 'asc']],
                   "ajax": $.fn.dataTable.pipeline( {
                         url: "{{ route('student_list_datatable') }}",
                         pages: 2 // number of pages to cache

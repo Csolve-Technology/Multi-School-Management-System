@@ -291,7 +291,6 @@ class SchoolAdminDashboard
             ->where('s.active_status', 1)
             ->whereNotNull('sr.class_id')
             ->groupBy('c.id', 'c.class_name')
-            ->orderBy('c.class_name')
             ->selectRaw("c.id as class_id, c.class_name,
                 COUNT(DISTINCT s.id) as total,
                 COUNT(DISTINCT CASE WHEN s.gender_id IN ({$maleList}) THEN s.id END) as male,
@@ -305,7 +304,11 @@ class SchoolAdminDashboard
                     'male' => (int) $row->male,
                     'female' => (int) $row->female,
                 ];
-            });
+            })
+            ->sort(function ($a, $b) {
+                return strnatcasecmp((string) ($a['name'] ?? ''), (string) ($b['name'] ?? ''));
+            })
+            ->values();
     }
 
     /**
@@ -332,8 +335,6 @@ class SchoolAdminDashboard
             ->whereNotNull('sr.class_id')
             ->whereNotNull('sr.section_id')
             ->groupBy('c.id', 'c.class_name', 'sec.id', 'sec.section_name')
-            ->orderBy('c.class_name')
-            ->orderBy('sec.section_name')
             ->selectRaw("c.id as class_id, c.class_name, sec.id as section_id, sec.section_name,
                 COUNT(DISTINCT s.id) as total,
                 COUNT(DISTINCT CASE WHEN s.gender_id IN ({$maleList}) THEN s.id END) as male,
@@ -350,7 +351,16 @@ class SchoolAdminDashboard
                     'male' => (int) $row->male,
                     'female' => (int) $row->female,
                 ];
-            });
+            })
+            ->sort(function ($a, $b) {
+                $byClass = strnatcasecmp((string) ($a['class_name'] ?? ''), (string) ($b['class_name'] ?? ''));
+                if ($byClass !== 0) {
+                    return $byClass;
+                }
+
+                return strnatcasecmp((string) ($a['section_name'] ?? ''), (string) ($b['section_name'] ?? ''));
+            })
+            ->values();
     }
 
     /**

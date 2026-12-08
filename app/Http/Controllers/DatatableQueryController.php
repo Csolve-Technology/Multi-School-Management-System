@@ -185,8 +185,20 @@ class DatatableQueryController extends Controller
                     });
                 }
 
+                // Same name order used by StudentRollNumberService (alphabetical → roll 1..N)
+                $all_students = $this->applyStudentNameOrder($all_students, $request);
+
             return Datatables::of($all_students)
                 ->addIndexColumn()
+                ->orderColumn('full_name', function ($query, $order) {
+                    $dir = strtolower((string) $order) === 'desc' ? 'desc' : 'asc';
+                    $query->orderByRaw($this->studentNameOrderSql($dir));
+                })
+                ->orderColumn('roll_no', function ($query, $order) {
+                    $dir = strtolower((string) $order) === 'desc' ? 'desc' : 'asc';
+                    $query->orderByRaw('CAST(sm_students.roll_no AS UNSIGNED) ' . $dir)
+                        ->orderByRaw($this->studentNameOrderSql('asc'));
+                })
                 ->addColumn('dob', function ($row) {
                     $dob = dateConvert(@$row->date_of_birth);
                     return $dob;
@@ -295,8 +307,19 @@ class DatatableQueryController extends Controller
                 $query->select('id', 'category_name');
             }));
 
+        $students = $this->applyStudentNameOrder($students, $request);
+
         return Datatables::of($students)
             ->addIndexColumn()
+            ->orderColumn('full_name', function ($query, $order) {
+                $dir = strtolower((string) $order) === 'desc' ? 'desc' : 'asc';
+                $query->orderByRaw($this->studentNameOrderSql($dir));
+            })
+            ->orderColumn('roll_no', function ($query, $order) {
+                $dir = strtolower((string) $order) === 'desc' ? 'desc' : 'asc';
+                $query->orderByRaw('CAST(sm_students.roll_no AS UNSIGNED) ' . $dir)
+                    ->orderByRaw($this->studentNameOrderSql('asc'));
+            })
             ->addColumn('dob', function ($row) {
 
                 $dob = dateConvert(@$row->date_of_birth);
@@ -1979,6 +2002,43 @@ class DatatableQueryController extends Controller
                 ->make(true);
             }
         }
+
+    /**
+     * Match StudentRollNumberService: alphabetical name order (roll 1..N within section).
+     * When class + section are filtered, prefer numeric roll_no (already name-based).
+     */
+    private function applyStudentNameOrder($query, Request $request)
+    {
+        $classId = $request->class ?: $request->class_id;
+        $sectionId = $request->section ?: $request->section_id;
+        $academicId = $request->academic_year ?: getAcademicId();
+
+        if ($classId && $sectionId) {
+            return $query
+                ->orderBy(
+                    StudentRecord::selectRaw('CAST(roll_no AS UNSIGNED)')
+                        ->whereColumn('student_records.student_id', 'sm_students.id')
+                        ->where('student_records.class_id', $classId)
+                        ->where('student_records.section_id', $sectionId)
+                        ->when($academicId, function ($q) use ($academicId) {
+                            $q->where('student_records.academic_id', $academicId);
+                        })
+                        ->where('student_records.active_status', 1)
+                        ->where('student_records.is_promote', 0)
+                        ->limit(1)
+                )
+                ->orderByRaw($this->studentNameOrderSql('asc'));
+        }
+
+        return $query->orderByRaw($this->studentNameOrderSql('asc'));
+    }
+
+    private function studentNameOrderSql(string $direction = 'asc'): string
+    {
+        $dir = strtolower($direction) === 'desc' ? 'DESC' : 'ASC';
+
+        return "LOWER(TRIM(CONCAT(IFNULL(sm_students.first_name, ''), ' ', IFNULL(sm_students.last_name, '')))) {$dir}";
+    }
     }
 
         

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -954,273 +954,17 @@
             </div>
         </div>
 
+        @if (!empty($tabulationRows) && !empty($tabulationSubjects))
+            @include('backEnd.reports.partials.tabulation_sheet_table', [
+                'tabulationRows' => $tabulationRows,
+                'tabulationSubjects' => $tabulationSubjects,
+                'fail_grade_name' => $fail_grade_name ?? null,
+            ])
+        @else
         <table class="table border_table gray_header_table mb-5" >
-            <thead>
-            <tr>
-                @foreach($subjects as $subject)
-                    @php
-                        $subject_ID     = $subject->subject_id;
-                        $subject_Name   = $subject->subject->subject_name;
-                        $mark_parts      = App\SmAssignSubject::getNumberOfPart($subject_ID, $class_id, $section_id, $exam_term_id);
-                    @endphp
-                    <th colspan="{{count($mark_parts)+1}}" class="subject-list"> {{$subject_Name}}</th>
-                @endforeach
-                <th rowspan="2">@lang('exam.total_mark')</th>
-                @if ($optional_subject_setup!='')
-                    @if (@generalSetting()->result_type != 'mark')
-                        <th>@lang('exam.gpa')</th>
-                        <th rowspan="2" >@lang('exam.gpa')</th>
-                        <th rowspan="2">@lang('reports.result')</th>
-                    @endif
-                @else
-                    @if (@generalSetting()->result_type != 'mark')
-                        <th rowspan="2">@lang('exam.gpa')</th>
-                        <th rowspan="2">@lang('reports.result')</th>
-                        <th rowspan="2">@lang('exam.position')</th>
-                    @endif
-                @endif
-            </tr>
-            <tr>
-                @foreach($subjects as $subject)
-                    @php
-                        $subject_ID     = $subject->subject_id;
-                        $subject_Name   = $subject->subject->subject_name;
-                        $mark_parts     = App\SmAssignSubject::getNumberOfPart($subject_ID, $class_id, $section_id, $exam_term_id);
-                    @endphp
-                    @foreach($mark_parts as $sigle_part)
-                        <th>{{$sigle_part->exam_title}} ({{$sigle_part->exam_mark}})</th>
-                    @endforeach
-                    <th>@lang('exam.result')</th>
-                    {{-- <th>@lang('lang.gpa')</th> --}}
-                @endforeach
-                @if ($optional_subject_setup!='')
-                    <th><small>@lang('reports.without_additional')</small></th>
-                @endif
-            </tr>
-            </thead>
-            <tbody>
-                @php  
-                    $count=1;  
-                @endphp
-                @foreach($students as $student)
-                    @php 
-                        $this_student_failed=0; 
-                        $tota_grade_point= 0; 
-                        $tota_grade_point_main= 0; 
-                        $marks_by_students = 0;
-                        $gpa_without_optional_count=0;  
-                        $main_subject_total_gpa =0;  
-                        $Optional_subject_count=0;  
-                        $optional_subject_gpa=0;  
-                        $opt_sub_gpa=0;
-                        $optional_subject=App\SmOptionalSubjectAssign::where('student_id','=',$student->id)
-                                        ->where('session_id','=',$student->session_id)
-                                        ->first();
-                    @endphp
-                    <tr>
-                        @foreach($subjects as $subject)
-                            @php
-                                $subject_ID     = $subject->subject_id;
-                                $subject_Name   = $subject->subject->subject_name;
-                                $mark_parts     = App\SmAssignSubject::getMarksOfPart($student->id, $subject_ID, $class_id, $section_id, $exam_term_id);
-                                $subject_count= 0;
-                                $optional_subject_marks=DB::table('sm_optional_subject_assigns')
-                                    ->join('sm_mark_stores','sm_mark_stores.subject_id','=','sm_optional_subject_assigns.subject_id')
-                                    ->where('sm_optional_subject_assigns.student_id','=',$student->id)
-                                    ->first();
-                            @endphp
-                        @foreach($mark_parts as $sigle_part)
-                            <td class="total">{{$sigle_part->total_marks}}</td>
-                        @endforeach
-                        <td class="total">
-                            @php
-                                $tola_mark_by_subject = App\SmAssignSubject::getSumMark($student->id, $subject_ID, $class_id, $section_id, $exam_term_id);
-                                $marks_by_students  = $marks_by_students + $tola_mark_by_subject;
-                            @endphp
-                            {{$tola_mark_by_subject}}
-                        </td>
-                            @php
-                                $value=subjectFullMark($exam_term_id, $subject_ID, $class_id, $section_id);
-                                $persentage=subjectPercentageMark($tola_mark_by_subject,$value);
-                                $mark_grade = markGpa($persentage);
-
-                                    $mark_grade_gpa=0;
-                                    $optional_setup_gpa=0;
-                                    if (@$optional_subject->subject_id==$subject_ID) {
-                                        $optional_setup_gpa= @$optional_subject_setup->gpa_above;
-                                        if (@$mark_grade->gpa >$optional_setup_gpa) {
-                                            $mark_grade_gpa = @$mark_grade->gpa-$optional_setup_gpa;
-                                            $tota_grade_point = $tota_grade_point + @$mark_grade_gpa;
-                                            $tota_grade_point_main = $tota_grade_point_main + @$mark_grade->gpa;
-                                        } else {
-                                            $tota_grade_point = $tota_grade_point + @$mark_grade_gpa;
-                                            $tota_grade_point_main = $tota_grade_point_main + @$mark_grade->gpa;
-                                        }
-                                    } else {
-                                        $tota_grade_point = $tota_grade_point + @$mark_grade->gpa ;
-                                        if(@$mark_grade->gpa<1){
-                                            $this_student_failed =1;
-                                        }
-                                        $tota_grade_point_main = $tota_grade_point_main + @$mark_grade->gpa;
-                                    }
-                            @endphp
-                            @php
-                                if(@$optional_subject->subject_id==$subject_ID){
-                                    $optional_subject_gpa+= @$mark_grade->gpa-$optional_setup_gpa;
-                                    $opt_sub_gpa+=$optional_setup_gpa;
-                                }
-                            @endphp
-                        @endforeach
-                        <td>{{$marks_by_students}}</td>
-                        @php 
-                            $marks_by_students = 0; 
-                        @endphp
-                        @if ($optional_subject_setup!='')
-                            <td>
-                                @if(isset($this_student_failed) && $this_student_failed==1)
-                                    @if(!empty($tota_grade_point_main))
-                                        <p id="main_subject_total_gpa"></p>
-                                    @endif
-                                @else
-                                    @php
-                                        if (@$optional_subject!='') {
-                                            if(!empty($tota_grade_point_main)){
-                                                $subject = count($subjects)-1;
-                                                $without_optional_subject=($tota_grade_point_main - $opt_sub_gpa) - $optional_subject_gpa;
-                                                $number = number_format($without_optional_subject/ $subject , 2, '.', '');
-                                            }else{
-                                                $number = 0;
-                                            }
-                                        } else{
-                                            $subject_count=count($subjects);
-                                            if(!empty($tota_grade_point_main)){
-                                                $number = number_format($tota_grade_point_main/ $subject_count, 2, '.', '');
-                                            }else{
-                                                $number = 0;
-                                            }
-                                        }  
-                                    @endphp 
-                                    {{$number==0?'0.00':$number}}
-                                    @php 
-                                        $subject_count=0;
-                                        $tota_grade_point_main= 0; 
-                                        $subject_count =count($subjects)-1;
-                                    @endphp
-                                @endif
-                            </td>
-                            <td>
-                                @php 
-                                    $subject_count=0;
-                                    $subject_count =count($subjects)-1;
-                                @endphp
-                                @if(isset($this_student_failed) && $this_student_failed==1)
-                                    {{number_format($tota_grade_point/ $subject_count, 2, '.', '')}}
-                                @else
-                                    @php
-                                    if (@$optional_subject!='') {
-                                        $subject_count=count($subjects)-1;
-                                        if(!empty($tota_grade_point)){
-                                            $number = number_format($tota_grade_point/ $subject_count, 2, '.', '');
-                                        }else{
-                                            $number = 0;
-                                        }
-                                    } else{
-                                        $subject_count=count($subjects);
-                                        if(!empty($tota_grade_point)){
-                                            $number = number_format($tota_grade_point/ $subject_count, 2, '.', '');
-                                        }else{
-                                            $number = 0;
-                                        }
-                                    }
-                                    @endphp
-                                    @if ($number >= $max_grade)
-                                        {{number_format($max_grade,2)}}
-                                    @else
-                                        {{$number==0?'0.00':$number}}
-                                    @endif
-                                    @php 
-                                        $tota_grade_point= 0; 
-                                    @endphp
-                                @endif
-                            </td>
-                            <td>
-                                @if(isset($this_student_failed) && $this_student_failed==1)
-                                    <span class="text-warning font-weight-bold">
-                                        {{$fail_grade_name->grade_name}}
-                                    </span>
-                                @else
-                                    @if($number >= $max_grade)
-                                        {{gradeName($max_grade)}}
-                                    @else
-                                        {{gradeName($number)}}
-                                    @endif
-                                @endif
-                            </td>
-                        @else
-                            @if (@generalSetting()->result_type != 'mark')
-                                <td>
-                                    @if(isset($this_student_failed) && $this_student_failed==1)
-                                        {{number_format($tota_grade_point/ count($subjects), 2, '.', '')}}
-                                    @else
-                                        @php
-                                            $subject_count=0;
-                                            if (@$optional_subject!='') {
-                                                $subject_count=count($subjects)-1;
-                                                    if(!empty($tota_grade_point)){
-                                                        $number = number_format($tota_grade_point/ $subject_count, 2, '.', '');
-                                                    }else{
-                                                        $number = 0;
-                                                    }
-                                            } else{
-                                                $subject_count=count($subjects);
-                                                    if(!empty($tota_grade_point)){
-                                                        $number = number_format($tota_grade_point/ $subject_count, 2, '.', '');
-                                                    }else{
-                                                        $number = 0;
-                                                    }
-                                            }
-                                        @endphp    
-                                            {{$number==0?'0.00':$number}}
-                                        @php 
-                                            $tota_grade_point= 0; 
-                                        @endphp
-                                    @endif
-                                </td>
-                                <td>
-                                    @if(isset($this_student_failed) && $this_student_failed==1)
-                                        <span class="text-dander font-weight-bold">
-                                        </span>
-                                    @else
-                                    @php
-                                        $main_subject_total_gpa=0;
-                                        $Optional_subject_count=0;
-                                            if($optional_subject_mark!=''){
-                                                $Optional_subject_count=$subjects->count()-1;
-                                            }else{
-                                                $Optional_subject_count=$subjects->count();
-                                            }
-                                    @endphp
-                                    @foreach($mark_sheet as $data)
-                                        @php
-                                            if ($data->subject_id==$optional_subject_mark) { 
-                                                continue;
-                                            }
-                                            $result = markGpa($persentage);
-                                            $main_subject_total_gpa += $result->gpa;
-                                        @endphp
-                                    @endforeach
-                                        {{gradeName($number)}}
-                                    @endif
-                                </td>
-                                <td>
-                                    {{getStudentMeritPosition($class_id, $section_id, $exam_term_id, $tabulation_details['record_id'])}}
-                                </td>
-                            @endif
-                        @endif
-                    </tr>
-                @endforeach
-            </tbody>
+            <tbody><tr><td>@lang('common.no_data_available_in_table')</td></tr></tbody>
         </table>
+        @endif
         @php
             $examReportSignature = examReportSignatures();
         @endphp
@@ -1269,17 +1013,6 @@
                 </tbody>
             </table>
         @endif
-        <script>
-            function myFunction(value, subject) {
-                if (value != "") {
-                    var res = Number(value / subject).toFixed(2);
-                } else {
-                    var res = 0;
-                }
-                document.getElementById("main_subject_total_gpa").innerHTML = res;
-            }
-            myFunction({{ $main_subject_total_gpa }}, {{ $Optional_subject_count }});
-        </script>
     </div>
 @elseif (isset($allClass))
     <div class="invoice_wrapper fullwidth_90">
@@ -1317,221 +1050,17 @@
                 </div>
             </div>
         </div>
+        @if (!empty($tabulationRows) && !empty($tabulationSubjects))
+            @include('backEnd.reports.partials.tabulation_sheet_table', [
+                'tabulationRows' => $tabulationRows,
+                'tabulationSubjects' => $tabulationSubjects,
+                'fail_grade_name' => $fail_grade_name ?? null,
+            ])
+        @else
         <table class="table border_table gray_header_table mb-5" >
-            <thead>
-            <tr>
-                <th rowspan="2">@lang('common.name')</th>
-                <th rowspan="2">@lang('student.roll_no')</th>
-                @foreach($subjects as $subject)
-                    @php
-                        $subject_ID     = $subject->subject_id;
-                        $subject_Name   = $subject->subject->subject_name;
-                        $mark_parts      = App\SmAssignSubject::getNumberOfPart($subject_ID, $class_id, $section_id, $exam_term_id);
-                    @endphp
-                    <th colspan="{{count($mark_parts)+1}}" class="subject-list"> {{$subject_Name}}</th>
-                @endforeach
-                <th rowspan="2" class="cust_border"> @lang('exam.total_mark')</th>
-                @if ($optional_subject_setup!='')
-                    @if (@generalSetting()->result_type != 'mark')
-                        <th>@lang('exam.gpa')</th>
-                        <th rowspan="2">@lang('exam.gpa')</th>
-                        <th rowspan="2">@lang('reports.result')</th>
-                    @endif
-                @else
-                    @if (@generalSetting()->result_type != 'mark')
-                        <th rowspan="2"> @lang('exam.gpa')</th>
-                        <th rowspan="2"> @lang('reports.result')</th>
-                        <th rowspan="2"> @lang('exam.position')</th>
-                    @endif
-                @endif
-            </tr>
-            <tr>
-                @foreach($subjects as $subject)
-                    @php
-                        $subject_ID     = $subject->subject_id;
-                        $subject_Name   = $subject->subject->subject_name;
-                        $mark_parts     = App\SmAssignSubject::getNumberOfPart($subject_ID, $class_id, $section_id, $exam_term_id);
-                    @endphp
-                    @foreach($mark_parts as $sigle_part)
-                        <th>{{$sigle_part->exam_title}}</th>
-                    @endforeach
-                    <th>@lang('exam.total')</th>
-                @endforeach
-                @if ($optional_subject_setup!='')
-                    <th><small>@lang('reports.without_additional')</small></th>
-                @endif
-            </tr>
-            </thead>
-            <tbody>
-            @foreach ($students->where('active_status', 1) as $student)
-                @php
-                    $this_student_failed=0;
-                    $tota_grade_point= 0;
-                    $tota_grade_point_main= 0;
-                    $marks_by_students = 0;
-                    $main_subject_total_gpa = 0;
-                    $Optional_subject_count = 0;
-                    $optional_subject=App\SmOptionalSubjectAssign::where('student_id','=',$student->id)->where('session_id','=',$student->session_id)->first();
-
-                    $studentRecord = App\Models\StudentRecord::where('class_id', $class_id)
-                                    ->where('section_id', $section_id)
-                                    ->where('student_id',$student->id)
-                                    ->where('is_promote', 0)
-                                    ->first();
-                    $opt_sub_gpa  = 0;
-                    $optional_subject_gpa  = 0;
-                @endphp
-                <tr>
-                    <td>{{$student->full_name}}</td>
-                    <td>{{$student->roll_no}}</td>
-                    @foreach($subjects as $subject)
-                        @php
-                            $subject_ID     = $subject->subject_id;
-                            $subject_Name   = $subject->subject->subject_name;
-                            $mark_parts     = App\SmAssignSubject::getMarksOfPart($student->id, $subject_ID, $class_id, $section_id, $exam_term_id);
-                            $subject_count= 0;
-                            $optional_subject_marks=DB::table('sm_optional_subject_assigns')
-                            ->join('sm_mark_stores','sm_mark_stores.subject_id','=','sm_optional_subject_assigns.subject_id')
-                            ->where('sm_optional_subject_assigns.student_id','=',$student->id)
-                            ->first();
-                        @endphp
-
-                        @foreach($mark_parts as $sigle_part)
-                            <td class="total">{{$sigle_part->total_marks}}</td>
-                        @endforeach
-                        <td class="total">
-                            @php
-                                $tola_mark_by_subject = App\SmAssignSubject::getSumMark($student->id, $subject_ID, $class_id, $section_id, $exam_term_id);
-                                $marks_by_students  = $marks_by_students + $tola_mark_by_subject;
-                            @endphp
-                            {{$tola_mark_by_subject }}
-                        </td>
-                        @php
-                            $value=subjectFullMark($exam_term_id, $subject_ID, $class_id, $section_id);
-                            $persentage=subjectPercentageMark($tola_mark_by_subject,$value);
-                            $mark_grade = markGpa($persentage);
-
-                            $mark_grade_gpa=0;
-                            $optional_setup_gpa=0;
-                            if (@$optional_subject->subject_id==$subject_ID) {
-                                $optional_setup_gpa= @$optional_subject_setup->gpa_above;
-                                if ($mark_grade->gpa >$optional_setup_gpa) {
-                                    $mark_grade_gpa = $mark_grade->gpa-$optional_setup_gpa;
-                                    $tota_grade_point = $tota_grade_point + $mark_grade_gpa;
-
-                                    $tota_grade_point_main = $tota_grade_point_main + $mark_grade->gpa;
-
-                                } else {
-                                    $tota_grade_point = $tota_grade_point + $mark_grade_gpa;
-                                    $tota_grade_point_main = $tota_grade_point_main + $mark_grade->gpa;
-                                }
-                            } else {
-                                $tota_grade_point = $tota_grade_point + $mark_grade->gpa ;
-                                if($mark_grade->gpa<1){
-                                    $this_student_failed =1;
-                                }
-                                $tota_grade_point_main = $tota_grade_point_main + $mark_grade->gpa;
-                            }
-                        @endphp
-                    @endforeach
-                    <td>{{$marks_by_students}}</td>
-                    @if ($optional_subject_setup!='')
-                        <td>
-                            @if(isset($this_student_failed) && $this_student_failed==1)
-                                @if(!empty($tota_grade_point_main))
-                                    <p id="main_subject_total_gpa"></p>
-                                @endif
-                            @else
-                                @php
-                                    if (@$optional_subject!='') {
-                                        if(!empty($tota_grade_point_main)){
-                                            $subject = count($subjects)-1;
-                                            $without_optional_subject=($tota_grade_point_main - $opt_sub_gpa) - $optional_subject_gpa;
-                                            $number = number_format($without_optional_subject/ $subject , 2, '.', '');
-                                        }else{
-                                            $number = 0;
-                                        }
-                                    } else{
-                                        $subject_count=count($subjects);
-                                        if(!empty($tota_grade_point_main)){
-
-                                            $number = number_format($tota_grade_point_main/ $subject_count, 2, '.', '');
-                                        }else{
-                                            $number = 0;
-                                        }
-                                    }
-                                @endphp
-                                @if ($number >= $max_grade)
-                                    {{$max_grade}}
-                                @else
-                                    {{$number==0?'0.00':$number}}
-                                @endif
-                                @php
-                                    $subject_count=0;
-                                    $tota_grade_point_main= 0;
-                                    $subject_count =count($subjects)-1;
-                                @endphp
-                            @endif
-                        </td>
-                    @endif
-                    @if (@generalSetting()->result_type != 'mark')
-                        <td>
-                            @if(isset($this_student_failed) && $this_student_failed == 1)
-                                {{number_format($tota_grade_point/ count($subjects), 2, '.', '')}}
-                            @else
-                                @php
-                                    $subject_count=0;
-                                    if (@$optional_subject!='') {
-                                        $subject_count=count($subjects)-1;
-                                            if(!empty($tota_grade_point)){
-                                                $number = number_format($tota_grade_point/ $subject_count, 2, '.', '');
-                                            }else{
-                                                $number = 0;
-                                            }
-                                    } else{
-                                        $subject_count=count($subjects);
-                                            if(!empty($tota_grade_point)){
-                                                $number = number_format($tota_grade_point/ $subject_count, 2, '.', '');
-                                            }else{
-                                                $number = 0;
-                                            }
-                                    }
-                                @endphp
-                                @if ($number >= $max_grade)
-                                    {{$max_grade}}
-                                @else
-                                    {{$number==0?'0.00':$number}}
-                                @endif
-                                @php
-                                    $tota_grade_point= 0;
-                                @endphp
-                            @endif
-                        </td>
-                        <td>
-                            @if(isset($this_student_failed) && $this_student_failed==1)
-                                <span class="text-warning font-weight-bold">
-                                                        {{$fail_grade_name->grade_name}}
-                                                    </span>
-                            @else
-                                @if($number >= $max_grade)
-                                    {{gradeName($max_grade)}}
-                                @else
-                                    {{gradeName($number)}}
-                                @endif
-                            @endif
-                        </td>
-                        <td>
-                            @if(isset($this_student_failed) && $this_student_failed==1)
-
-                            @else
-                                {{getStudentMeritPosition($class_id, $section_id, $exam_term_id, $studentRecord->id)}}
-                            @endif
-                        </td>
-                    @endif
-                </tr>
-            @endforeach
-            </tbody>
+            <tbody><tr><td>@lang('common.no_data_available_in_table')</td></tr></tbody>
         </table>
+        @endif
         @php
             $examReportSignature = examReportSignatures();
         @endphp
@@ -1580,18 +1109,9 @@
                 </tbody>
             </table>
         @endif
-        <script>
-            function myFunction(value, subject) {
-                if (value != "") {
-                    var res = Number(value / subject).toFixed(2);
-                } else {
-                    var res = 0;
-                }
-                document.getElementById("main_subject_total_gpa").innerHTML = res;
-            }
-            myFunction({{ $main_subject_total_gpa }}, {{ $Optional_subject_count }});
-        </script>
     </div>
 @endif
 </body>
 </html>
+
+
