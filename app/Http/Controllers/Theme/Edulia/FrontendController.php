@@ -379,7 +379,38 @@ class FrontendController extends Controller
     public function frontendSingleStudentDetails($id)
     {
         try {
-            $data['singleStudent'] = SmStudent::where('id', $id)->where('school_id', app('school')->id)->with('parents', 'gender', 'religion', 'bloodGroup', 'studentRecord.class', 'studentRecord.section')->first();
+            $schoolId = (int) optional(app('school'))->id;
+            $student = SmStudent::where('id', $id)
+                ->when($schoolId, fn ($q) => $q->where('school_id', $schoolId))
+                ->with([
+                    'parents',
+                    'gender',
+                    'religion',
+                    'bloodGroup',
+                    'category',
+                    'group',
+                    'studentRecord.class',
+                    'studentRecord.section',
+                    'studentRecords.class',
+                    'studentRecords.section',
+                ])
+                ->firstOrFail();
+
+            // studentRecord() is academic-year scoped and can be null on the public site.
+            // Fall back to any active enrollment so class/section still display.
+            $studentRecord = $student->studentRecord
+                ?? $student->studentRecords->first()
+                ?? \App\Models\StudentRecord::withoutGlobalScopes()
+                    ->with(['class', 'section'])
+                    ->where('student_id', $student->id)
+                    ->where('active_status', 1)
+                    ->when($schoolId, fn ($q) => $q->where('school_id', $schoolId))
+                    ->orderByDesc('id')
+                    ->first();
+
+            $data['singleStudent'] = $student;
+            $data['studentRecord'] = $studentRecord;
+
             return view('frontEnd.theme.' . activeTheme() . '.frontend_single_student_details', $data);
         } catch (\Exception $e) {
             Toastr::error('Operation Failed', 'Failed');

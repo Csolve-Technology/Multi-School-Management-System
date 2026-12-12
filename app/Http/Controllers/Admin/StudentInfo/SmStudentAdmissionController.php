@@ -537,44 +537,57 @@ class SmStudentAdmissionController extends Controller
 
     public function updateStudentInfo($request, $studentRecord = null)
     {
+        $parentInfo = ($request->fathers_name || $request->fathers_phone || $request->mothers_name || $request->mothers_phone || $request->guardians_email || $request->guardians_phone) ? true : false;
+        $student_detail = SmStudent::with('parents')->find($request->id);
+        if (!$student_detail) {
+            Toastr::error('Student not found', 'Failed');
+            return redirect()->back()->withInput();
+        }
 
-        $parentInfo = ($request->fathers_name || $request->fathers_phone || $request->mothers_name || $request->mothers_phone || $request->guardians_email || $request->guardians_phone)  ? true : false;
-        $student_detail = SmStudent::find($request->id);
-        $parentUserId = $student_detail->parents ? $student_detail->parents->user_id : null;
+        $parents = $student_detail->parents;
+        $parentUserId = $parents ? $parents->user_id : null;
+
         // custom field validation start
         $validator = Validator::make($request->all(), $this->generateValidateRules("student_registration", $student_detail));
         if ($validator->fails()) {
-            $errors = $validator->errors();
-            foreach ($errors->all() as $error) {
+            foreach ($validator->errors()->all() as $error) {
                 Toastr::error(str_replace('custom f.', '', $error), 'Failed');
             }
             return redirect()->back()->withInput();
         }
         // custom field validation End
 
-
         $destination = 'public/uploads/student/document/';
         $student_file_destination = 'public/uploads/student/';
-        $student = SmStudent::find($request->id);
-        if ($request->relation == 'Father') {
-            $guardians_photo = fileUpdate($student->parents->guardians_photo, $request->fathers_photo, $student_file_destination);
-        } elseif ($request->relation == 'Mother') {
-            if($request->mothers_photo != null) {
-                $guardians_photo = fileUpdate($student->parents->guardians_photo, $request->mothers_photo, $student_file_destination);
-            }
-        } else {
-            if($request->guardians_photo != null) {
-                $guardians_photo = fileUpdate($student->parents->guardians_photo, $request->guardians_photo, $student_file_destination);
+        $guardians_photo = $parents->guardians_photo ?? null;
+
+        if ($parents) {
+            if ($request->relation == 'Father' && $request->hasFile('fathers_photo')) {
+                $guardians_photo = fileUpdate($parents->guardians_photo, $request->file('fathers_photo'), $student_file_destination);
+            } elseif ($request->relation == 'Mother' && $request->hasFile('mothers_photo')) {
+                $guardians_photo = fileUpdate($parents->guardians_photo, $request->file('mothers_photo'), $student_file_destination);
+            } elseif ($request->hasFile('guardians_photo')) {
+                $guardians_photo = fileUpdate($parents->guardians_photo, $request->file('guardians_photo'), $student_file_destination);
             }
         }
 
         DB::beginTransaction();
         try {
-            $user_parent = [];
-            $parent = [];
+            $user_parent = null;
+            $parent = null;
             $username = $request->phone_number ? $request->phone_number : $request->admission_number;
             $phone_number = $request->phone_number;
-            $user_stu = $this->add_user($student_detail->user_id, 2, $username, $request->email_address, $phone_number, trim($request->first_name . ' ' . ($request->middle_name ? $request->middle_name . ' ' : '') . $request->last_name));
+            $user_stu = $this->add_user(
+                $student_detail->user_id,
+                2,
+                $username,
+                $request->email_address,
+                $phone_number,
+                trim($request->first_name . ' ' . ($request->middle_name ? $request->middle_name . ' ' : '') . $request->last_name)
+            );
+            if (!$user_stu) {
+                throw new \RuntimeException('Unable to update student login account.');
+            }
 
             if (($request->sibling_id == 0 || $request->sibling_id == 1) && $request->parent_id == "") {
                 $username = $request->guardians_phone ? $request->guardians_phone : $request->guardians_email;
@@ -584,8 +597,9 @@ class SmStudentAdmissionController extends Controller
                     $user_parent = $this->add_user($parentUserId, 3, $username, $request->guardians_email, $phone_number, $request->guardians_name);
                 }
             } elseif ($request->sibling_id == 0 && $request->parent_id != "") {
-                User::destroy($student_detail->parents->user_id);
-            } elseif (($request->sibling_id == 2 || $request->sibling_id == 1) && $request->parent_id != "") {
+                if ($parents && $parents->user_id) {
+                    User::destroy($parents->user_id);
+                }
             } elseif ($request->sibling_id == 2 && $request->parent_id == "") {
                 $username = $request->guardians_phone ? $request->guardians_phone : $request->guardians_email;
                 $phone_number = $request->guardians_phone;
@@ -596,12 +610,9 @@ class SmStudentAdmissionController extends Controller
 
             if ($request->sibling_id == 0 && $request->parent_id != "") {
                 SmParent::destroy($student_detail->parent_id);
-            } elseif (($request->sibling_id == 2 || $request->sibling_id == 1) && $request->parent_id != "") {
-            } else {
+            } elseif (!(($request->sibling_id == 2 || $request->sibling_id == 1) && $request->parent_id != "")) {
                 if ($parentInfo) {
-
                     if (($request->sibling_id == 0 || $request->sibling_id == 1) && $request->parent_id == "") {
-                        // when find parent
                         if ($parentUserId) {
                             $parent = SmParent::find($student_detail->parent_id);
                         } else {
@@ -610,45 +621,50 @@ class SmStudentAdmissionController extends Controller
                     } elseif ($request->sibling_id == 2 && $request->parent_id == "") {
                         $parent = new SmParent();
                     }
-                    $parent->user_id = $user_parent->id ?? null;
-                    $parent->fathers_name = $request->fathers_name;
-                    $parent->fathers_mobile = $request->fathers_phone;
-                    $parent->fathers_occupation = $request->fathers_occupation;
-                    $parent->fathers_education_level = $request->fathers_education_level;
-                    if($request->fathers_photo != null ) {
-                        $parent->fathers_photo = fileUpdate($parent->fathers_photo, $request->fathers_photo, $student_file_destination);
+
+                    if ($parent) {
+                        $parent->user_id = $user_parent->id ?? null;
+                        $parent->fathers_name = $request->fathers_name;
+                        $parent->fathers_mobile = $request->fathers_phone;
+                        $parent->fathers_occupation = $request->fathers_occupation;
+                        $this->setIfColumn($parent, 'fathers_education_level', $request->fathers_education_level);
+                        if ($request->hasFile('fathers_photo')) {
+                            $parent->fathers_photo = fileUpdate($parent->fathers_photo, $request->file('fathers_photo'), $student_file_destination);
+                        }
+                        $parent->mothers_name = $request->mothers_name;
+                        $parent->mothers_mobile = $request->mothers_phone;
+                        $parent->mothers_occupation = $request->mothers_occupation;
+                        $this->setIfColumn($parent, 'mothers_education_level', $request->mothers_education_level);
+                        if ($request->hasFile('mothers_photo')) {
+                            $parent->mothers_photo = fileUpdate($parent->mothers_photo, $request->file('mothers_photo'), $student_file_destination);
+                        }
+                        $parent->guardians_name = $request->guardians_name;
+                        $parent->guardians_mobile = $request->guardians_phone;
+                        $parent->guardians_email = $request->guardians_email;
+                        $parent->guardians_occupation = $request->guardians_occupation;
+                        $parent->guardians_relation = $request->relation;
+                        $parent->relation = $request->relationButton;
+                        $this->setIfColumn($parent, 'family_head_gender', $request->family_head_gender);
+                        if ($request->hasFile('guardians_photo') || ($request->relation == 'Father' && $request->hasFile('fathers_photo')) || ($request->relation == 'Mother' && $request->hasFile('mothers_photo'))) {
+                            $parent->guardians_photo = $guardians_photo;
+                        }
+                        $parent->guardians_address = $request->guardians_address;
+                        $parent->is_guardian = $request->is_guardian;
+                        $parent->school_id = $parent->school_id ?: auth()->user()->school_id;
+                        $parent->save();
                     }
-                    $parent->mothers_name = $request->mothers_name;
-                    $parent->mothers_mobile = $request->mothers_phone;
-                    $parent->mothers_occupation = $request->mothers_occupation;
-                    $parent->mothers_education_level = $request->mothers_education_level;
-                    if($request->mothers_photo != null) {
-                        $parent->mothers_photo = fileUpdate($parent->mothers_photo, $request->mothers_photo, $student_file_destination);
-                    }
-                    $parent->guardians_name = $request->guardians_name;
-                    $parent->guardians_mobile = $request->guardians_phone;
-                    $parent->guardians_email = $request->guardians_email;
-                    $parent->guardians_occupation = $request->guardians_occupation;
-                    $parent->guardians_relation = $request->relation;
-                    $parent->relation = $request->relationButton;
-                    $parent->family_head_gender = $request->family_head_gender;
-                    if($request->guardians_photo != null) {
-                        $parent->guardians_photo = $guardians_photo;
-                    }
-                    $parent->guardians_address = $request->guardians_address;
-                    $parent->is_guardian = $request->is_guardian;
-                    $parent->save();
                 }
             }
+
             $student = SmStudent::find($request->id);
             if (($request->sibling_id == 0 || $request->sibling_id == 1) && $request->parent_id == "") {
-                $student->parent_id = @$parent->id ?? null;
+                $student->parent_id = $parent->id ?? null;
             } elseif ($request->sibling_id == 0 && $request->parent_id != "") {
                 $student->parent_id = $request->parent_id;
             } elseif (($request->sibling_id == 2 || $request->sibling_id == 1) && $request->parent_id != "") {
                 $student->parent_id = $request->parent_id;
             } elseif ($request->sibling_id == 2 && $request->parent_id == "") {
-                $student->parent_id = $parent->id;
+                $student->parent_id = $parent->id ?? $student->parent_id;
             }
             $student->user_id = $user_stu->id;
             $student->admission_no = $request->admission_number;
@@ -656,38 +672,42 @@ class SmStudentAdmissionController extends Controller
                 $student->roll_no = $request->roll_number;
             }
             $student->first_name = $request->first_name;
-            $student->middle_name = $request->middle_name;
+            $this->setIfColumn($student, 'middle_name', $request->middle_name);
             $student->last_name = $request->last_name;
             $student->full_name = trim($request->first_name . ' ' . ($request->middle_name ? $request->middle_name . ' ' : '') . $request->last_name);
             $student->gender_id = $request->gender;
-            $student->date_of_birth = date('Y-m-d', strtotime($request->date_of_birth));
+            if (!empty($request->date_of_birth)) {
+                $student->date_of_birth = date('Y-m-d', strtotime($request->date_of_birth));
+            }
             $student->age = $request->age;
             $student->caste = $request->caste;
             $student->email = $request->email_address;
             $student->mobile = $request->phone_number;
-            $student->admission_date = date('Y-m-d', strtotime($request->admission_date));
-            $student->admission_type = $request->admission_type;
-            if($request->photo) {
-                $student->student_photo = fileUpdate($student->student_photo, $request->photo, $student_file_destination);
+            if (!empty($request->admission_date)) {
+                $student->admission_date = date('Y-m-d', strtotime($request->admission_date));
+            }
+            $this->setIfColumn($student, 'admission_type', $request->admission_type);
+            if ($request->hasFile('photo')) {
+                $student->student_photo = fileUpdate($student->student_photo, $request->file('photo'), $student_file_destination);
             }
             $student->bloodgroup_id = $request->blood_group;
             $student->religion_id = $request->religion;
             $student->height = $request->height;
             $student->weight = $request->weight;
-            $student->disability = $request->disability;
-            $student->disability_description = $request->disability === 'yes' ? $request->disability_description : null;
-            $student->country_of_birth = $request->country_of_birth;
-            $student->region_of_birth = $request->region_of_birth;
-            $student->zone_of_birth = $request->zone_of_birth;
-            $student->woreda_of_birth = $request->woreda_of_birth;
-            $student->nationality = $request->nationality;
-            $student->region = $request->region;
-            $student->zone = $request->zone;
-            $student->woreda = $request->woreda;
-            $student->kebele = $request->kebele;
-            $student->area = $request->area;
-            $student->student_economic_status = $request->student_economic_status;
-            $student->parent_status = $request->parent_status;
+            $this->setIfColumn($student, 'disability', $request->disability);
+            $this->setIfColumn($student, 'disability_description', $request->disability === 'yes' ? $request->disability_description : null);
+            $this->setIfColumn($student, 'country_of_birth', $request->country_of_birth);
+            $this->setIfColumn($student, 'region_of_birth', $request->region_of_birth);
+            $this->setIfColumn($student, 'zone_of_birth', $request->zone_of_birth);
+            $this->setIfColumn($student, 'woreda_of_birth', $request->woreda_of_birth);
+            $this->setIfColumn($student, 'nationality', $request->nationality);
+            $this->setIfColumn($student, 'region', $request->region);
+            $this->setIfColumn($student, 'zone', $request->zone);
+            $this->setIfColumn($student, 'woreda', $request->woreda);
+            $this->setIfColumn($student, 'kebele', $request->kebele);
+            $this->setIfColumn($student, 'area', $request->area);
+            $this->setIfColumn($student, 'student_economic_status', $request->student_economic_status);
+            $this->setIfColumn($student, 'parent_status', $request->parent_status);
             $student->current_address = $request->current_address;
             $student->permanent_address = $request->permanent_address;
             $student->student_category_id = $request->student_category_id;
@@ -700,7 +720,7 @@ class SmStudentAdmissionController extends Controller
                     ->select('driver_id')
                     ->first();
                 $student->vechile_id = $request->vehicle;
-                $student->driver_id = $driver->driver_id;
+                $student->driver_id = $driver->driver_id ?? null;
             } else {
                 $student->vechile_id = null;
                 $student->driver_id = null;
@@ -713,95 +733,156 @@ class SmStudentAdmissionController extends Controller
             $student->aditional_notes = $request->additional_notes;
             $student->ifsc_code = $request->ifsc_code;
             $student->document_title_1 = $request->document_title_1;
-            $student->document_file_1 = fileUpdate($student->document_file_1, $request->file('document_file_1'), $destination);
+            if ($request->hasFile('document_file_1')) {
+                $student->document_file_1 = fileUpdate($student->document_file_1, $request->file('document_file_1'), $destination);
+            }
             $student->document_title_2 = $request->document_title_2;
-            $student->document_file_2 = fileUpdate($student->document_file_2, $request->file('document_file_2'), $destination);
+            if ($request->hasFile('document_file_2')) {
+                $student->document_file_2 = fileUpdate($student->document_file_2, $request->file('document_file_2'), $destination);
+            }
             $student->document_title_3 = $request->document_title_3;
-            $student->document_file_3 = fileUpdate($student->document_file_3, $request->file('document_file_3'), $destination);
+            if ($request->hasFile('document_file_3')) {
+                $student->document_file_3 = fileUpdate($student->document_file_3, $request->file('document_file_3'), $destination);
+            }
             $student->document_title_4 = $request->document_title_4;
-            $student->document_file_4 = fileUpdate($student->document_file_4, $request->file('document_file_4'), $destination);
+            if ($request->hasFile('document_file_4')) {
+                $student->document_file_4 = fileUpdate($student->document_file_4, $request->file('document_file_4'), $destination);
+            }
             if ($request->customF) {
                 $dataImage = $request->customF;
                 foreach ($dataImage as $label => $field) {
                     if (is_object($field) && $field != "") {
-                        $key = "";
                         $maxFileSize = generalSetting()->file_size;
                         $file = $field;
-                        $fileSize = filesize($file);
-                        $fileSizeKb = ($fileSize / 1000000);
+                        $fileSizeKb = (filesize($file) / 1000000);
                         if ($fileSizeKb >= $maxFileSize) {
+                            DB::rollback();
                             Toastr::error('Max upload file size ' . $maxFileSize . ' Mb is set in system', 'Failed');
-                            return redirect()->back();
+                            return redirect()->back()->withInput();
                         }
-                        $file = $field;
                         $key = $file->getClientOriginalName();
                         $file->move('public/uploads/customFields/', $key);
                         $dataImage[$label] = 'public/uploads/customFields/' . $key;
                     }
                 }
-                //Custom Field Start
                 $student->custom_field_form_name = "student_registration";
                 $student->custom_field = json_encode($dataImage, true);
-                //Custom Field End               
             }
             if (moduleStatusCheck('Lead') == true) {
                 $student->lead_city_id = $request->lead_city;
                 $student->source_id = $request->source_id;
             }
 
-            if (!empty($request->route) && !empty($request->vehicle)) {
+            if (!empty($request->route) && !empty($request->vehicle) && $student->route && $student->vehicle) {
                 $data['route'] = $student->route->title;
                 $data['vehicle_no'] = $student->vehicle->vehicle_no;
                 $this->sent_notifications('Assign_Vehicle', [$user_stu->id], $data, ['Student', 'Parent']);
             }
-            if (!empty($request->dormitory_name) && !empty($request->room_number)) {
+            if (!empty($request->dormitory_name) && !empty($request->room_number) && $student->dormitory && $student->room) {
                 $data['dormitory'] = $student->dormitory->dormitory_name;
                 $data['room'] = $student->room->name;
                 $this->sent_notifications('Assign_Dormitory', [$user_stu->id], $data, ['Student', 'Parent']);
             }
-            
+
             $student->save();
             if ($studentRecord && generalSetting()->multiple_roll == 0 && $request->roll_number) {
                 $studentRecord->update(['roll_no' => $request->roll_number]);
             }
             DB::commit();
+            return true;
         } catch (\Exception $e) {
             DB::rollback();
-            Toastr::error('Operation Failed', 'Failed');
-            return redirect()->back();
+            Log::error('Student profile update failed: ' . $e->getMessage(), [
+                'student_id' => $request->id,
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+            Toastr::error($this->friendlyUpdateError($e), 'Failed');
+            return redirect()->back()->withInput();
         }
     }
 
     public function update(SmStudentAdmissionRequest $request)
     {
         try {
-            $studentRecord = StudentRecord::where('student_id', $request->id)->orderBy('created_at')->where('school_id', auth()->user()->id)->first();
+            $studentRecord = StudentRecord::where('student_id', $request->id)
+                ->where('school_id', auth()->user()->school_id)
+                ->orderBy('created_at')
+                ->first();
+
             if (generalSetting()->multiple_roll == 0 && $request->roll_number && $studentRecord) {
                 $exitRoll = StudentRecord::where('class_id', $studentRecord->class_id)
                     ->where('section_id', $studentRecord->section_id)
                     ->where('roll_no', $request->roll_number)
                     ->where('id', '!=', $studentRecord->id)
-                    ->where('school_id', auth()->user()->school_id)->first();
+                    ->where('school_id', auth()->user()->school_id)
+                    ->first();
                 if ($exitRoll) {
                     Toastr::error('Sorry! Roll Number Already Exit.', 'Failed');
                     return redirect()->route('student_edit', [$request->id]);
                 }
             }
-            $this->updateStudentInfo($request, $studentRecord);
+
+            $result = $this->updateStudentInfo($request, $studentRecord);
+            // updateStudentInfo returns a redirect on failure; do not also flash success.
+            if ($result instanceof \Illuminate\Http\RedirectResponse) {
+                return $result;
+            }
+
             Toastr::success('Operation successful', 'Success');
-            return redirect('student-list');
+            return redirect()->route('student_view', [$request->id]);
         } catch (\Throwable $th) {
-            throw $th;
-            DB::rollback();
-            Toastr::error('Operation Failed', 'Failed');
-            return redirect()->back();
+            Log::error('Student update failed: ' . $th->getMessage());
+            Toastr::error($this->friendlyUpdateError($th), 'Failed');
+            return redirect()->back()->withInput();
         }
+    }
+
+    /**
+     * Assign a model attribute only when the DB column exists (multi-env safe).
+     */
+    private function setIfColumn($model, string $column, $value): void
+    {
+        static $columnCache = [];
+        $table = $model->getTable();
+        if (!array_key_exists($table, $columnCache)) {
+            $columnCache[$table] = \Schema::getColumnListing($table);
+        }
+        if (in_array($column, $columnCache[$table], true)) {
+            $model->{$column} = $value;
+        }
+    }
+
+    private function friendlyUpdateError(\Throwable $e): string
+    {
+        $message = $e->getMessage();
+        if (stripos($message, 'Unknown column') !== false) {
+            if (preg_match("/Unknown column '([^']+)'/", $message, $m)) {
+                return 'Database is missing column "' . $m[1] . '". Please run pending migrations.';
+            }
+            return 'Database schema is outdated. Please run pending migrations.';
+        }
+        if (stripos($message, 'Duplicate entry') !== false) {
+            return 'A duplicate value was rejected (email, phone, or admission number may already exist).';
+        }
+        if (stripos($message, 'Unable to update student login account') !== false) {
+            return 'Could not update the student login account. Check email/phone uniqueness.';
+        }
+        // Keep it short and useful for admins without dumping full SQL.
+        $short = trim(strtok($message, "\n"));
+        if (strlen($short) > 180) {
+            $short = substr($short, 0, 177) . '...';
+        }
+        return $short !== '' ? $short : 'Operation Failed';
     }
 
     private function add_user($user_id, $role_id, $username, $email, $phone_number, $full_name = null)
     {
         try {
-            $user = $user_id == null ? new User() : User::find($user_id);
+            $user = $user_id ? User::find($user_id) : null;
+            if (!$user) {
+                $user = new User();
+            }
             $user->role_id = $role_id;
             $user->username = $username;
             $user->email = $email;
@@ -812,7 +893,12 @@ class SmStudentAdmissionController extends Controller
             $user->save();
             return $user;
         } catch (\Exception $e) {
-            Log::info($e->getMessage());
+            Log::error('add_user failed: ' . $e->getMessage(), [
+                'user_id' => $user_id,
+                'role_id' => $role_id,
+                'username' => $username,
+            ]);
+            return null;
         }
     }
 

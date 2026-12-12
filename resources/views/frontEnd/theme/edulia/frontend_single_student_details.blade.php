@@ -1,4 +1,13 @@
 @extends(config('pagebuilder.site_layout'), ['edit' => false])
+@php
+    $studentRecord = $studentRecord
+        ?? optional($singleStudent)->studentRecord
+        ?? optional(optional($singleStudent)->studentRecords)->first();
+    $parents = optional($singleStudent)->parents;
+    $guardianPhoto = optional($parents)->guardians_photo
+        ?: optional($parents)->fathers_photo
+        ?: optional($parents)->mothers_photo;
+@endphp
 @pushonce(config('pagebuilder.site_style_var'))
     <style>
         @media print {
@@ -44,10 +53,6 @@
                     <div class="d-flex align-items-center">
                         <img src="{{ !empty($singleStudent->student_photo) && file_exists($singleStudent->student_photo) ? asset($singleStudent->student_photo) : asset('public/uploads/staff/demo/staff.jpg') }}"
                             class="user_photo" alt="student photo">
-                        @php
-                            $guardianPhoto = optional($singleStudent->parents)->guardians_photo
-                                ?: optional($singleStudent->parents)->fathers_photo;
-                        @endphp
                         @if(!empty($guardianPhoto) && file_exists($guardianPhoto))
                             <img src="{{ asset($guardianPhoto) }}" class="user_photo ml-2" alt="guardian photo" style="margin-left:12px;">
                         @endif
@@ -74,7 +79,7 @@
                             <p class="single_header_info">
                                 <span class="info_type">@lang('edulia.gender'): </span>
                                 <span class="info_value">
-                                    {{ optional($singleStudent->gender)->base_setup_name }}
+                                    {{ optional($singleStudent->gender)->base_setup_name ?: 'N/A' }}
                                 </span>
                             </p>
                         </div>
@@ -96,86 +101,78 @@
 
                         <p class="single_info col-md-4">
                             <span class="info_type">@lang('edulia.class'): </span>
-                            <span
-                                class="info_value">{{ $singleStudent->studentRecord->class->class_name }}</span>
+                            <span class="info_value">{{ optional(optional($studentRecord)->class)->class_name ?: 'N/A' }}</span>
                         </p>
 
                         <p class="single_info col-md-4">
                             <span class="info_type">@lang('edulia.section'): </span>
-                            <span
-                                class="info_value">{{ $singleStudent->studentRecord->section->section_name }}</span>
+                            <span class="info_value">{{ optional(optional($studentRecord)->section)->section_name ?: 'N/A' }}</span>
                         </p>
 
                         <p class="single_info col-md-4">
                             <span class="info_type">@lang('edulia.gender'): </span>
-                            <span
-                                class="info_value">{{ $singleStudent->gender->base_setup_name ? $singleStudent->gender->base_setup_name : 'N/A' }}</span>
+                            <span class="info_value">{{ optional($singleStudent->gender)->base_setup_name ?: 'N/A' }}</span>
                         </p>
 
                         <p class="single_info col-md-4">
                             <span class="info_type">@lang('edulia.dob'): </span>
-                            <span
-                                class="info_value">{{ !empty($singleStudent->date_of_birth) ? dateConvert($singleStudent->date_of_birth) : 'N/A' }}</span>
+                            <span class="info_value">{{ !empty($singleStudent->date_of_birth) ? dateConvert($singleStudent->date_of_birth) : 'N/A' }}</span>
                         </p>
 
                         <p class="single_info col-md-4">
                             <span class="info_type">@lang('edulia.admission_date'): </span>
-                            <span
-                                class="info_value">{{ !empty($singleStudent->admission_date) ? dateConvert($singleStudent->admission_date) : 'N/A' }}</span>
+                            <span class="info_value">{{ !empty($singleStudent->admission_date) ? dateConvert($singleStudent->admission_date) : 'N/A' }}</span>
                         </p>
 
                         <p class="single_info col-md-4">
                             <span class="info_type">@lang('edulia.religion'): </span>
-                            <span
-                                class="info_value">{{ $singleStudent->religion->base_setup_name ? $singleStudent->religion->base_setup_name : 'N/A' }}</span>
+                            <span class="info_value">{{ optional($singleStudent->religion)->base_setup_name ?: 'N/A' }}</span>
                         </p>
 
                         <p class="single_info col-md-4">
                             <span class="info_type">@lang('edulia.age'): </span>
-                            <span
-                                class="info_value">{{ \Carbon\Carbon::parse($singleStudent->date_of_birth)->diff(\Carbon\Carbon::now())->format('%y years') }}</span>
+                            <span class="info_value">
+                                @if (!empty($singleStudent->date_of_birth))
+                                    {{ \Carbon\Carbon::parse($singleStudent->date_of_birth)->diff(\Carbon\Carbon::now())->format('%y years') }}
+                                @else
+                                    N/A
+                                @endif
+                            </span>
                         </p>
 
                         <p class="single_info col-md-4">
                             <span class="info_type">@lang('edulia.blood_group'): </span>
-                            <span
-                                class="info_value">{{ $singleStudent->bloodGroup->base_setup_name ? $singleStudent->bloodGroup->base_setup_name : 'N/A' }}</span>
+                            <span class="info_value">{{ optional($singleStudent->bloodGroup)->base_setup_name ?: 'N/A' }}</span>
                         </p>
 
                         <p class="single_info col-md-4">
                             <span class="info_type">@lang('edulia.group'): </span>
-                            <span
-                                class="info_value">{{ $singleStudent->group ? $singleStudent->group->group : 'N/A' }}</span>
+                            <span class="info_value">{{ optional($singleStudent->group)->group ?: 'N/A' }}</span>
                         </p>
 
                         <p class="single_info col-md-4">
                             <span class="info_type">@lang('edulia.category'): </span>
-                            <span
-                                class="info_value">{{ $singleStudent->category->category_name ? $singleStudent->category->category_name : 'N/A' }}</span>
+                            <span class="info_value">{{ optional($singleStudent->category)->category_name ?: 'N/A' }}</span>
                         </p>
 
                         <p class="single_info col-md-4">
                             <span class="info_type">@lang('edulia.student_group'): </span>
-                            <span
-                                class="info_value">{{ $singleStudent->student_group_id ? $singleStudent->group->group : 'N/A' }}</span>
+                            <span class="info_value">{{ optional($singleStudent->group)->group ?: 'N/A' }}</span>
                         </p>
 
                         <p class="single_info col-md-4">
                             <span class="info_type">@lang('edulia.height'): </span>
-                            <span
-                                class="info_value">{{ $singleStudent->height ? $singleStudent->height : 'N/A' }}</span>
+                            <span class="info_value">{{ $singleStudent->height ?: 'N/A' }}</span>
                         </p>
 
                         <p class="single_info col-md-4">
                             <span class="info_type">@lang('edulia.weight'): </span>
-                            <span
-                                class="info_value">{{ $singleStudent->weight ? $singleStudent->weight : 'N/A' }}</span>
+                            <span class="info_value">{{ $singleStudent->weight ?: 'N/A' }}</span>
                         </p>
 
                         <p class="single_info col-md-4">
                             <span class="info_type">@lang('edulia.previous_school'): </span>
-                            <span
-                                class="info_value">{{ $singleStudent->previous_school_details ? $singleStudent->previous_school_details : 'N/A' }}</span>
+                            <span class="info_value">{{ $singleStudent->previous_school_details ?: 'N/A' }}</span>
                         </p>
                     </div>
                 </div>
@@ -184,28 +181,23 @@
                     <div class="row m-0">
                         <p class="single_info col-md-4">
                             <span class="info_type">@lang('edulia.fathers_name'): </span>
-                            <span
-                                class="info_value text-uppercase">{{ $singleStudent->parents->fathers_name ? $singleStudent->parents->fathers_name : 'N/A' }}</span>
+                            <span class="info_value text-uppercase">{{ optional($parents)->fathers_name ?: 'N/A' }}</span>
                         </p>
                         <p class="single_info col-md-4">
                             <span class="info_type">@lang('edulia.fathers_occupation'): </span>
-                            <span
-                                class="info_value text-uppercase">{{ $singleStudent->parents->fathers_occupation ? $singleStudent->parents->fathers_occupation : 'N/A' }}</span>
+                            <span class="info_value text-uppercase">{{ optional($parents)->fathers_occupation ?: 'N/A' }}</span>
                         </p>
                         <p class="single_info col-md-4">
                             <span class="info_type">@lang('edulia.mothers_name'): </span>
-                            <span
-                                class="info_value text-uppercase">{{ $singleStudent->parents->mothers_name ? $singleStudent->parents->mothers_name : 'N/A' }}</span>
+                            <span class="info_value text-uppercase">{{ optional($parents)->mothers_name ?: 'N/A' }}</span>
                         </p>
                         <p class="single_info col-md-4">
                             <span class="info_type">@lang('edulia.mothers_occupation'): </span>
-                            <span
-                                class="info_value text-uppercase">{{ $singleStudent->parents->mothers_occupation ? $singleStudent->parents->mothers_occupation : 'N/A' }}</span>
+                            <span class="info_value text-uppercase">{{ optional($parents)->mothers_occupation ?: 'N/A' }}</span>
                         </p>
                         <p class="single_info col-md-4">
                             <span class="info_type">@lang('edulia.guardian_name'): </span>
-                            <span
-                                class="info_value text-uppercase">{{ $singleStudent->parents->guardians_name ? $singleStudent->parents->guardians_name : 'N/A' }}</span>
+                            <span class="info_value text-uppercase">{{ optional($parents)->guardians_name ?: 'N/A' }}</span>
                         </p>
                         <p class="single_info col-md-4">
                             <span class="info_type">Guardian Photo: </span>
@@ -219,13 +211,11 @@
                         </p>
                         <p class="single_info col-md-4">
                             <span class="info_type">@lang('edulia.guardian_occupation'): </span>
-                            <span
-                                class="info_value text-uppercase">{{ $singleStudent->parents->guardians_occupation ? $singleStudent->parents->guardians_occupation : 'N/A' }}</span>
+                            <span class="info_value text-uppercase">{{ optional($parents)->guardians_occupation ?: 'N/A' }}</span>
                         </p>
                         <p class="single_info col-md-4">
                             <span class="info_type">@lang('edulia.guardians_relation'): </span>
-                            <span
-                                class="info_value text-uppercase">{{ $singleStudent->parents->guardians_relation ? $singleStudent->parents->guardians_relation : 'N/A' }}</span>
+                            <span class="info_value text-uppercase">{{ optional($parents)->guardians_relation ?: 'N/A' }}</span>
                         </p>
                     </div>
                 </div>
@@ -234,13 +224,11 @@
                     <div class="row m-0">
                         <p class="single_info col-md-4">
                             <span class="info_type">@lang('edulia.present') @lang('edulia.address'): </span>
-                            <span
-                                class="info_value">{{ $singleStudent->current_address ? $singleStudent->current_address : 'N/A' }}</span>
+                            <span class="info_value">{{ $singleStudent->current_address ?: 'N/A' }}</span>
                         </p>
                         <p class="single_info col-md-4">
                             <span class="info_type">@lang('edulia.permanent') @lang('edulia.address'): </span>
-                            <span
-                                class="info_value">{{ $singleStudent->permanent_address ? $singleStudent->permanent_address : 'N/A' }}</span>
+                            <span class="info_value">{{ $singleStudent->permanent_address ?: 'N/A' }}</span>
                         </p>
                     </div>
                 </div>

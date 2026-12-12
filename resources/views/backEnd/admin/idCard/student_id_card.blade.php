@@ -31,6 +31,8 @@
             .sticky_card {
                 position: sticky;
                 top: 80px;
+                max-height: calc(100vh - 100px);
+                overflow-y: auto;
             }
             .input-right-icon button.primary-btn-small-input {
                 top: 8px !important;
@@ -106,10 +108,6 @@
 
                             @include('backEnd.admin.idCard.form_id_card')
 
-                            @if(!empty($advancedIdCard))
-                                @include('backEnd.admin.idCard.partials.designer_panel')
-                            @endif
-
                             {{ Form::close() }}
                             </div>
                         </div>
@@ -118,52 +116,70 @@
 
                 <div class="col-lg-5">
                     <div class="sticky_card white-box">
-                        <div class="row">
-                            <div class="col-lg-12 no-gutters">
-                                <div class="main-title">
-                                    <h3 class="mb-15">@lang('admin.preview_id_card')</h3>
-                                </div>
+
+                    <div class="row">
+                        <div class="col-lg-12 no-gutters">
+                            <div class="main-title">
+                                <h3 class="mb-15">@lang('admin.preview_id_card') </h3>
                             </div>
                         </div>
+                    </div>
 
-                        @if(!empty($advancedIdCard))
-                            <div class="user_id_card_header mt-0 mb-15">
-                                <h4 id="titleV">
-                                    @if (isset($id_card))
-                                        {{ $id_card->title }}
-                                    @else
-                                        @lang('admin.user_id_card')
-                                    @endif
-                                </h4>
-                            </div>
-                            @include('backEnd.admin.idCard.partials.designer_preview', [
-                                'interactive' => true,
-                                'previewScale' => 3.2,
-                                'previewUid' => 'live',
-                                'idCardLayout' => $idCardLayout ?? null,
-                                'id_card' => $id_card ?? null,
-                            ])
-                        @else
-                            <div class="user_id_card_header mt-0">
-                                <h4 id="titleV">
-                                    @if (isset($id_card))
-                                        {{ $id_card->title }}
-                                    @else
-                                        @lang('admin.user_id_card')
-                                    @endif
-                                </h4>
-                            </div>
-                            <div class="mt-10">
+                        <div class="user_id_card_header mt-0">
+                            <h4 id="titleV">
                                 @if (isset($id_card))
-                                    @php $roleId = json_decode($id_card->role_id); @endphp
+                                    {{ $id_card->title }}
+                                @else
+                                    @lang('admin.user_id_card')
+                                @endif
+                            </h4>
+                        </div>
+                        <div class="mt-10">
+                            @if (isset($id_card))
+                                @php
+                                    $roleId = json_decode($id_card->role_id);
+                                @endphp
+
+                                @if(($id_card->design_mode ?? 'classic') === 'template')
+                                    @include('backEnd.admin.idCard.partials.template_preview', ['id_card' => $id_card])
+                                @else
                                     @include('backEnd.admin.idCard.edit_view_id_card')
                                     @include('backEnd.admin.idCard.guardian_edit_view')
-                                @else
+                                @endif
+
+                            @else
+                                @php $createMode = old('design_mode', 'template'); @endphp
+                                <div id="classicPreviewCreate" class="{{ $createMode === 'template' ? 'd-none' : '' }}">
                                     @include('backEnd.admin.idCard.add_view_id_card')
                                     @include('backEnd.admin.idCard.guardian_add_view_id_card')
-                                @endif
-                            </div>
-                        @endif
+                                </div>
+                                <div id="templatePreviewCreate" class="{{ $createMode === 'template' ? '' : 'd-none' }}">
+                                    @php
+                                        $previewCard = (object) [
+                                            'design_mode' => 'template',
+                                            'background_img' => 'public/uploads/studentIdCard/meahadal_front.png',
+                                            'background_img_back' => 'public/uploads/studentIdCard/meahadal_back.png',
+                                            'profile_image' => null,
+                                            'font_family' => 'Segoe UI, Arial, sans-serif',
+                                            'font_color' => '#111111',
+                                            'pl_width' => 86,
+                                            'pl_height' => 49,
+                                            'field_positions' => null,
+                                            'student_name' => 1,
+                                            'admission_no' => 1,
+                                            'class' => 1,
+                                            'gender' => 1,
+                                            'student_address' => 1,
+                                            'admission_date' => 1,
+                                            'guardian_name' => 1,
+                                            'guardian_phone' => 1,
+                                            'show_qr' => 1,
+                                        ];
+                                    @endphp
+                                    @include('backEnd.admin.idCard.partials.template_preview', ['id_card' => $previewCard])
+                                </div>
+                            @endif
+                        </div>
                     </div>
                 </div>
             </div>
@@ -175,14 +191,9 @@
     <script>
         window.pageLayout = $('#pageLayoutStyle').val();
         window.userType = $('#applicableUser').val();
-        window.advancedIdCardPreview = @json(!empty($advancedIdCard));
 
         //Update Generate Id card
         $(document).ready(function() {
-               if (window.advancedIdCardPreview) {
-                   // Old horizontal/vertical preview scripts are unused in advanced designer mode.
-                   return;
-               }
                var moduleStatus = $('#module').val();
                var editIDCard = $('#editIDCard').val();
                if(editIDCard =='' && moduleStatus !=''){
@@ -377,9 +388,6 @@
 
 
         $(document).ready(function() {
-            if (window.advancedIdCardPreview) {
-                return;
-            }
             $(document).on("change", "#pageLayoutStyle", function(event) {
                 window.pageLayout = $(this).val();
                 if (userType == "3") {
@@ -922,6 +930,20 @@
                 $('.vertical__card').css('background-image',
                     'url({{ asset('public/backEnd/id_card/img/horizontal_bg.png') }})');
             }
+            // Template preview: fully clear front background (no stacked layers)
+            $('.id-card-template-preview .id-card-front').each(function () {
+                this.style.backgroundImage = 'none';
+                this.style.background = '#fff';
+                var img = this.querySelector('.js-card-bg');
+                if (img) {
+                    if (img.dataset.objectUrl) {
+                        try { URL.revokeObjectURL(img.dataset.objectUrl); } catch (e) {}
+                        delete img.dataset.objectUrl;
+                    }
+                    img.removeAttribute('src');
+                    img.style.display = 'none';
+                }
+            });
         });
 
         $(document).on("click", "#deleteProImg", function(event) {

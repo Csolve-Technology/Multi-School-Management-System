@@ -380,34 +380,39 @@ class SmStudentAdmissionRequest extends FormRequest
             $rules += $this->generateValidateRules("student_registration");
         }
 
-        if($request->photo != null) {
-            $rules += [
-                'photo' => [Rule::requiredIf(function () use ($field) {
-                    return in_array('photo', $field);
-                })],
-            ];
+        $photoRule = ['nullable', 'image', 'mimes:jpeg,jpg,png,gif,webp', 'max:' . $maxFileSize];
+
+        // Only validate uploaded files (never placeholder text inputs with the same field name).
+        if ($this->hasFile('photo') || (!$this->id && in_array('photo', $field))) {
+            $rules['photo'] = array_merge([
+                Rule::requiredIf(function () use ($field) {
+                    return !$this->id && in_array('photo', $field);
+                }),
+            ], $photoRule);
         }
 
-        if($request->mothers_photo != null) {
-            $rules += [ 
-                'mothers_photo'=>[Rule::requiredIf(function () use ($field) {
-                    return !$this->parent_id && !$this->staff_parent && in_array('mothers_photo', $field);
-                })],
-            ];
+        if ($this->hasFile('mothers_photo') || (!$this->id && !$this->parent_id && !$this->staff_parent && in_array('mothers_photo', $field))) {
+            $rules['mothers_photo'] = array_merge([
+                Rule::requiredIf(function () use ($field) {
+                    return !$this->id && !$this->parent_id && !$this->staff_parent && in_array('mothers_photo', $field);
+                }),
+            ], $photoRule);
         }
-        if($request->fathers_photo != null) {
-            $rules += [ 
-                'fathers_photo'=>[Rule::requiredIf(function () use ($field) {
-                    return !$this->parent_id && !$this->staff_parent && in_array('fathers_photo', $field);
-                })],
-            ];
+
+        if ($this->hasFile('fathers_photo') || (!$this->id && !$this->parent_id && !$this->staff_parent && in_array('fathers_photo', $field))) {
+            $rules['fathers_photo'] = array_merge([
+                Rule::requiredIf(function () use ($field) {
+                    return !$this->id && !$this->parent_id && !$this->staff_parent && in_array('fathers_photo', $field);
+                }),
+            ], $photoRule);
         }
-        if($request->guardians_photo != null) {
-            $rules += [ 
-                'guardians_photo' =>[Rule::requiredIf(function () use ($field) {
-                    return !$this->parent_id && !$this->staff_parent && in_array('guardians_photo', $field);
-                })],
-            ];
+
+        if ($this->hasFile('guardians_photo') || (!$this->id && !$this->parent_id && !$this->staff_parent && in_array('guardians_photo', $field))) {
+            $rules['guardians_photo'] = array_merge([
+                Rule::requiredIf(function () use ($field) {
+                    return !$this->id && !$this->parent_id && !$this->staff_parent && in_array('guardians_photo', $field);
+                }),
+            ], $photoRule);
         }
 
         

@@ -502,13 +502,13 @@
                                                                             <input class="primary_input_field"
                                                                                 type="text" id="placeholderPhoto"
                                                                                 placeholder="{{ $student->student_photo != '' ? getFilePath3($student->student_photo) : (is_required('student_photo') == true ? trans('common.student_photo') . '*' : trans('common.student_photo')) }}"
-                                                                                name="photo"
+                                                                                readonly
                                                                                 >
                                                                             <button class="" type="button">
                                                                                 <label class="primary-btn small fix-gr-bg"
                                                                                     for="addStudentImage">{{ __('common.browse') }}</label>
                                                                                 <input type="file" class="d-none"
-                                                                                    name="photo" id="addStudentImage">
+                                                                                    name="photo" id="addStudentImage" accept="image/*">
                                                                             </button>
                                                                         </div>
                                                                     </div>
@@ -905,14 +905,14 @@
                                                                             <input class="primary_input_field"
                                                                                 type="text" id="placeholderFathersName"
                                                                                 placeholder="{{ isset($student->parents->fathers_photo) && $student->parents->fathers_photo != '' ? getFilePath3($student->parents->fathers_photo) : (is_required('fathers_photo') == true ? __('common.photo') . '*' : __('common.photo')) }}"
-                                                                                name="fathers_photo"
+                                                                                readonly
                                                                             >
                                                                             <button class="" type="button">
                                                                                 <label class="primary-btn small fix-gr-bg"
                                                                                     for="addFatherImage">{{ __('common.browse') }}</label>
                                                                                 <input type="file" class="d-none"
                                                                                     name="fathers_photo"
-                                                                                    id="addFatherImage">
+                                                                                    id="addFatherImage" accept="image/*">
                                                                             </button>
                                                                         </div>
                                                                         <span
@@ -1014,14 +1014,14 @@
                                                                             <input class="primary_input_field"
                                                                                 type="text" id="placeholderMothersName"
                                                                                 placeholder="{{ isset($student->parents->mothers_photo) && $student->parents->mothers_photo != '' ? getFilePath3($student->parents->mothers_photo) : (is_required('mothers_photo') == true ? __('common.photo') . '*' : __('common.photo')) }}"
-                                                                                name="mothers_photo"
+                                                                                readonly
                                                                                 >
                                                                             <button class="" type="button">
                                                                                 <label class="primary-btn small fix-gr-bg"
                                                                                     for="addMotherImage">{{ __('common.browse') }}</label>
                                                                                 <input type="file" class="d-none"
                                                                                     name="mothers_photo"
-                                                                                    id="addMotherImage">
+                                                                                    id="addMotherImage" accept="image/*">
                                                                             </button>
                                                                         </div>
                                                                         <span
@@ -1397,7 +1397,7 @@
                                                                                         type="text"
                                                                                         id="placeholderGuardiansName"
                                                                                         placeholder="{{ isset($student->parents->guardians_photo) && $student->parents->guardians_photo != '' ? getFilePath3($student->parents->guardians_photo) : (is_required('guardians_photo') == true ? __('common.photo') . '*' : __('common.photo')) }}"
-                                                                                        name="guardians_photo" 
+                                                                                        readonly
                                                                                     >
                                                                                     <button class="" type="button">
                                                                                         <label
@@ -1406,7 +1406,7 @@
                                                                                         <input type="file"
                                                                                             class="d-none"
                                                                                             name="guardians_photo"
-                                                                                            id="addGuardianImage">
+                                                                                            id="addGuardianImage" accept="image/*">
                                                                                     </button>
                                                                                 </div>
                                                                                 <span

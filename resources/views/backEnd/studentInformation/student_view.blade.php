@@ -187,6 +187,13 @@
                             @endif
     
                             <li class="nav-item edit-button">
+                                @php
+                                    $studentIdCards = \App\Helpers\IdCardTemplateHelper::cardsForRole(2);
+                                @endphp
+                                @if ($studentIdCards->isNotEmpty())
+                                    <a href="{{ route('student_id_card_view', [@$student_detail->id]) }}"
+                                        class="primary-btn small fix-gr-bg" target="_blank">ID Card</a>
+                                @endif
                                 @if (userPermission('student_edit'))
                                     <a href="{{ route('student_edit', [@$student_detail->id]) }}"
                                         class="primary-btn small fix-gr-bg">@lang('common.edit')
@@ -224,7 +231,7 @@
                             <!-- Start Documents Tab -->
                             @include('backEnd.studentInformation.inc._document_tab')
                             <!-- End Documents Tab -->
-    
+
                             <!-- Start reocrd Tab -->
                             <div role="tabpanel"
                                 class="tab-pane fade {{ Session::get('studentRecord') == 'active' ? 'show active' : '' }}"

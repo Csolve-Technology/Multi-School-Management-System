@@ -65,7 +65,7 @@
         background: transparent;
     }
     .idc-el.active { border-color: #4068FC; background: rgba(64,104,252,.14); z-index: 5; }
-    .idc-el.hidden-el { opacity: .3; }
+    .idc-el.hidden-el { display: none !important; }
     .idc-el img { width: 100%; height: 100%; object-fit: cover; display:block; }
     .idc-el.round img, .idc-el.round { border-radius: 50%; }
     .idc-el .lbl { font-weight: 700; }

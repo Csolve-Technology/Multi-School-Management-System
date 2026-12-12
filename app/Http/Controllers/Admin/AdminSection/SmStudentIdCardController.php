@@ -12,13 +12,14 @@ use App\YearCheck;
 use App\SmStudentIdCard;
 use App\SmGeneralSettings;
 use Illuminate\Http\Request;
+use App\Helpers\IdCardTemplateHelper;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Http\Controllers\Controller;
 use Brian2694\Toastr\Facades\Toastr;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Modules\RolePermission\Entities\InfixRole;
 use App\Http\Requests\Admin\AdminSection\SmStudentIdCardRequest;
-use App\Services\IdCardDesignerService;
 
 class SmStudentIdCardController extends Controller
 {
@@ -31,8 +32,7 @@ class SmStudentIdCardController extends Controller
     {
         try {
             $id_cards = SmStudentIdCard::where('active_status', 1)->where('school_id', Auth::user()->school_id)->get();
-            $advancedIdCard = IdCardDesignerService::isEnabled();
-            return view('backEnd.admin.idCard.student_id_card_list',compact('id_cards', 'advancedIdCard'));
+            return view('backEnd.admin.idCard.student_id_card_list',compact('id_cards'));
         } catch (\Exception $e) {
             Toastr::error('Operation Failed', 'Failed');
             return redirect()->back();
@@ -46,13 +46,43 @@ class SmStudentIdCardController extends Controller
             $roles = InfixRole::select('*')->where('is_saas',0)->where('id', '!=', 1)->where(function ($q) {
                 $q->where('school_id', Auth::user()->school_id)->orWhere('type', 'System');
             })->get();
-            $advancedIdCard = IdCardDesignerService::isEnabled();
-            $idCardLayout = IdCardDesignerService::defaultLayout();
-            $idCardFieldCatalog = IdCardDesignerService::fieldCatalog();
-            return view('backEnd.admin.idCard.student_id_card', compact('id_cards','roles', 'advancedIdCard', 'idCardLayout', 'idCardFieldCatalog'));
-        } catch (\Exception $e) {
-            Toastr::error('Operation Failed', 'Failed');
-            return redirect()->back();
+            // Render inside try/catch so Blade/helper fatals are logged (view errors otherwise happen after return).
+            $html = view('backEnd.admin.idCard.student_id_card', compact('id_cards','roles'))->render();
+            return response($html);
+        } catch (\Throwable $e) {
+            \Log::error('create-id-card failed: '.$e->getMessage(), [
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+            Toastr::error('Operation Failed: '.$e->getMessage(), 'Failed');
+            return redirect()->route('student-id-card');
+        }
+    }
+
+    public function edit($id)
+    {
+        try {
+            $roles = InfixRole::select('*')->where('is_saas',0)->where(function ($q) {
+                $q->where('school_id', Auth::user()->school_id)->orWhere('type', 'System');
+            })->get();
+            $id_cards = SmStudentIdCard::status()->get();
+            $id_card = SmStudentIdCard::status()->find($id);
+
+            if (!$id_card) {
+                Toastr::error('ID Card not found', 'Failed');
+                return redirect()->route('student-id-card');
+            }
+
+            $html = view('backEnd.admin.idCard.student_id_card', compact('id_cards', 'roles', 'id_card'))->render();
+            return response($html);
+        } catch (\Throwable $e) {
+            \Log::error('edit-id-card failed: '.$e->getMessage(), [
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+            Toastr::error('Operation Failed: '.$e->getMessage(), 'Failed');
+            return redirect()->route('student-id-card');
         }
     }
 
@@ -71,6 +101,7 @@ class SmStudentIdCardController extends Controller
             }        
             $id_card->signature = fileUpload($request->signature, $destination);          
             $id_card->background_img = fileUpload($request->background_img,$destination); 
+            $id_card->background_img_back = fileUpload($request->background_img_back, $destination);
             $id_card->profile_image = fileUpload($request->profile_image,$destination);           
             if(in_array(2, $request->applicable_user) || in_array(3, $request->applicable_user)){
                 $id_card->role_id = json_encode($request->applicable_user);
@@ -79,6 +110,7 @@ class SmStudentIdCardController extends Controller
             }
             
             $id_card->page_layout_style = $request->page_layout_style;
+            $id_card->design_mode = $request->design_mode ?? 'classic';
             $id_card->user_photo_style = $request->user_photo_style;
             $id_card->user_photo_width = $request->user_photo_width;
             $id_card->user_photo_height = $request->user_photo_height;
@@ -104,10 +136,18 @@ class SmStudentIdCardController extends Controller
             $id_card->student_address = $request->student_address;
             $id_card->dob = $request->dob;
             $id_card->blood = $request->blood;
+            $id_card->gender = $request->gender ?? 0;
+            $id_card->admission_date = $request->admission_date ?? 0;
+            $id_card->guardian_name = $request->guardian_name ?? 0;
+            $id_card->guardian_phone = $request->guardian_phone ?? 0;
+            $id_card->show_qr = $request->show_qr ?? 0;
+            $id_card->font_family = $request->font_family;
+            $id_card->font_color = $request->font_color;
+            $id_card->field_positions = json_decode(\App\Helpers\IdCardTemplateHelper::mergePositionsFromRequest($request->field_positions ?? []), true);
+            $this->syncTemplateFieldFlags($id_card);
             if (in_array(3, $request->applicable_user)) {
                 $id_card->phone_number = $request->phone_number;
             }
-            $this->applyAdvancedIdCardFields($id_card, $request, $destination, false);
             
             $id_card->save();
           
@@ -120,32 +160,23 @@ class SmStudentIdCardController extends Controller
         }
     }
 
-    public function edit($id)
-    {
-        try {
-            $id_cards = SmStudentIdCard::get();
-            $roles = InfixRole::select('*')->where('is_saas',0)->where('id', '!=', 1)->where(function ($q) {
-                $q->where('school_id', Auth::user()->school_id)->orWhere('type', 'System');
-            })->get();
-            $id_card = SmStudentIdCard::find($id);
-            $advancedIdCard = IdCardDesignerService::isEnabled();
-            $idCardLayout = $id_card ? IdCardDesignerService::layoutFor($id_card) : IdCardDesignerService::defaultLayout();
-            $idCardFieldCatalog = IdCardDesignerService::fieldCatalog();
-            return view('backEnd.admin.idCard.student_id_card', compact('id_cards', 'id_card','roles', 'advancedIdCard', 'idCardLayout', 'idCardFieldCatalog'));
-        } catch (\Exception $e) {
-            Toastr::error('Operation Failed', 'Failed');
-            return redirect()->back();
-        }
-    }
-
     public function update(SmStudentIdCardRequest $request, $id)
     {
         try {
             $destination='public/uploads/studentIdCard/';  
             $id_card = SmStudentIdCard::find($request->id);
             $id_card->title = $request->title;
-            $id_card->logo = fileUpdate($id_card->logo,$request->logo,$destination);          
-            $id_card->background_img = fileUpdate($id_card->background_img,$request->background_img,$destination);          
+            $id_card->logo = fileUpdate($id_card->logo,$request->logo,$destination);
+            $id_card->background_img = IdCardTemplateHelper::replaceUploadedAsset(
+                $id_card->background_img,
+                $request->file('background_img'),
+                $destination
+            );
+            $id_card->background_img_back = IdCardTemplateHelper::replaceUploadedAsset(
+                $id_card->background_img_back,
+                $request->file('background_img_back'),
+                $destination
+            );
             $id_card->profile_image = fileUpdate($id_card->profile_image,$request->profile_image,$destination);
             if(in_array(2, $request->applicable_user) || in_array(3, $request->applicable_user)){
                 $id_card->role_id = json_encode($request->applicable_user);
@@ -154,6 +185,7 @@ class SmStudentIdCardController extends Controller
             }
             $id_card->signature = fileUpdate($id_card->signature,$request->signature,$destination);
             $id_card->page_layout_style = $request->page_layout_style;
+            $id_card->design_mode = $request->design_mode ?? $id_card->design_mode ?? 'classic';
             $id_card->user_photo_style = $request->user_photo_style;
             $id_card->user_photo_width = $request->user_photo_width;
             $id_card->user_photo_height = $request->user_photo_height;
@@ -171,6 +203,15 @@ class SmStudentIdCardController extends Controller
             $id_card->student_address = $request->student_address;
             $id_card->dob = $request->dob;
             $id_card->blood = $request->blood;
+            $id_card->gender = $request->gender ?? 0;
+            $id_card->admission_date = $request->admission_date ?? 0;
+            $id_card->guardian_name = $request->guardian_name ?? 0;
+            $id_card->guardian_phone = $request->guardian_phone ?? 0;
+            $id_card->show_qr = $request->show_qr ?? 0;
+            $id_card->font_family = $request->font_family;
+            $id_card->font_color = $request->font_color;
+            $id_card->field_positions = json_decode(\App\Helpers\IdCardTemplateHelper::mergePositionsFromRequest($request->field_positions ?? []), true);
+            $this->syncTemplateFieldFlags($id_card);
             if (moduleStatusCheck('University')) {
                 $id_card->un_session = $request->un_session_id;
                 $id_card->un_faculty = $request->un_faculty_id;
@@ -182,63 +223,12 @@ class SmStudentIdCardController extends Controller
             if(in_array(3, $request->applicable_user)){
                 $id_card->phone_number = $request->phone_number;
             }
-            $this->applyAdvancedIdCardFields($id_card, $request, $destination, true);
             $id_card->save();
             Toastr::success('Operation successful', 'Success');
             return redirect('student-id-card');
         } catch (\Exception $e) {
             Toastr::error('Operation Failed', 'Failed');
             return redirect()->back();
-        }
-    }
-
-    private function applyAdvancedIdCardFields(SmStudentIdCard $id_card, Request $request, string $destination, bool $isUpdate): void
-    {
-        if (!IdCardDesignerService::isEnabled()) {
-            return;
-        }
-
-        if ($isUpdate) {
-            $id_card->background_img_back = fileUpdate($id_card->background_img_back, $request->background_img_back, $destination);
-            $id_card->stamp_img = fileUpdate($id_card->stamp_img, $request->stamp_img, $destination);
-            if ($request->hasFile('signature')) {
-                $id_card->signature = fileUpdate($id_card->signature, $request->signature, $destination);
-            }
-        } else {
-            if ($request->hasFile('background_img_back')) {
-                $id_card->background_img_back = fileUpload($request->background_img_back, $destination);
-            }
-            if ($request->hasFile('stamp_img')) {
-                $id_card->stamp_img = fileUpload($request->stamp_img, $destination);
-            }
-        }
-
-        $id_card->designer_mode = $request->boolean('designer_mode') ? 1 : 0;
-        $id_card->fan = $request->fan ?? 1;
-        $id_card->gender = $request->gender ?? 1;
-        $id_card->guardian_name = $request->guardian_name ?? 1;
-        $id_card->guardian_phone = $request->guardian_phone ?? 1;
-        $id_card->academic_year = $request->academic_year ?? 1;
-        $id_card->qr_code = $request->qr_code ?? 1;
-
-        $decoded = null;
-        if ($request->filled('layout_json')) {
-            $decoded = json_decode($request->layout_json, true);
-            if (is_array($decoded)) {
-                $id_card->layout_json = json_encode($decoded);
-            }
-        } elseif (empty($id_card->layout_json)) {
-            $decoded = IdCardDesignerService::defaultLayout();
-            $id_card->layout_json = json_encode($decoded);
-        }
-
-        if (is_array($decoded)) {
-            if (!empty($decoded['card']['width_mm'])) {
-                $id_card->pl_width = (int) $decoded['card']['width_mm'];
-            }
-            if (!empty($decoded['card']['height_mm'])) {
-                $id_card->pl_height = (int) $decoded['card']['height_mm'];
-            }
         }
     }
 
@@ -259,9 +249,8 @@ class SmStudentIdCardController extends Controller
                 unlink($id_card->profile_image);
             }
 
-            if ($id_card->background_img != "" && file_exists($id_card->background_img)) {
-                unlink($id_card->background_img);
-            }
+            IdCardTemplateHelper::deleteAssetFile($id_card->background_img);
+            IdCardTemplateHelper::deleteAssetFile($id_card->background_img_back);
 
             $id_card->delete();
             Toastr::success('Operation successful', 'Success');
@@ -291,6 +280,7 @@ class SmStudentIdCardController extends Controller
             'role' => 'required',
             'id_card' => 'required',
             'grid_gap' => 'required',
+            'output' => 'nullable|in:print,pdf',
         ]);
         if ($request->role==2) {
             $s_students = SmStudent::when($request->class, function($q) use($request){
@@ -303,7 +293,7 @@ class SmStudentIdCardController extends Controller
                         $query->where('section_id', $request->section);
                     });
                 })
-                ->with('parents', 'bloodGroup', 'gender', 'studentRecord.class', 'studentRecord.section')
+                ->with('parents', 'bloodGroup', 'gender', 'category', 'getClassRecord.class', 'getClassRecord.section')
                 ->get();
         } elseif ($request->role==3) {
             $studentGuardian = SmStudent::get('parent_id');
@@ -315,13 +305,137 @@ class SmStudentIdCardController extends Controller
 
         $role_id = $request->role;
         $gridGap = $request->grid_gap;
+        $output = $request->input('output', 'print');
 
-        if (IdCardDesignerService::isEnabled() && (int) ($id_card->designer_mode ?? 0) === 1) {
-            $layout = IdCardDesignerService::layoutFor($id_card);
-            return view('backEnd.admin.idCard.student_id_card_print_designer', compact('id_card', 's_students', 'role_id', 'gridGap', 'layout'));
+        if ($output === 'pdf') {
+            return $this->streamIdCardsPdf($id_card, $s_students, $role_id, $gridGap);
         }
 
-        return view('backEnd.admin.idCard.student_id_card_print_bulk', ['id_card' => $id_card, 's_students' => $s_students,'role_id'=>$role_id,'gridGap'=>$gridGap]);
+        return view('backEnd.admin.idCard.student_id_card_print_bulk', [
+            'id_card' => $id_card,
+            's_students' => $s_students,
+            'role_id' => $role_id,
+            'gridGap' => $gridGap,
+        ]);
+    }
+
+    public function studentIdCardView(Request $request, $id)
+    {
+        try {
+            $student = SmStudent::with('parents', 'bloodGroup', 'gender', 'category', 'getClassRecord.class', 'getClassRecord.section')
+                ->findOrFail($id);
+            $id_cards = IdCardTemplateHelper::cardsForRole(2);
+            if ($id_cards->isEmpty()) {
+                Toastr::error('No active student ID card template found', 'Failed');
+                return redirect()->route('student_view', $id);
+            }
+
+            $cardId = $request->get('id_card');
+            $id_card = $cardId
+                ? SmStudentIdCard::status()->find($cardId)
+                : IdCardTemplateHelper::defaultCardForStudent(2);
+
+            if (!$id_card) {
+                Toastr::error('Selected ID card template not found', 'Failed');
+                return redirect()->route('student_view', $id);
+            }
+
+            $autoPrint = (bool) $request->boolean('print');
+
+            return view('backEnd.admin.idCard.student_id_card_single', compact('student', 'id_card', 'id_cards', 'autoPrint'));
+        } catch (\Exception $e) {
+            Toastr::error('Operation Failed', 'Failed');
+            return redirect()->back();
+        }
+    }
+
+    public function studentIdCardDownload(Request $request, $id)
+    {
+        try {
+            $student = SmStudent::with('parents', 'bloodGroup', 'gender', 'category', 'getClassRecord.class', 'getClassRecord.section')
+                ->findOrFail($id);
+
+            $cardId = $request->get('id_card');
+            $id_card = $cardId
+                ? SmStudentIdCard::status()->find($cardId)
+                : IdCardTemplateHelper::defaultCardForStudent(2);
+
+            if (!$id_card) {
+                Toastr::error('No active student ID card template found', 'Failed');
+                return redirect()->route('student_view', $id);
+            }
+
+            $side = strtolower((string) $request->get('side', 'both'));
+            if (!in_array($side, ['front', 'back', 'both'], true)) {
+                $side = 'both';
+            }
+
+            return $this->streamIdCardsPdf($id_card, collect([$student]), 2, 10, $side);
+        } catch (\Exception $e) {
+            Toastr::error('Operation Failed', 'Failed');
+            return redirect()->back();
+        }
+    }
+
+    public function studentIdCardPrint(Request $request, $id)
+    {
+        $request->merge(['print' => 1]);
+        return $this->studentIdCardView($request, $id);
+    }
+
+    /**
+     * Keep classic yes/no flags aligned with the template designer so Classification
+     * (Category) and other positioned fields stay enabled for preview/print/PDF.
+     */
+    protected function syncTemplateFieldFlags(SmStudentIdCard $id_card): void
+    {
+        if (($id_card->design_mode ?? 'classic') !== 'template') {
+            return;
+        }
+
+        $id_card->student_name = 1;
+        $id_card->admission_no = 1;
+        $id_card->class = 1; // Classification → student Category
+        $id_card->gender = 1;
+        $id_card->student_address = 1;
+        $id_card->admission_date = 1;
+        $id_card->guardian_name = 1;
+        $id_card->guardian_phone = 1;
+        $id_card->show_qr = 1;
+    }
+
+    protected function streamIdCardsPdf($id_card, $s_students, $role_id, $gridGap = 10, $side = 'both')
+    {
+        set_time_limit(2700);
+        $side = strtolower((string) $side);
+        if (!in_array($side, ['front', 'back', 'both'], true)) {
+            $side = 'both';
+        }
+
+        $pdf = Pdf::loadView('backEnd.admin.idCard.student_id_card_pdf', [
+            'id_card' => $id_card,
+            's_students' => $s_students,
+            'role_id' => $role_id,
+            'gridGap' => $gridGap,
+            'side' => $side,
+        ]);
+
+        if (in_array($side, ['front', 'back'], true) && ($id_card->design_mode ?? 'classic') === 'template') {
+            $widthMm = !empty($id_card->pl_width) ? (float) $id_card->pl_width : 86.0;
+            $heightMm = !empty($id_card->pl_height) ? (float) $id_card->pl_height : 49.0;
+            $mmToPt = 2.834645669;
+            $pdf->setPaper([0, 0, $widthMm * $mmToPt, $heightMm * $mmToPt]);
+        } else {
+            $pdf->setPaper('A4', 'portrait');
+        }
+
+        $pdf->setOption('isHtml5ParserEnabled', true);
+        $pdf->setOption('isRemoteEnabled', true);
+
+        $suffix = $side === 'both' ? '' : '-' . $side;
+        $filename = Str::slug(($id_card->title ?: 'student-id-card') . $suffix) . '.pdf';
+
+        return $pdf->download($filename);
     }
 
     public function ajaxIdCard(Request $request){
@@ -379,29 +493,7 @@ class SmStudentIdCardController extends Controller
         }
     }
 
-    public function toggleAdvancedDesigner(Request $request)
-    {
-        try {
-            $enable = $request->boolean('enable') ? 1 : 0;
-            \DB::table('sm_general_settings')
-                ->where('school_id', Auth::user()->school_id)
-                ->update(['enable_advanced_id_card' => $enable]);
-
-            // Bust common caches so generalSetting() reflects the change.
-            try {
-                \Cache::forget('generalSetting_' . Auth::user()->school_id);
-            } catch (\Throwable $e) {
-            }
-
-            Toastr::success($enable ? 'Advanced ID Card Designer enabled for this school' : 'Advanced ID Card Designer disabled for this school', 'Success');
-            return redirect()->back();
-        } catch (\Exception $e) {
-            Toastr::error('Operation Failed', 'Failed');
-            return redirect()->back();
-        }
-    }
-
-    public function generateIdCardPrint($s_id, $c_id)
+    public function generateIdCardPrint(Request $request, $s_id, $c_id)
     {
         set_time_limit(2700);
         try {
@@ -409,19 +501,14 @@ class SmStudentIdCardController extends Controller
             $s_ids = explode('-', $s_id);
             $students = [];
             foreach ($s_ids as $sId) {
-                $students[] = SmStudent::find($sId);
+                $students[] = SmStudent::with('parents', 'bloodGroup', 'gender', 'category', 'getClassRecord.class', 'getClassRecord.section')->find($sId);
             }
 
-           
-
             $id_card = SmStudentIdCard::find($c_id);
+            $students = collect($students)->filter();
 
-            if (IdCardDesignerService::isEnabled() && $id_card && (int) ($id_card->designer_mode ?? 0) === 1) {
-                $layout = IdCardDesignerService::layoutFor($id_card);
-                $s_students = collect($students)->filter();
-                $role_id = 2;
-                $gridGap = 10;
-                return view('backEnd.admin.idCard.student_id_card_print_designer', compact('id_card', 's_students', 'role_id', 'gridGap', 'layout'));
+            if ($request->get('format') === 'pdf') {
+                return $this->streamIdCardsPdf($id_card, $students, 2, 10);
             }
 
             return view('backEnd.admin.idCard.student_id_card_print_2', ['id_card' => $id_card, 'students' => $students]);

@@ -10,4 +10,5 @@ php artisan config:clear
 php artisan view:clear
 php artisan city:sync-defaults
 
+bash scripts/cpanel-deploy.sh "$(pwd)"
 
