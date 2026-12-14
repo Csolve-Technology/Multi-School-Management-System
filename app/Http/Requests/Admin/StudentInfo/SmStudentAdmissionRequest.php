@@ -27,6 +27,81 @@ class SmStudentAdmissionRequest extends FormRequest
     }
 
     /**
+     * Prefill guardian fields from mother/father when empty so edit/save
+     * is not blocked for students who only have parent data filled.
+     */
+    protected function prepareForValidation(): void
+    {
+        $pick = static function (...$candidates) {
+            foreach ($candidates as $value) {
+                if ($value !== null && trim((string) $value) !== '') {
+                    return trim((string) $value);
+                }
+            }
+            return null;
+        };
+
+        $merge = [];
+        $guardianName = $pick($this->guardians_name, $this->mothers_name, $this->fathers_name);
+        $guardianPhone = $pick($this->guardians_phone, $this->mothers_phone, $this->fathers_phone);
+        $guardianOccupation = $pick($this->guardians_occupation, $this->mothers_occupation, $this->fathers_occupation);
+        $guardianAddress = $pick($this->guardians_address, $this->current_address, $this->permanent_address);
+
+        if (!$this->filled('guardians_name') && $guardianName !== null) {
+            $merge['guardians_name'] = $guardianName;
+        }
+        if (!$this->filled('guardians_phone') && $guardianPhone !== null) {
+            $merge['guardians_phone'] = $guardianPhone;
+        }
+        if (!$this->filled('guardians_occupation') && $guardianOccupation !== null) {
+            $merge['guardians_occupation'] = $guardianOccupation;
+        }
+        if (!$this->filled('guardians_address') && $guardianAddress !== null) {
+            $merge['guardians_address'] = $guardianAddress;
+        }
+
+        if (!$this->filled('relationButton') && !$this->filled('relation')) {
+            if ($this->filled('mothers_name') || $this->filled('mothers_phone')) {
+                $merge['relationButton'] = 'M';
+                $merge['relation'] = 'Mother';
+            } elseif ($this->filled('fathers_name') || $this->filled('fathers_phone')) {
+                $merge['relationButton'] = 'F';
+                $merge['relation'] = 'Father';
+            } elseif (!empty($merge['guardians_name']) || $this->filled('guardians_name')) {
+                $merge['relationButton'] = 'O';
+                $merge['relation'] = 'Other';
+            }
+        } elseif ($this->filled('relationButton') && !$this->filled('relation')) {
+            $map = ['F' => 'Father', 'M' => 'Mother', 'O' => 'Other'];
+            $code = (string) $this->input('relationButton');
+            if (isset($map[$code])) {
+                $merge['relation'] = $map[$code];
+            }
+        }
+
+        if (!empty($merge)) {
+            $this->merge($merge);
+        }
+    }
+
+    /**
+     * Guardian/parent fields are required only when creating a new parent
+     * (not linking an existing one) and only for new admissions.
+     * Student edit must remain saveable even when historical guardian data is empty.
+     */
+    private function guardianFieldsRequired(array $field, string $fieldName): bool
+    {
+        if ($this->filled('parent_id') || $this->filled('staff_parent')) {
+            return false;
+        }
+        // Editing an existing student: do not hard-block on guardian completeness.
+        if ($this->filled('id')) {
+            return false;
+        }
+        return in_array($fieldName, $field, true);
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array
@@ -124,36 +199,36 @@ class SmStudentAdmissionRequest extends FormRequest
             })],
            
             'fathers_name'=>[Rule::requiredIf(function () use ($field) {
-                return !$this->parent_id && !$this->staff_parent && in_array('fathers_name', $field);
-            }),'max:100'],
+                return $this->guardianFieldsRequired($field, 'fathers_name');
+            }),'nullable','max:100'],
             'fathers_occupation'=>[Rule::requiredIf(function () use ($field) {
-                return !$this->parent_id && !$this->staff_parent && in_array('fathers_occupation', $field);
-            }),'max:100'],
+                return $this->guardianFieldsRequired($field, 'fathers_occupation');
+            }),'nullable','max:100'],
             'fathers_phone'=>[Rule::requiredIf(function () use ($field) {
-                return !$this->parent_id && !$this->staff_parent && in_array('fathers_phone', $field);
-            }),'max:100'],
+                return $this->guardianFieldsRequired($field, 'fathers_phone');
+            }),'nullable','max:100'],
             'mothers_name'=>[Rule::requiredIf(function () use ($field) {
-                return !$this->parent_id && !$this->staff_parent && in_array('mothers_name', $field);
-            }),'max:100'],
+                return $this->guardianFieldsRequired($field, 'mothers_name');
+            }),'nullable','max:100'],
             'mothers_occupation'=>[Rule::requiredIf(function () use ($field) {
-                return !$this->parent_id && !$this->staff_parent && in_array('mothers_occupation', $field);
-            }),'max:100'],
+                return $this->guardianFieldsRequired($field, 'mothers_occupation');
+            }),'nullable','max:100'],
             'mothers_phone'=>[Rule::requiredIf(function () use ($field) {
-                return !$this->parent_id && !$this->staff_parent && in_array('mothers_phone', $field);
-            }),'max:100'],
+                return $this->guardianFieldsRequired($field, 'mothers_phone');
+            }),'nullable','max:100'],
             'guardians_name' =>[Rule::requiredIf(function () use ($field) {
-                return !$this->parent_id && !$this->staff_parent && in_array('guardians_name', $field);
-            }),'max:100'],
+                return $this->guardianFieldsRequired($field, 'guardians_name');
+            }),'nullable','max:100'],
             'relation'=>[Rule::requiredIf(function () use ($field) {
-                return !$this->parent_id && !$this->staff_parent && in_array('relation', $field);
-            })],
+                return $this->guardianFieldsRequired($field, 'relation');
+            }),'nullable'],
           
             'guardians_occupation'=>[Rule::requiredIf(function () use ($field) {
-                return !$this->parent_id && !$this->staff_parent && in_array('guardians_occupation', $field);
-            }), 'max:100'],
+                return $this->guardianFieldsRequired($field, 'guardians_occupation');
+            }), 'nullable', 'max:100'],
             'guardians_address' => [Rule::requiredIf(function () use ($field) {
-                return !$this->parent_id && !$this->staff_parent && in_array('guardians_address', $field);
-            }),'max:200'],
+                return $this->guardianFieldsRequired($field, 'guardians_address');
+            }),'nullable','max:200'],
           
             'current_address' => [Rule::requiredIf(function () use ($field) {
                 return in_array('current_address', $field);
@@ -246,10 +321,10 @@ class SmStudentAdmissionRequest extends FormRequest
                 return in_array('parent_status', $field);
             }), 'nullable', Rule::in(array_keys(config('student_ethiopia.parent_status', [])))],
             'fathers_education_level'=>[Rule::requiredIf(function () use ($field) {
-                return !$this->parent_id && !$this->staff_parent && in_array('fathers_education_level', $field);
+                return $this->guardianFieldsRequired($field, 'fathers_education_level');
             }), 'nullable', Rule::in(array_keys(config('student_ethiopia.education_levels', [])))],
             'mothers_education_level'=>[Rule::requiredIf(function () use ($field) {
-                return !$this->parent_id && !$this->staff_parent && in_array('mothers_education_level', $field);
+                return $this->guardianFieldsRequired($field, 'mothers_education_level');
             }), 'nullable', Rule::in(array_keys(config('student_ethiopia.education_levels', [])))],
             'family_head_gender'=>[Rule::requiredIf(function () use ($field) {
                 return !$this->parent_id && !$this->staff_parent && in_array('family_head_gender', $field);
@@ -365,10 +440,10 @@ class SmStudentAdmissionRequest extends FormRequest
                 }), 'sometimes','nullable','email', Rule::unique('users', 'email')->ignore(optional($student)->user_id)],
                 'phone_number' => $phoneRules,
                 'guardians_email' =>['bail', Rule::requiredIf(function () use ($field) {
-                    return !$this->parent_id && !$this->staff_parent && in_array('guardians_email', $field);
-                }), 'sometimes', 'nullable'],
+                    return $this->guardianFieldsRequired($field, 'guardians_email');
+                }), 'sometimes', 'nullable', 'email'],
                 'guardians_phone'=>['bail', 'nullable', Rule::requiredIf(function () use ($field) {
-                    return !$this->parent_id && !$this->staff_parent && in_array('guardians_phone', $field);
+                    return $this->guardianFieldsRequired($field, 'guardians_phone');
                 }),'max:100', 'different:phone_number'],
                 'roll_number' => ['sometimes', 'nullable', Rule::requiredIf(function () use ($field) {
                     return $this->filled('session') && in_array('roll_number', $field);

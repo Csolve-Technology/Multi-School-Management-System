@@ -792,7 +792,6 @@
                                             <div class="row pt-4 row-gap-24">
                                                 <div class="col-lg-12">
                                                     <div class="form-section">
-                                                        @if (generalSetting()->with_guardian)
                                                             <div class="col-lg-12 text-right">
                                                                 <div class="row">
                                                                     <div class="col-lg-7 text-left" id="parent_info">
@@ -811,7 +810,6 @@
                                                                     </div>
                                                                 </div>
                                                             </div>
-                                                        @endif
                                                     </div>
                                                 </div>
                                                 <div class="col-lg-6 guardian_section">
@@ -838,7 +836,7 @@
                                                                             class="primary_input_field form-control{{ $errors->has('fathers_name') ? ' is-invalid' : '' }}"
                                                                             type="text" name="fathers_name"
                                                                             id="fathers_name"
-                                                                            value="{{ $student->parents->fathers_name }}">
+                                                                            value="{{ old('fathers_name', optional($student->parents)->fathers_name) }}">
 
 
                                                                         @if ($errors->has('fathers_name'))
@@ -862,7 +860,7 @@
                                                                             type="text" placeholder=""
                                                                             name="fathers_occupation"
                                                                             id="fathers_occupation"
-                                                                            value="{{ $student->parents->fathers_occupation }}">
+                                                                            value="{{ old('fathers_occupation', optional($student->parents)->fathers_occupation) }}">
 
 
                                                                     </div>
@@ -881,7 +879,7 @@
                                                                             class="primary_input_field form-control{{ $errors->has('fathers_phone') ? ' is-invalid' : '' }}"
                                                                             type="text" name="fathers_phone"
                                                                             id="fathers_phone"
-                                                                            value="{{ $student->parents->fathers_mobile }}">
+                                                                            value="{{ old('fathers_phone', optional($student->parents)->fathers_mobile) }}">
 
 
                                                                         @if ($errors->has('fathers_phone'))
@@ -948,7 +946,7 @@
                                                                             class="primary_input_field form-control{{ $errors->has('mothers_name') ? ' is-invalid' : '' }}"
                                                                             type="text" name="mothers_name"
                                                                             id="mothers_name"
-                                                                            value="{{ $student->parents->mothers_name }}">
+                                                                            value="{{ old('mothers_name', optional($student->parents)->mothers_name) }}">
 
 
                                                                         @if ($errors->has('mothers_name'))
@@ -971,7 +969,7 @@
                                                                         <input class="primary_input_field" type="text"
                                                                             name="mothers_occupation"
                                                                             id="mothers_occupation"
-                                                                            value="{{ $student->parents->mothers_occupation }}">
+                                                                            value="{{ old('mothers_occupation', optional($student->parents)->mothers_occupation) }}">
 
 
                                                                     </div>
@@ -990,7 +988,7 @@
                                                                             class="primary_input_field form-control{{ $errors->has('mothers_phone') ? ' is-invalid' : '' }}"
                                                                             type="text" name="mothers_phone"
                                                                             id="mothers_phone"
-                                                                            value="{{ $student->parents->mothers_mobile }}">
+                                                                            value="{{ old('mothers_phone', optional($student->parents)->mothers_mobile) }}">
 
 
                                                                         @if ($errors->has('mothers_phone'))
@@ -1040,7 +1038,37 @@
                                                 </div>
                                                 <div class="col-lg-6 guardian_section">
                                                     <div class="form-section">
-                                                        @if (generalSetting()->with_guardian)
+                                                        @php
+                                                            $editParents = $student->parents;
+                                                            $guardianNameValue = old('guardians_name', optional($editParents)->guardians_name
+                                                                ?: optional($editParents)->mothers_name
+                                                                ?: optional($editParents)->fathers_name);
+                                                            $guardianPhoneValue = old('guardians_phone', optional($editParents)->guardians_mobile
+                                                                ?: optional($editParents)->mothers_mobile
+                                                                ?: optional($editParents)->fathers_mobile);
+                                                            $guardianOccupationValue = old('guardians_occupation', optional($editParents)->guardians_occupation
+                                                                ?: optional($editParents)->mothers_occupation
+                                                                ?: optional($editParents)->fathers_occupation);
+                                                            $guardianAddressValue = old('guardians_address', optional($editParents)->guardians_address
+                                                                ?: $student->current_address
+                                                                ?: $student->permanent_address);
+                                                            $guardianEmailValue = old('guardians_email', optional($editParents)->guardians_email);
+                                                            $guardianRelationCode = old('relationButton', optional($editParents)->relation);
+                                                            if ($guardianRelationCode === null || $guardianRelationCode === '') {
+                                                                if (optional($editParents)->mothers_name || optional($editParents)->mothers_mobile) {
+                                                                    $guardianRelationCode = 'M';
+                                                                } elseif (optional($editParents)->fathers_name || optional($editParents)->fathers_mobile) {
+                                                                    $guardianRelationCode = 'F';
+                                                                } elseif ($guardianNameValue) {
+                                                                    $guardianRelationCode = 'O';
+                                                                }
+                                                            }
+                                                            $guardianRelationLabel = old('relation', optional($editParents)->guardians_relation);
+                                                            if ($guardianRelationLabel === null || $guardianRelationLabel === '') {
+                                                                $guardianRelationLabel = $guardianRelationCode === 'F' ? 'Father' : ($guardianRelationCode === 'M' ? 'Mother' : ($guardianRelationCode === 'O' ? 'Other' : ''));
+                                                            }
+                                                        @endphp
+                                                        {{-- Guardian fields always available on student edit (even if with_guardian is off in settings). --}}
                                                             <!-- Start Sibling Add Modal -->
                                                             <div class="modal fade admin-query" id="editStudent">
                                                                 <div
@@ -1263,18 +1291,18 @@
                                                                         </div>
                                                                     </div>
                                                                 </div>
-                                                                @if (is_show('guardians_phone') || is_show('guardians_email'))
+                                                                @if (is_show('guardians_phone') || is_show('guardians_email') || is_show('guardians_name'))
                                                                     <div class="row">
                                                                         <div class="col-lg-12 d-flex align-items-center">
                                                                             <p class="text-uppercase fw-500">
-                                                                                @lang('student.relation_with_guardian') *</p>
+                                                                                @lang('student.relation_with_guardian')</p>
                                                                             <div class="d-flex radio-btn-flex ml-40">
                                                                                 <div class="mr-30">
                                                                                     <input type="radio"
                                                                                         name="relationButton"
                                                                                         id="relationFather" value="F"
                                                                                         class="common-radio relationButton"
-                                                                                        {{ $student->parents->relation == 'F' ? 'checked' : '' }}>
+                                                                                        {{ $guardianRelationCode == 'F' ? 'checked' : '' }}>
                                                                                     <label
                                                                                         for="relationFather">@lang('student.father')</label>
                                                                                 </div>
@@ -1283,7 +1311,7 @@
                                                                                         name="relationButton"
                                                                                         id="relationMother" value="M"
                                                                                         class="common-radio relationButton"
-                                                                                        {{ $student->parents->relation == 'M' ? 'checked' : '' }}>
+                                                                                        {{ $guardianRelationCode == 'M' ? 'checked' : '' }}>
                                                                                     <label
                                                                                         for="relationMother">@lang('student.mother')</label>
                                                                                 </div>
@@ -1292,7 +1320,7 @@
                                                                                         name="relationButton"
                                                                                         id="relationOther" value="O"
                                                                                         class="common-radio relationButton"
-                                                                                        {{ $student->parents->relation == 'O' ? 'checked' : '' }}>
+                                                                                        {{ $guardianRelationCode == 'O' ? 'checked' : '' }}>
                                                                                     <label
                                                                                         for="relationOther">@lang('student.Other')</label>
                                                                                 </div>
@@ -1316,7 +1344,7 @@
                                                                                     class="primary_input_field form-control{{ $errors->has('guardians_name') ? ' is-invalid' : '' }}"
                                                                                     type="text" name="guardians_name"
                                                                                     id="guardians_name"
-                                                                                    value="{{ $student->parents->guardians_name }}">
+                                                                                    value="{{ $guardianNameValue }}">
 
 
                                                                                 @if ($errors->has('guardians_name'))
@@ -1328,18 +1356,7 @@
                                                                         </div>
                                                                     @endif
 
-                                                                    @php
-                                                                        if ($student->parents->guardians_relation == 'F') {
-                                                                            $show_relation = 'Father';
-                                                                        }
-                                                                        if ($student->parents->guardians_relation == 'M') {
-                                                                            $relashow_relationtion = 'Mother';
-                                                                        }
-                                                                        if ($student->parents->guardians_relation == 'O') {
-                                                                            $show_relation = 'Other';
-                                                                        }
-                                                                    @endphp
-                                                                    @if (is_show('guardians_phone') || is_show('guardians_email'))
+                                                                    @if (is_show('guardians_phone') || is_show('guardians_email') || is_show('guardians_name'))
                                                                         <div class="col-lg-6 mt-4">
                                                                             <div class="primary_input">
                                                                                 <label class="primary_input_label"
@@ -1352,7 +1369,7 @@
                                                                                     class="primary_input_field read-only-input"
                                                                                     type="text" placeholder="Relation"
                                                                                     name="relation" id="relation"
-                                                                                    value="{{ $student->parents != '' ? @$student->parents->guardians_relation : '' }}"
+                                                                                    value="{{ $guardianRelationLabel }}"
                                                                                     readonly>
 
 
@@ -1372,7 +1389,7 @@
                                                                                     class="primary_input_field form-control{{ $errors->has('guardians_email') ? ' is-invalid' : '' }}"
                                                                                     type="text" name="guardians_email"
                                                                                     id="guardians_email"
-                                                                                    value="{{ $student->parents->guardians_email }}">
+                                                                                    value="{{ $guardianEmailValue }}">
 
 
                                                                                 @if ($errors->has('guardians_email'))
@@ -1396,7 +1413,7 @@
                                                                                     <input class="primary_input_field"
                                                                                         type="text"
                                                                                         id="placeholderGuardiansName"
-                                                                                        placeholder="{{ isset($student->parents->guardians_photo) && $student->parents->guardians_photo != '' ? getFilePath3($student->parents->guardians_photo) : (is_required('guardians_photo') == true ? __('common.photo') . '*' : __('common.photo')) }}"
+                                                                                        placeholder="{{ optional($editParents)->guardians_photo ? getFilePath3($editParents->guardians_photo) : (is_required('guardians_photo') == true ? __('common.photo') . '*' : __('common.photo')) }}"
                                                                                         readonly
                                                                                     >
                                                                                     <button class="" type="button">
@@ -1415,8 +1432,8 @@
                                                                         </div>
                                                                     @endif
                                                                     <div class="col-md-12 mt-15">
-                                                                        <img class="previewImageSize {{ @$student->parents->guardians_photo ? '' : 'd-none' }}"
-                                                                        src="{{ @$student->parents->guardians_photo ? asset($student->parents->guardians_photo) : '' }}"
+                                                                        <img class="previewImageSize {{ optional($editParents)->guardians_photo ? '' : 'd-none' }}"
+                                                                        src="{{ optional($editParents)->guardians_photo ? asset($editParents->guardians_photo) : '' }}"
                                                                         alt="" id="guardianImageShow" height="100%" width="100%">
                                                                     </div>
                                                                 </div>
@@ -1434,7 +1451,7 @@
                                                                                     class="primary_input_field form-control{{ $errors->has('guardians_phone') ? ' is-invalid' : '' }}"
                                                                                     type="text" name="guardians_phone"
                                                                                     id="guardians_phone"
-                                                                                    value="{{ $student->parents->guardians_mobile }}">
+                                                                                    value="{{ $guardianPhoneValue }}">
                                                                                 @if ($errors->has('guardians_phone'))
                                                                                     <span class="text-danger">
                                                                                         {{ $errors->first('guardians_phone') }}
@@ -1456,7 +1473,7 @@
                                                                                     type="text"
                                                                                     name="guardians_occupation"
                                                                                     id="guardians_occupation"
-                                                                                    value="{{ $student->parents->guardians_occupation }}">
+                                                                                    value="{{ $guardianOccupationValue }}">
 
 
                                                                             </div>
@@ -1474,7 +1491,7 @@
                                                                                     @endif
                                                                                 </label>
                                                                                 <textarea class="primary_input_field form-control" cols="0" rows="4" name="guardians_address"
-                                                                                    id="guardians_address">{{ $student->parents->guardians_address }}</textarea>
+                                                                                    id="guardians_address">{{ $guardianAddressValue }}</textarea>
 
 
                                                                                 @if ($errors->has('guardians_address'))
@@ -1487,7 +1504,6 @@
                                                                     </div>
                                                                 @endif
                                                             </div>
-                                                        @endif
                                                     </div>
                                                 </div>
                                             </div>

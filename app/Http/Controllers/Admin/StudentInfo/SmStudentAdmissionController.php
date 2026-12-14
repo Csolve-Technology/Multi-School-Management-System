@@ -537,7 +537,9 @@ class SmStudentAdmissionController extends Controller
 
     public function updateStudentInfo($request, $studentRecord = null)
     {
-        $parentInfo = ($request->fathers_name || $request->fathers_phone || $request->mothers_name || $request->mothers_phone || $request->guardians_email || $request->guardians_phone) ? true : false;
+        $parentInfo = ($request->fathers_name || $request->fathers_phone || $request->mothers_name || $request->mothers_phone
+            || $request->guardians_email || $request->guardians_phone || $request->guardians_name
+            || $request->guardians_occupation || $request->guardians_address) ? true : false;
         $student_detail = SmStudent::with('parents')->find($request->id);
         if (!$student_detail) {
             Toastr::error('Student not found', 'Failed');
