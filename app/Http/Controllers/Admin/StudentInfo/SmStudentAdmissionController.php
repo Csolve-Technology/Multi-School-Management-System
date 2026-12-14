@@ -611,13 +611,24 @@ class SmStudentAdmissionController extends Controller
             }
 
             if ($request->sibling_id == 0 && $request->parent_id != "") {
-                SmParent::destroy($student_detail->parent_id);
+                // Switching to another existing parent — only destroy orphaned previous parent if unused.
+                $oldParentId = $student_detail->parent_id;
+                if ($oldParentId && (int) $oldParentId !== (int) $request->parent_id) {
+                    $stillUsed = SmStudent::where('parent_id', $oldParentId)->where('id', '!=', $student_detail->id)->exists();
+                    if (!$stillUsed) {
+                        SmParent::destroy($oldParentId);
+                    }
+                }
             } elseif (!(($request->sibling_id == 2 || $request->sibling_id == 1) && $request->parent_id != "")) {
                 if ($parentInfo) {
                     if (($request->sibling_id == 0 || $request->sibling_id == 1) && $request->parent_id == "") {
-                        if ($parentUserId) {
-                            $parent = SmParent::find($student_detail->parent_id);
-                        } else {
+                        // Always update the student's existing parent row when present.
+                        // Previously a missing parent user_id incorrectly created a new SmParent
+                        // and saved an invalid academic_id (FK 1452).
+                        $parent = $student_detail->parent_id
+                            ? SmParent::withoutGlobalScopes()->find($student_detail->parent_id)
+                            : null;
+                        if (!$parent) {
                             $parent = new SmParent();
                         }
                     } elseif ($request->sibling_id == 2 && $request->parent_id == "") {
@@ -625,7 +636,10 @@ class SmStudentAdmissionController extends Controller
                     }
 
                     if ($parent) {
-                        $parent->user_id = $user_parent->id ?? null;
+                        // Keep existing login link unless a parent user was created/updated this request.
+                        if ($user_parent && !empty($user_parent->id)) {
+                            $parent->user_id = $user_parent->id;
+                        }
                         $parent->fathers_name = $request->fathers_name;
                         $parent->fathers_mobile = $request->fathers_phone;
                         $parent->fathers_occupation = $request->fathers_occupation;
@@ -652,7 +666,15 @@ class SmStudentAdmissionController extends Controller
                         }
                         $parent->guardians_address = $request->guardians_address;
                         $parent->is_guardian = $request->is_guardian;
-                        $parent->school_id = $parent->school_id ?: auth()->user()->school_id;
+                        $parent->school_id = $parent->school_id ?: (auth()->user()->school_id ?? $student_detail->school_id);
+                        // Never write a null/invalid academic_id (breaks sm_parents_academic_id_foreign).
+                        $academicId = $parent->academic_id
+                            ?: $student_detail->academic_id
+                            ?: getAcademicId()
+                            ?: $request->session;
+                        if ($academicId) {
+                            $parent->academic_id = $academicId;
+                        }
                         $parent->save();
                     }
                 }
@@ -660,7 +682,8 @@ class SmStudentAdmissionController extends Controller
 
             $student = SmStudent::find($request->id);
             if (($request->sibling_id == 0 || $request->sibling_id == 1) && $request->parent_id == "") {
-                $student->parent_id = $parent->id ?? null;
+                // Preserve existing parent_id when parent update was skipped or failed.
+                $student->parent_id = $parent->id ?? $student->parent_id;
             } elseif ($request->sibling_id == 0 && $request->parent_id != "") {
                 $student->parent_id = $request->parent_id;
             } elseif (($request->sibling_id == 2 || $request->sibling_id == 1) && $request->parent_id != "") {
@@ -869,6 +892,9 @@ class SmStudentAdmissionController extends Controller
         }
         if (stripos($message, 'Unable to update student login account') !== false) {
             return 'Could not update the student login account. Check email/phone uniqueness.';
+        }
+        if (stripos($message, 'foreign key constraint') !== false || stripos($message, '1452') !== false) {
+            return 'Could not save parent/guardian info because a related record is missing. Please try again.';
         }
         // Keep it short and useful for admins without dumping full SQL.
         $short = trim(strtok($message, "\n"));
