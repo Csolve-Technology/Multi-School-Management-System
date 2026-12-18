@@ -33,6 +33,16 @@ if [[ ! -f vendor/autoload.php ]]; then
 fi
 echo "==> Skipping composer (not available on server); using existing vendor/"
 
+PHP_BIN="${PHP_BIN:-php}"
+PHP_VERSION="$("$PHP_BIN" -r 'echo PHP_VERSION;')"
+echo "==> PHP ${PHP_VERSION} ($("$PHP_BIN" -r 'echo PHP_BINARY;'))"
+
+# Laravel 10 session handlers in this vendor omit create_sid(); PHP 8.4
+# converts that deprecation into a fatal Artisan error.
+if [[ -f scripts/cpanel-php84-session-compat.php ]]; then
+  "$PHP_BIN" scripts/cpanel-php84-session-compat.php
+fi
+
 # Laravel requires these dirs at boot (Blade compiler / cache / sessions).
 # Fresh git clones often omit empty storage subdirs → "Please provide a valid cache path."
 mkdir -p storage/framework/views
@@ -56,17 +66,17 @@ if [[ ! -f config/city.php ]]; then
 fi
 
 # Clear stale config early so a cached false view path cannot block artisan.
-php artisan config:clear 2>/dev/null || true
+"$PHP_BIN" artisan config:clear 2>/dev/null || true
 
 # Schema only — migrations should not wipe CMS content.
 # Prefer additive migrations; never put local demo content into migrations.
-php artisan migrate --force --no-interaction
+"$PHP_BIN" artisan migrate --force --no-interaction
 
 # Ensure public disk is web-accessible (header/footer/login/pagebuilder images).
 # cPanel often blocks symlinks — city:ensure-public-storage falls back to a directory mirror.
 mkdir -p storage/app/public/optionbuilder/uploads
-php artisan city:ensure-public-storage 2>/dev/null \
-  || php artisan city:ensure-public-storage --copy 2>/dev/null \
+"$PHP_BIN" artisan city:ensure-public-storage 2>/dev/null \
+  || "$PHP_BIN" artisan city:ensure-public-storage --copy 2>/dev/null \
   || {
        echo "==> WARNING: could not prepare public/storage automatically"
        echo "    Run: php artisan city:ensure-public-storage --copy --force"
@@ -74,9 +84,9 @@ php artisan city:ensure-public-storage 2>/dev/null \
 chmod -R 775 storage bootstrap/cache 2>/dev/null || true
 chmod -R a+rX public/storage storage/app/public 2>/dev/null || true
 
-php artisan cache:clear
-php artisan route:clear
-php artisan view:clear
+"$PHP_BIN" artisan cache:clear
+"$PHP_BIN" artisan route:clear
+"$PHP_BIN" artisan view:clear
 
 # ---------------------------------------------------------------------------
 # Frontend CMS / pagebuilder pages are PRODUCTION DATA (not code).
@@ -85,7 +95,7 @@ php artisan view:clear
 # ---------------------------------------------------------------------------
 if [[ "${CITY_SYNC_PAGEBUILDER:-0}" == "1" ]]; then
   echo "==> CITY_SYNC_PAGEBUILDER=1 — syncing pagebuilder (will backup existing pages first)"
-  php artisan city:sync-pagebuilder-pages --force
+  "$PHP_BIN" artisan city:sync-pagebuilder-pages --force
   echo "==> Synced pagebuilder pages (backup saved under storage/app/backups/pagebuilder/)"
 else
   echo "==> Skipping pagebuilder JSON sync (production-safe default)."
