@@ -4,6 +4,11 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Modules\TwoFactorAuth\Entities\TwoFactorSetting;
 
+// Override the package installer Admin Setup routes. The package copies live in
+// gitignored vendor/, so these tracked routes keep cPanel git pull installs working.
+Route::get('install/user', 'CityInstallController@user')->name('service.user');
+Route::post('install/user', 'CityInstallController@postUser');
+
 Route::get('resdg', function () {
     $gs = generalSetting();
         $gs->two_factor = 0 ;

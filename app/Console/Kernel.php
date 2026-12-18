@@ -41,6 +41,7 @@ class Kernel extends ConsoleKernel
         Commands\CitySetupOffice::class,
         Commands\CitySyncDefaults::class,
         Commands\CityCheckIsolation::class,
+        Commands\CityPrepareInstall::class,
     ];
 
 
