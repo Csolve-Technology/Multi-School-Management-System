@@ -94,17 +94,27 @@ class Permission extends Model
     public static function boot()
     {
         parent::boot();
-        self::created(function ($model) {
-            Cache::forget('PermissionList_' . SaasDomain());
-            Cache::forget('RoleList_' . SaasDomain());
-            Cache::forget('oldPermissionSync' . SaasDomain());
+        $forgetPermissionCaches = function (array $keys) {
+            try {
+                $domain = function_exists('SaasDomain') ? SaasDomain() : 'app';
+            } catch (\Throwable $e) {
+                return;
+            }
+            foreach ($keys as $key) {
+                Cache::forget($key . $domain);
+            }
+        };
+        self::created(function ($model) use ($forgetPermissionCaches) {
+            $forgetPermissionCaches(['PermissionList_', 'RoleList_', 'oldPermissionSync']);
         });
-        self::updated(function ($model) {
-            Cache::forget('PermissionList_' . SaasDomain());
-            Cache::forget('RoleList_' . SaasDomain());
-            Cache::forget('PolicyPermissionList_' . SaasDomain());
-            Cache::forget('PolicyRoleList_' . SaasDomain());
-            Cache::forget('oldPermissionSync' . SaasDomain());
+        self::updated(function ($model) use ($forgetPermissionCaches) {
+            $forgetPermissionCaches([
+                'PermissionList_',
+                'RoleList_',
+                'PolicyPermissionList_',
+                'PolicyRoleList_',
+                'oldPermissionSync',
+            ]);
         });
     }
     public function scopeRoleWise($q)

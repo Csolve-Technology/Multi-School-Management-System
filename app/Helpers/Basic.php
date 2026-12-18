@@ -346,9 +346,10 @@ function sidebar_cache_key ($role_id = null){
 }
 
 function is_role_based_sidebar(){ 
-    if (app()->bound('school_info') && app('school_info')) {
-        return app('school_info')->role_based_sidebar;
-    } 
+    $info = function_exists('schoolConfig') ? schoolConfig() : null;
+    if ($info) {
+        return $info->role_based_sidebar;
+    }
     return false;
 }
 

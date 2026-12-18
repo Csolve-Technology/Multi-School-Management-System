@@ -1577,7 +1577,10 @@ if (!function_exists('schoolConfig')) {
     {
         $schoolId = resolveSettingsSchoolId();
 
-        if (app()->bound('school_info')) {
+        // `bound()` is true as soon as the singleton is registered. Resolving it
+        // here re-enters AppServiceProvider's school_info callback, which calls
+        // schoolConfig() again and overflows the stack during migrate/seed.
+        if (app()->resolved('school_info')) {
             $info = app('school_info');
             if ($info && (int) ($info->school_id ?? 0) === $schoolId) {
                 return $info;

@@ -16,9 +16,11 @@ class AddIsAlumniToPermissionsTable extends Migration
      */
     public function up()
     {
-        Schema::table('permissions', function (Blueprint $table) {
-            $table->tinyInteger('is_alumni')->nullable()->default(0)->after('is_parent');
-        });
+        if (!Schema::hasColumn('permissions', 'is_alumni')) {
+            Schema::table('permissions', function (Blueprint $table) {
+                $table->tinyInteger('is_alumni')->nullable()->default(0)->after('is_parent');
+            });
+        }
     }
 
     /**
