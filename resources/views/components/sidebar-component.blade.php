@@ -29,11 +29,7 @@
         @else
             <a href="{{ url('/') }}" id="admin-dashboard">
         @endif
-        @if (!is_null($school_config->logo))
-            <img src="{{ asset($school_config->logo) }}" alt="logo">
-        @else
-            <img src="{{ asset('public/uploads/settings/logo.png') }}" alt="logo">
-        @endif
+        <img src="{{ asset(function_exists('existingLogoRelativePath') ? existingLogoRelativePath($school_config->logo ?? null) : ($school_config->logo ?: 'public/backEnd/img/logo.png')) }}" alt="logo">
         </a>
         <a id="close_sidebar" class="d-lg-none">
             <i class="ti-close"></i>

@@ -2216,9 +2216,11 @@ if (!function_exists('moduleVersion')) {
     function moduleVersion($module_name)
     {
         $dataPath = 'Modules/' . $module_name . '/' . $module_name . '.json';
-        $strJsonFileContents = file_get_contents($dataPath);
+        $strJsonFileContents = function_exists('safeFileGetContents')
+            ? safeFileGetContents($dataPath, '')
+            : (is_file(base_path($dataPath)) ? (string) @file_get_contents(base_path($dataPath)) : '');
         $array = json_decode($strJsonFileContents, true);
-        $version = $array[$module_name]['versions'][0];
+        $version = $array[$module_name]['versions'][0] ?? '';
         return $version;
     }
 }
@@ -2314,7 +2316,13 @@ if (!function_exists('putEnvConfigration')) {
 
         $value = '"' . $envValue . '"';
         $envFile = app()->environmentFilePath();
+        if (!is_file($envFile)) {
+            return false;
+        }
         $str = file_get_contents($envFile);
+        if ($str === false) {
+            return false;
+        }
 
         $str .= "\n";
         $keyPosition = strpos($str, "{$envKey}=");
@@ -3352,7 +3360,10 @@ if (!function_exists('SaasSchool')) {
         $saas_module = 'Modules/Saas/Providers/SaasServiceProvider.php';
         $subdomain_tenancy = false;
         if (file_exists($saas_module)) {
-            $module_status = json_decode(file_get_contents('modules_statuses.json'), true);
+            $statusesFile = base_path('modules_statuses.json');
+            $module_status = is_file($statusesFile)
+                ? json_decode((string) @file_get_contents($statusesFile), true)
+                : [];
             $subdomain_tenancy = isset($module_status['Saas']) && $module_status['Saas'];
         }
         if (!$subdomain_tenancy) {
@@ -3453,7 +3464,10 @@ if (!function_exists('saasEnv')) {
             $path = ensureChatSettingsFile($domain);
 
 
-            $data = json_decode(file_get_contents($path), true);
+            $raw = function_exists('safeFileGetContents')
+                ? safeFileGetContents($path, '{}')
+                : (is_file($path) ? (string) @file_get_contents($path) : '{}');
+            $data = json_decode($raw, true);
 
             $settings = [];
             if (!empty($data)) {
@@ -4061,8 +4075,15 @@ if (!function_exists('storeCalendarInfo')) {
 if (!function_exists('getYoutubeName')) {
     function getYoutubeName($link)
     {
-        $name = explode('</title>', explode('<title>', file_get_contents($link))[1])[0];
-        return $name;
+        $html = @file_get_contents($link);
+        if ($html === false || $html === '') {
+            return '';
+        }
+        $parts = explode('<title>', $html);
+        if (!isset($parts[1])) {
+            return '';
+        }
+        return explode('</title>', $parts[1])[0] ?? '';
     }
 }
 if (!function_exists('youtubeVideoLinkValidation')) {
@@ -4324,14 +4345,191 @@ if (!function_exists('_trans')) {
     }
 }
 
+if (!function_exists('resolveExistingPublicFile')) {
+    /**
+     * Resolve a stored upload/asset path to an existing readable file.
+     * Accepts absolute paths and the Infix relative forms public/... and uploads/...
+     */
+    function resolveExistingPublicFile(?string $path): ?string
+    {
+        if ($path === null) {
+            return null;
+        }
+
+        $path = trim(str_replace('\\', '/', $path));
+        if ($path === '' || str_starts_with($path, 'data:') || preg_match('#^https?://#i', $path)) {
+            return null;
+        }
+
+        $normalized = ltrim($path, '/');
+        $candidates = [$path, $normalized, base_path($normalized), public_path($normalized)];
+
+        if (str_starts_with($normalized, 'public/')) {
+            $withoutPublic = substr($normalized, 7);
+            $candidates[] = public_path($withoutPublic);
+            $candidates[] = base_path($normalized);
+        } else {
+            $candidates[] = public_path($normalized);
+            $candidates[] = base_path('public/' . $normalized);
+        }
+
+        foreach (array_unique($candidates) as $candidate) {
+            if (is_string($candidate) && $candidate !== '' && @is_file($candidate) && @is_readable($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+}
+
+if (!function_exists('safeFileGetContents')) {
+    /**
+     * Read a file without throwing when it is missing or unreadable.
+     */
+    function safeFileGetContents(?string $path, string $default = '', array $fallbacks = []): string
+    {
+        foreach (array_filter(array_merge([$path], $fallbacks)) as $candidate) {
+            $resolved = resolveExistingPublicFile($candidate);
+            if (!$resolved) {
+                continue;
+            }
+            $contents = @file_get_contents($resolved);
+            if ($contents !== false) {
+                return $contents;
+            }
+        }
+
+        return $default;
+    }
+}
+
+if (!function_exists('ensureDefaultSettingAssets')) {
+    /**
+     * Fresh clones omit gitignored public/uploads files. Copy tracked fallbacks
+     * into public/uploads/settings only when the destination file is absent.
+     * Existing production logos and favicons are never overwritten.
+     */
+    function ensureDefaultSettingAssets(): void
+    {
+        static $done = false;
+        if ($done) {
+            return;
+        }
+        $done = true;
+
+        try {
+            $dir = public_path('uploads/settings');
+            if (!is_dir($dir)) {
+                @mkdir($dir, 0775, true);
+            }
+
+            $map = [
+                'logo.png' => [
+                    public_path('backEnd/img/logo.png'),
+                    public_path('backEnd/login/img/logo.png'),
+                    public_path('theme/edulia/img/logo.png'),
+                ],
+                'favicon.png' => [
+                    public_path('backEnd/img/favicon.png'),
+                    public_path('landing/img/favicon.png'),
+                ],
+            ];
+
+            foreach ($map as $name => $sources) {
+                $dest = $dir . DIRECTORY_SEPARATOR . $name;
+                if (is_file($dest)) {
+                    continue;
+                }
+                foreach ($sources as $src) {
+                    if (is_file($src) && @copy($src, $dest)) {
+                        break;
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            // Missing default branding must never take the site down.
+        }
+    }
+}
+
+if (!function_exists('existingLogoRelativePath')) {
+    function existingLogoRelativePath(?string $preferred = null): string
+    {
+        if (function_exists('ensureDefaultSettingAssets')) {
+            ensureDefaultSettingAssets();
+        }
+
+        $candidates = [];
+        if ($preferred) {
+            $candidates[] = $preferred;
+        } else {
+            try {
+                $settingLogo = optional(generalSetting())->logo;
+                if ($settingLogo) {
+                    $candidates[] = $settingLogo;
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+
+        $candidates = array_merge($candidates, [
+            'public/uploads/settings/logo.png',
+            'public/backEnd/img/logo.png',
+            'public/backEnd/login/img/logo.png',
+            'public/theme/edulia/img/logo.png',
+        ]);
+
+        foreach ($candidates as $candidate) {
+            if ($candidate && resolveExistingPublicFile($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return 'public/backEnd/img/logo.png';
+    }
+}
+
+if (!function_exists('existingFaviconRelativePath')) {
+    function existingFaviconRelativePath(?string $preferred = null): string
+    {
+        if (function_exists('ensureDefaultSettingAssets')) {
+            ensureDefaultSettingAssets();
+        }
+
+        $candidates = [];
+        if ($preferred) {
+            $candidates[] = $preferred;
+        } else {
+            try {
+                $settingFavicon = optional(generalSetting())->favicon;
+                if ($settingFavicon) {
+                    $candidates[] = $settingFavicon;
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+
+        $candidates = array_merge($candidates, [
+            'public/uploads/settings/favicon.png',
+            'public/backEnd/img/favicon.png',
+            'public/landing/img/favicon.png',
+        ]);
+
+        foreach ($candidates as $candidate) {
+            if ($candidate && resolveExistingPublicFile($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return 'public/backEnd/img/favicon.png';
+    }
+}
+
 if (!function_exists('defaultLogo')) {
     function defaultLogo($path)
     {
-        if ($path && file_exists($path)) {
-            return asset($path);
-        } else {
-            return asset('public/uploads/settings/logo.png');
-        }
+        return asset(existingLogoRelativePath($path ?: null));
     }
 }
 
@@ -4695,7 +4893,14 @@ if (!function_exists('envu')) {
             return false;
         }
 
-        $env = file_get_contents(base_path() . '/.env');
+        $envPath = base_path() . '/.env';
+        if (!is_file($envPath)) {
+            return false;
+        }
+        $env = file_get_contents($envPath);
+        if ($env === false) {
+            return false;
+        }
         $env = explode("\n", $env);
         foreach ((array) $data as $key => $value) {
             foreach ($env as $env_key => $env_value) {
@@ -4813,11 +5018,7 @@ if (!function_exists('get_logo')) {
         $generalSetting = generalSetting();
         $logoPath = $generalSetting->logo;
 
-        if (!empty($logoPath) && file_exists(public_path($logoPath))) {
-            return asset($logoPath);
-        } else {
-            return asset('public/uploads/settings/logo.png');
-        }
+        return asset(existingLogoRelativePath($logoPath ?: null));
     }
 }
 

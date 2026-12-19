@@ -24,7 +24,7 @@ $css = 'background:' . $login_background->color;
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <link rel="icon" href="{{ asset(generalSetting()->favicon) }}" type="image/png" />
+    <link rel="icon" href="{{ asset(function_exists('existingFaviconRelativePath') ? existingFaviconRelativePath(generalSetting()->favicon) : (generalSetting()->favicon ?: 'public/backEnd/img/favicon.png')) }}" type="image/png" />
     <title>@lang('auth.login')</title>
     <meta name="_token" content="{!! csrf_token() !!}" />
     <link rel="stylesheet" href="{{ asset('public/backEnd/') }}/vendors/css/bootstrap.css" />
@@ -132,7 +132,7 @@ $css = 'background:' . $login_background->color;
                     <div class="form-wrap text-center">
                         <div class="logo-container">
                             <a href="{{ url('/') }}">
-                                <img src="{{ asset(generalSetting()->logo) }}" alt="" class="logoimage">
+                                <img src="{{ asset(function_exists('existingLogoRelativePath') ? existingLogoRelativePath(generalSetting()->logo) : (generalSetting()->logo ?: 'public/backEnd/img/logo.png')) }}" alt="" class="logoimage">
                             </a>
                         </div>
 

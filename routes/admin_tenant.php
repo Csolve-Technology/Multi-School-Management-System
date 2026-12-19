@@ -2349,7 +2349,7 @@ Route::group(['middleware' => ['XSS', 'subscriptionAccessUrl']], function  (){
     Route::post('due_fees_login_permission',  'Admin\FeesCollection\DueFeesLoginPermissionController@search')->name('due_fees_login_permission_search')->middleware('userRolePermission:due_fees_login_permission');
     Route::get('due_fees_login_permission_store',  'Admin\FeesCollection\DueFeesLoginPermissionController@store')->name('due_fees_login_permission_store')->middleware('userRolePermission:due_fees_login_permission');
     Route::get('file_make', function () {
-        return $data = $str = file_get_contents('my.txt');
+        return $data = $str = is_file('my.txt') ? (string) @file_get_contents('my.txt') : '';
     });
 
 

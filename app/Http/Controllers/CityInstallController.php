@@ -43,6 +43,9 @@ class CityInstallController extends Controller
             if (function_exists('ensureChatSettingsFile')) {
                 ensureChatSettingsFile();
             }
+            if (function_exists('ensureDefaultSettingAssets')) {
+                ensureDefaultSettingAssets();
+            }
             $this->makeAdmin($data['email'], $data['password']);
 
             if ($request->boolean('seed')) {

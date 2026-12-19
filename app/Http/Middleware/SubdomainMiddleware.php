@@ -24,6 +24,12 @@ class SubdomainMiddleware
      */
     public function handle($request, Closure $next)
     {
+        if (function_exists('ensureDefaultSettingAssets')) {
+            ensureDefaultSettingAssets();
+        }
+        if (function_exists('ensureChatSettingsFile')) {
+            ensureChatSettingsFile();
+        }
 
         // City break-glass: bind elevated school only while the audit row is still active.
         // Also rewrite the in-memory Auth user school_id so every Auth::user()->school_id

@@ -119,7 +119,7 @@
                                           
                                             <tr>
                                                 <td>@lang('system_settings.software_version')</td>
-                                                <td>{{@file_get_contents('storage/app/.version')}}</td>
+                                                <td>{{ function_exists('safeFileGetContents') ? safeFileGetContents('storage/app/.version', '') : '' }}</td>
                                             </tr>
                                             <tr>
                                                 <td>@lang('system_settings.check_update')</td>

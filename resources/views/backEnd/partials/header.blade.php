@@ -9,11 +9,12 @@
     <meta charset="utf-8"/>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"/>
-    @if( ! is_null(schoolConfig() ))
-        <link rel="icon" href="{{asset(schoolConfig()->favicon)}}" type="image/png"/>
-    @else
-        <link rel="icon" href="{{asset('public/uploads/settings/favicon.png')}}" type="image/png"/>
-    @endif
+    @php
+        $headerFavicon = function_exists('existingFaviconRelativePath')
+            ? existingFaviconRelativePath(optional(schoolConfig())->favicon)
+            : (optional(schoolConfig())->favicon ?: 'public/backEnd/img/favicon.png');
+    @endphp
+    <link rel="icon" href="{{ asset($headerFavicon) }}" type="image/png"/>
     <title>{{@schoolConfig()->school_name ? @schoolConfig()->school_name : 'Infix Edu ERP'}} |
         @yield('title')
     </title>
@@ -102,11 +103,18 @@ if (empty(color_theme())) {
         @endif
         <input type="hidden" id="demoMode" value="{{ config('app.app_sync') }}">
     @php
-        if (file_exists($generalSetting->logo)) {
-            $tt = file_get_contents(base_path($generalSetting->logo));
-        } else {
-            $tt = file_get_contents(base_path('public/uploads/settings/logo.png'));
+        if (function_exists('ensureDefaultSettingAssets')) {
+            ensureDefaultSettingAssets();
         }
+        $logoFallbacks = [
+            'public/uploads/settings/logo.png',
+            'public/backEnd/img/logo.png',
+            'public/backEnd/login/img/logo.png',
+            'public/theme/edulia/img/logo.png',
+        ];
+        $tt = function_exists('safeFileGetContents')
+            ? safeFileGetContents($generalSetting->logo ?? null, '', $logoFallbacks)
+            : '';
     @endphp
 <input type="text" hidden value="{{ base64_encode($tt) }}" id="logo_img">
 <input type="text" hidden value="{{ $generalSetting->school_name }}" id="logo_title">

@@ -24,7 +24,8 @@ class GoogleFCMTokenSMSService
             $this->createCredentialsFile();
         }
 
-        $this->credentials = json_decode(file_get_contents($filePath), true);
+        $raw = is_file($filePath) ? @file_get_contents($filePath) : false;
+        $this->credentials = $raw === false ? [] : (json_decode($raw, true) ?: []);
     }
     protected function createCredentialsFile()
     {

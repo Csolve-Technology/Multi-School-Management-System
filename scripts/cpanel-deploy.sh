@@ -54,6 +54,7 @@ mkdir -p bootstrap/cache
 mkdir -p storage/app/public/optionbuilder/uploads
 mkdir -p storage/app/backups/pagebuilder
 mkdir -p storage/app/chat
+mkdir -p public/uploads/settings
 chmod -R 775 storage bootstrap/cache 2>/dev/null || true
 
 # City helpers must exist on disk (autoload may be stale without composer).

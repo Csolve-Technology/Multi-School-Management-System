@@ -36,6 +36,12 @@ class AppServiceProvider extends ServiceProvider
         SmStudent::observe(SmStudentObserver::class);
 
         try{
+            if (function_exists('ensureDefaultSettingAssets')) {
+                ensureDefaultSettingAssets();
+            }
+            if (function_exists('ensureChatSettingsFile')) {
+                ensureChatSettingsFile();
+            }
             Paginator::useBootstrapFour();
             Builder::defaultStringLength(191);
     

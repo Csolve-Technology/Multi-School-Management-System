@@ -5,11 +5,12 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
-        @if( ! is_null(schoolConfig() ))
-            <link rel="icon" href="{{asset(schoolConfig()->favicon)}}" type="image/png"/>
-        @else
-            <link rel="icon" href="{{asset('public/uploads/settings/favicon.png')}}" type="image/png"/>
-        @endif
+        @php
+            $siteFavicon = function_exists('existingFaviconRelativePath')
+                ? existingFaviconRelativePath(optional(schoolConfig())->favicon)
+                : (optional(schoolConfig())->favicon ?: 'public/backEnd/img/favicon.png');
+        @endphp
+        <link rel="icon" href="{{ asset($siteFavicon) }}" type="image/png"/>
         @if( !empty($page->title) )
             <title>{{ $page->title }} </title>
         @endif

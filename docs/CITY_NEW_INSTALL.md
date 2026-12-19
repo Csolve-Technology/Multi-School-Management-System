@@ -137,6 +137,7 @@ Then `php artisan config:clear`.
 | Installer: database has existing tables | Artisan migrate already created schema | Empty **only** a new throwaway DB, or tick Force Delete on that new DB |
 | Admin Setup **Opps / 500** | Package installer lives in gitignored `vendor/` | Pull latest code so `/install/user` uses `CityInstallController`; or run `city:prepare-install` then retry |
 | Homepage 500: `storage/app/chat/default_settings.json` missing | Fresh clone has no chat JSON | `php artisan city:ensure-runtime-storage` then reload |
+| Admin 500: `public/uploads/settings/logo.png` missing | Fresh clone omits gitignored uploads | Pull latest code; the app uses a tracked fallback logo and copies it only if the destination file is absent |
 | `/install/user` 404 after a failed Admin Setup | Temp install flag missing or DB connection failed | Confirm `.env` DB settings, then reopen `/install` |
 | PHP `create_sid()` fatal | Host is on PHP 8.4 with older Laravel session handlers | Switch to PHP 8.3 or run `php scripts/cpanel-php84-session-compat.php` |
 
@@ -150,4 +151,5 @@ Then `php artisan config:clear`.
 - never wipes tables
 - never syncs pagebuilder JSON unless `CITY_SYNC_PAGEBUILDER=1`
 - creates `storage/app/chat/default_settings.json` only when that file is absent
-- leaves existing `*_settings.json` school files unchanged
+- copies a default logo/favicon into `public/uploads/settings` only when those files are absent
+- leaves existing `*_settings.json` school files and uploaded logos unchanged

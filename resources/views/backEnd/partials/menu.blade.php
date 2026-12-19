@@ -32,11 +32,7 @@
             <div class="header_iner d-flex justify-content-between align-items-center">
                 <div class="small_logo_crm d-lg-none">
                     <a href="#">
-                        @if (!is_null($generalSetting->logo))
-                            <img src="{{ asset($generalSetting->logo) }}" alt="logo">
-                        @else
-                            <img src="{{ asset('public/uploads/settings/logo.png') }}" alt="logo">
-                        @endif
+                        <img src="{{ asset(function_exists('existingLogoRelativePath') ? existingLogoRelativePath($generalSetting->logo ?? null) : ($generalSetting->logo ?: 'public/backEnd/img/logo.png')) }}" alt="logo">
                     </a>
                 </div>
                 <div id="sidebarCollapse" class="sidebar_icon  d-lg-none">
