@@ -588,6 +588,47 @@ if (!function_exists('cityRoleId')) {
     }
 }
 
+if (!function_exists('ensureCityOfficerRole')) {
+    /**
+     * InfixRole blocks mass assignment, so firstOrCreate() fails on a fresh install
+     * when the City Education Officer role does not exist yet.
+     */
+    function ensureCityOfficerRole(): ?InfixRole
+    {
+        if (!class_exists(InfixRole::class) || !Schema::hasTable('infix_roles')) {
+            return null;
+        }
+
+        $name = config('city.city_role_name', 'City Education Officer');
+        $role = InfixRole::where('name', $name)->first();
+        if ($role) {
+            return $role;
+        }
+
+        $schoolId = 1;
+        if (Schema::hasTable('sm_schools')) {
+            $configured = function_exists('cityPlatformSchoolId') ? (int) cityPlatformSchoolId() : 1;
+            if ($configured && \App\SmSchool::where('id', $configured)->exists()) {
+                $schoolId = $configured;
+            } elseif (!\App\SmSchool::where('id', 1)->exists()) {
+                $schoolId = (int) (\App\SmSchool::orderBy('id')->value('id') ?: 1);
+            }
+        }
+
+        $role = new InfixRole();
+        $role->name = $name;
+        $role->type = 'System';
+        $role->active_status = 1;
+        $role->is_saas = 0;
+        $role->school_id = $schoolId;
+        $role->created_by = 1;
+        $role->updated_by = 1;
+        $role->save();
+
+        return $role;
+    }
+}
+
 if (!function_exists('cityBreakGlassRoleId')) {
     /** School Admin role used while a city officer is inside a school. */
     function cityBreakGlassRoleId(): int

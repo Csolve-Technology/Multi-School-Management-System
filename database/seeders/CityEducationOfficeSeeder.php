@@ -7,7 +7,6 @@ use App\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\RolePermission\Entities\InfixRole;
 
 class CityEducationOfficeSeeder extends Seeder
 {
@@ -18,17 +17,8 @@ class CityEducationOfficeSeeder extends Seeder
             ['active_status' => 1, 'parent_id' => null]
         );
 
-        if (class_exists(InfixRole::class)) {
-            InfixRole::firstOrCreate(
-                ['name' => config('city.city_role_name', 'City Education Officer'), 'school_id' => 1],
-                [
-                    'type' => 'System',
-                    'active_status' => 1,
-                    'is_saas' => 0,
-                    'created_by' => 1,
-                    'updated_by' => 1,
-                ]
-            );
+        if (function_exists('ensureCityOfficerRole')) {
+            ensureCityOfficerRole();
         }
 
         // Attach platform superadmin users to the city org when present

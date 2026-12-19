@@ -138,6 +138,7 @@ Then `php artisan config:clear`.
 | Admin Setup **Opps / 500** | Package installer lives in gitignored `vendor/` | Pull latest code so `/install/user` uses `CityInstallController`; or run `city:prepare-install` then retry |
 | Homepage 500: `storage/app/chat/default_settings.json` missing | Fresh clone has no chat JSON | `php artisan city:ensure-runtime-storage` then reload |
 | Admin 500: `public/uploads/settings/logo.png` missing | Fresh clone omits gitignored uploads | Pull latest code; the app uses a tracked fallback logo and copies it only if the destination file is absent |
+| `city:setup-office` fails with `Add [name] to fillable property` | Fresh install has no City Education Officer role, and `InfixRole` blocks mass assignment | Pull latest code and run `city:setup-office` again; the organization row from the first attempt is reused |
 | `/install/user` 404 after a failed Admin Setup | Temp install flag missing or DB connection failed | Confirm `.env` DB settings, then reopen `/install` |
 | PHP `create_sid()` fatal | Host is on PHP 8.4 with older Laravel session handlers | Switch to PHP 8.3 or run `php scripts/cpanel-php84-session-compat.php` |
 

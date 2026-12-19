@@ -12,7 +12,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
-use Modules\RolePermission\Entities\InfixRole;
 
 /**
  * Gives the City Education Office its own tenant so no real school has to double
@@ -43,19 +42,8 @@ class CitySetupOffice extends Command
         );
         $this->info("Organization ready: id={$org->id} ({$org->name})");
 
-        $role = null;
-        if (class_exists(InfixRole::class)) {
-            $role = InfixRole::firstOrCreate(
-                ['name' => config('city.city_role_name', 'City Education Officer')],
-                [
-                    'type' => 'System',
-                    'active_status' => 1,
-                    'is_saas' => 0,
-                    'school_id' => cityPlatformSchoolId(),
-                    'created_by' => 1,
-                    'updated_by' => 1,
-                ]
-            );
+        $role = function_exists('ensureCityOfficerRole') ? ensureCityOfficerRole() : null;
+        if ($role) {
             $this->info("Role ready: id={$role->id} ({$role->name})");
         }
 
