@@ -42,6 +42,7 @@ class Kernel extends ConsoleKernel
         Commands\CitySyncDefaults::class,
         Commands\CityCheckIsolation::class,
         Commands\CityPrepareInstall::class,
+        Commands\CityEnsureRuntimeStorage::class,
     ];
 
 

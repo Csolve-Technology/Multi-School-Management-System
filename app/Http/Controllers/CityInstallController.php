@@ -40,6 +40,9 @@ class CityInstallController extends Controller
 
         try {
             $this->runPendingMigrations();
+            if (function_exists('ensureChatSettingsFile')) {
+                ensureChatSettingsFile();
+            }
             $this->makeAdmin($data['email'], $data['password']);
 
             if ($request->boolean('seed')) {

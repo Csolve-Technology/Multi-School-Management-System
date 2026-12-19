@@ -68,16 +68,22 @@ class DatatableQueryController extends Controller
             return view('backEnd.studentInformation.student_details', compact('classes', 'class_id', 'name', 'roll_no', 'sessions', 'section', 'academic_year','data'));
         }
         if ($request->ajax()) {
+            $this->prepareDatatableExportAll($request);
+            $exportAll = $request->boolean('export_all') || (string) $request->input('length') === '-1';
+            $isUniversity = moduleStatusCheck('University');
+            $canAssignClass = userPermission('student.assign-class') === true;
+            $canEditStudent = userPermission('student_edit') === true;
+            $canDisableStudent = userPermission('disabled_student') === true;
             $records = StudentRecord::query();
             $records->where('is_promote', 0)->where('school_id',auth()->user()->school_id);
-            $records->when(moduleStatusCheck('University') && $request->filled('un_academic_id'), function ($u_query) use ($request) {
+            $records->when($isUniversity && $request->filled('un_academic_id'), function ($u_query) use ($request) {
                 $u_query->where('un_academic_id', $request->un_academic_id);
                 }, function ($query) use ($request) {
                     $query->when($request->academic_year, function ($query) use ($request) {
                     $query->where('academic_id', $request->academic_year);
                     });
             })
-            ->when(moduleStatusCheck('University') && $request->filled('un_faculty_id'), function ($u_query) use ($request) {
+            ->when($isUniversity && $request->filled('un_faculty_id'), function ($u_query) use ($request) {
                 $u_query->where('un_faculty_id', $request->un_faculty_id);
             }, function ($query) use ($request) {
                 $query->when($request->class, function ($query) use ($request) {
@@ -85,22 +91,22 @@ class DatatableQueryController extends Controller
                 });
             })
             
-            ->when(moduleStatusCheck('University') && $request->filled('un_department_id'), function ($u_query) use ($request) {
+            ->when($isUniversity && $request->filled('un_department_id'), function ($u_query) use ($request) {
                 $u_query->where('un_department_id', $request->un_department_id);
             }, function ($query) use ($request) {
                 $query->when($request->section, function ($query) use ($request) {
                     $query->where('section_id', $request->section);
                 });
             })
-            ->when(!$request->academic_year && moduleStatusCheck('University')==false, function ($query) use ($request) {
+            ->when(!$request->academic_year && $isUniversity == false, function ($query) use ($request) {
                 $query->where('academic_id', getAcademicId());
             })
             
-            ->when( moduleStatusCheck('University') && $request->filled('un_session_id'), function ($query) use ($request) {
+            ->when($isUniversity && $request->filled('un_session_id'), function ($query) use ($request) {
                 $query->where('un_session_id', $request->un_session_id);
             })
             
-            ->when( moduleStatusCheck('University') && $request->filled('un_semester_label_id'), function ($query) use ($request) {
+            ->when($isUniversity && $request->filled('un_semester_label_id'), function ($query) use ($request) {
                 $query->where('un_semester_label_id', $request->un_semester_label_id);
             });
             
@@ -118,19 +124,22 @@ class DatatableQueryController extends Controller
                                 }))
                                 ->when($request->name, function ($query) use ($request) {
                                     $query->where('full_name', 'like', '%' . $request->name . '%');
+                                })
+                                ->when($request->filled('roll_no'), function ($query) use ($request) {
+                                    $query->where('roll_no', 'like', '%' . $request->roll_no . '%');
                                 });
 
                              
 
-            $students = SmStudent::with(['gender', 'studentRecords' => function ($q) use ($request) {
-                return $q->when(moduleStatusCheck('University') && $request->filled('un_academic_id'), function ($u_query) use ($request) {
+            $students = SmStudent::with(['gender', 'studentRecords' => function ($q) use ($request, $isUniversity) {
+                return $q->when($isUniversity && $request->filled('un_academic_id'), function ($u_query) use ($request) {
                         $u_query->where('un_academic_id', $request->un_academic_id);
                     }, function ($query) use ($request) {
                        $query->when($request->academic_year, function ($query) use ($request) {
                             $query->where('academic_id', $request->academic_year);
                         });
                     })
-                    ->when(moduleStatusCheck('University') && $request->filled('un_faculty_id'), function ($u_query) use ($request) {
+                    ->when($isUniversity && $request->filled('un_faculty_id'), function ($u_query) use ($request) {
                         $u_query->where('un_faculty_id', $request->un_faculty_id);
                     }, function ($query) use ($request) {
                         $query->when($request->class, function ($query) use ($request) {
@@ -138,7 +147,7 @@ class DatatableQueryController extends Controller
                         });
                     })
 
-                    ->when(moduleStatusCheck('University') && $request->filled('un_department_id'), function ($u_query) use ($request) {
+                    ->when($isUniversity && $request->filled('un_department_id'), function ($u_query) use ($request) {
                         $u_query->where('un_department_id', $request->un_department_id);
                     }, function ($query) use ($request) {
                         $query->when($request->section, function ($query) use ($request) {
@@ -146,7 +155,7 @@ class DatatableQueryController extends Controller
                         });
                     })
                     ->where('is_promote', 0)
-                    ->when(!$request->academic_year && moduleStatusCheck('University')==false, function ($query) use ($request) {
+                    ->when(!$request->academic_year && $isUniversity == false, function ($query) use ($request) {
                         $query->where('academic_id', getAcademicId());
                     });
 
@@ -188,7 +197,7 @@ class DatatableQueryController extends Controller
                 // Same name order used by StudentRollNumberService (alphabetical → roll 1..N)
                 $all_students = $this->applyStudentNameOrder($all_students, $request);
 
-            return Datatables::of($all_students)
+            $studentTable = Datatables::of($all_students)
                 ->addIndexColumn()
                 ->orderColumn('full_name', function ($query, $order) {
                     $dir = strtolower((string) $order) === 'desc' ? 'desc' : 'asc';
@@ -205,55 +214,64 @@ class DatatableQueryController extends Controller
                 })
                
 
-                ->addColumn('full_name', function ($row) {
+                ->addColumn('full_name', function ($row) use ($exportAll) {
+                    if ($exportAll) {
+                        return trim($row->first_name . ' ' . $row->last_name);
+                    }
                     $full_name_link = '<a target="_blank" href="'. route('student_view', [$row->id]) . '">' . $row->first_name .' '. $row->last_name . '</a>';
                     return $full_name_link;
                 })
                 
-                ->addColumn('mobile', function ($row) {
+                ->addColumn('mobile', function ($row) use ($exportAll) {
+                    if ($exportAll) {
+                        return $row->mobile;
+                    }
                     $mobile = '<a href="tel:'.$row->mobile.'">' .$row->mobile. '</a>';
                     return $mobile;
                 })
 
 
-                ->addColumn('semester_label', function ($row) use ($request) {
+                ->addColumn('semester_label', function ($row) use ($isUniversity) {
                     $semester_label=[];
                     foreach ($row->studentRecords as $label) {
-                        if (moduleStatusCheck('University')) {
-                            $semester_label[] = $label->unSemesterLabel->name;
+                        if ($isUniversity) {
+                            $semester_label[] = optional($label->unSemesterLabel)->name;
                         }
                     }
                     return $semester_label;
                 })
 
-                ->addColumn('class_sec', function ($row) use ($request) {
+                ->addColumn('class_sec', function ($row) use ($isUniversity) {
                     $class_sec=[];
                     foreach ($row->studentRecords as $classSec) {
-                        if (moduleStatusCheck('University')) {
-                            $class_sec[] = $classSec->unFaculty->name.'('. $classSec->unDepartment->name .')';
+                        if ($isUniversity) {
+                            $class_sec[] = optional($classSec->unFaculty)->name.'('. optional($classSec->unDepartment)->name .')';
                         } else {
-                            $class_sec[] = $classSec->class->class_name.'('. $classSec->section->section_name .')';
+                            $class_sec[] = optional($classSec->class)->class_name.'('. optional($classSec->section)->section_name .')';
                         }
                     }
 
                     return implode(', ', $class_sec);
                 })
 
-                ->addColumn('action', function ($row) {
-                    $langName = (moduleStatusCheck('University')) ? app('translator')->get('university::un.assign_faculty_department') : app('translator')->get('student.assign_class') ;
+                ->addColumn('action', function ($row) use ($exportAll, $isUniversity, $canAssignClass, $canEditStudent, $canDisableStudent) {
+                    if ($exportAll) {
+                        return '';
+                    }
+                    $langName = $isUniversity ? app('translator')->get('university::un.assign_faculty_department') : app('translator')->get('student.assign_class') ;
                     $btn = '<div class="dropdown CRM_dropdown">
                                     <button type="button" class="btn dropdown-toggle" data-toggle="dropdown">' . app('translator')->get('common.select') . '</button>
 
                                     <div class="dropdown-menu dropdown-menu-right">'
-                        .(userPermission('student.assign-class') === true ? '<a class="dropdown-item" target="_blank" href="' . route('student.assign-class', [$row->id]) . '">' . $langName . '</a>' :'')
+                        .($canAssignClass ? '<a class="dropdown-item" target="_blank" href="' . route('student.assign-class', [$row->id]) . '">' . $langName . '</a>' :'')
 
-                        .((userPermission('student.assign-class') === true && moduleStatusCheck('University')) ?
+                        .(($canAssignClass && $isUniversity) ?
                         '<a class="dropdown-item" target="_blank" href="' . route('student_view', [$row->id,'assign_subject']) . '">' .  app('translator')->get('university::un.assign_subject') . '</a>' :'')
 
                         .'<a class="dropdown-item" target="_blank" href="' . route('student_view', [$row->id]) . '">' . app('translator')->get('common.view') . '</a>' .
-                        (userPermission('student_edit') === true ? '<a class="dropdown-item" href="' . route('student_edit', [$row->id]) . '">' . app('translator')->get('common.edit') . '</a>' : '') .
+                        ($canEditStudent ? '<a class="dropdown-item" href="' . route('student_edit', [$row->id]) . '">' . app('translator')->get('common.edit') . '</a>' : '') .
 
-                        (userPermission('disabled_student') === true ? (Config::get('app.app_sync') ? '<span  data-toggle="tooltip" title="Disabled For Demo "><a  class="dropdown-item" href="#"  >' . app('translator')->get('common.disable') . '</a></span>' :
+                        ($canDisableStudent ? (Config::get('app.app_sync') ? '<span  data-toggle="tooltip" title="Disabled For Demo "><a  class="dropdown-item" href="#"  >' . app('translator')->get('common.disable') . '</a></span>' :
                             '<a onclick="deleteId(' . $row->id . ');" class="dropdown-item" href="#" data-toggle="modal" data-target="#deleteStudentModal" data-id="' . $row->id . '"  >' . app('translator')->get('common.disable') . '</a>') : '') .
 
                         '</div>
@@ -261,8 +279,13 @@ class DatatableQueryController extends Controller
 
                     return $btn;
                 })
-                ->rawColumns(['action','full_name', 'mobile', 'dob','class_sec','full_name', 'mobile', 'dob','class_sec'])
-                ->make(true);
+                ->rawColumns(['action','full_name', 'mobile', 'dob','class_sec','full_name', 'mobile', 'dob','class_sec']);
+
+            if (!empty($exportAll)) {
+                $studentTable->skipPaging();
+            }
+
+            return $studentTable->make(true);
         }
         return view('backEnd.studentInformation.students');
     }
@@ -501,6 +524,7 @@ class DatatableQueryController extends Controller
     public function getStaffList(Request $request)
     {  
         try {
+            $this->prepareDatatableExportAll($request);
             if (Auth::user()->role_id == 1) {
                 $staffs = SmStaff::query();
                 
@@ -557,7 +581,7 @@ class DatatableQueryController extends Controller
                 ]);
             }
 
-            return Datatables::of($staffs)
+            $staffTable = Datatables::of($staffs)
                 ->addIndexColumn()
                 ->addColumn('switch', function ($row) {
                     if (Auth::user()->id != $row->user_id || Auth::user()->role_id != 1) {
@@ -587,8 +611,13 @@ class DatatableQueryController extends Controller
 
                     return $btn;
                 })
-                ->rawColumns(['action', 'switch'])
-                ->make(true);
+                ->rawColumns(['action', 'switch']);
+
+            if ($request->boolean('export_all') || (string) $request->input('length') === '-1') {
+                $staffTable->skipPaging();
+            }
+
+            return $staffTable->make(true);
 
            
         } catch (\Throwable $th) {
@@ -2038,6 +2067,22 @@ class DatatableQueryController extends Controller
         $dir = strtolower($direction) === 'desc' ? 'DESC' : 'ASC';
 
         return "LOWER(TRIM(CONCAT(IFNULL(sm_students.first_name, ''), ' ', IFNULL(sm_students.last_name, '')))) {$dir}";
+    }
+
+    /**
+     * When exporting, DataTables server-side pages only the current page.
+     * export_all / length=-1 returns the full filtered dataset.
+     */
+    private function prepareDatatableExportAll(Request $request): void
+    {
+        if ($request->boolean('export_all') || (string) $request->input('length') === '-1') {
+            $request->merge([
+                'start' => 0,
+                'length' => -1,
+                'export_all' => 1,
+            ]);
+            @set_time_limit(180);
+        }
     }
     }
 

@@ -53,6 +53,7 @@ mkdir -p storage/logs
 mkdir -p bootstrap/cache
 mkdir -p storage/app/public/optionbuilder/uploads
 mkdir -p storage/app/backups/pagebuilder
+mkdir -p storage/app/chat
 chmod -R 775 storage bootstrap/cache 2>/dev/null || true
 
 # City helpers must exist on disk (autoload may be stale without composer).
@@ -83,6 +84,8 @@ mkdir -p storage/app/public/optionbuilder/uploads
      }
 chmod -R 775 storage bootstrap/cache 2>/dev/null || true
 chmod -R a+rX public/storage storage/app/public 2>/dev/null || true
+
+"$PHP_BIN" artisan city:ensure-runtime-storage 2>/dev/null || true
 
 "$PHP_BIN" artisan cache:clear
 "$PHP_BIN" artisan route:clear

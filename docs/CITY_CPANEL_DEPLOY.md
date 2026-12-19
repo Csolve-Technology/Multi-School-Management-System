@@ -1,5 +1,8 @@
 # City Platform — cPanel Deployment with Subdomains
 
+**New empty installs and existing live sites share this repo.**  
+Use [`CITY_NEW_INSTALL.md`](CITY_NEW_INSTALL.md) for a fresh database. On an already-running production site, only `git pull` + `scripts/cpanel-deploy.sh`. Do not open `/install` and do not wipe tables.
+
 Target layout (example domain `cityedu.et` — replace with yours):
 
 | Host | Tenant | Purpose |

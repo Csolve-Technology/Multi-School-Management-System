@@ -3411,6 +3411,38 @@ if (!function_exists('SaasDomain')) {
     }
 }
 
+if (!function_exists('ensureChatSettingsFile')) {
+    /**
+     * Fresh installs often have no storage/app/chat files because that folder is
+     * gitignored. Create the default JSON if missing and copy it only when the
+     * school file does not already exist. Existing production files are left alone.
+     */
+    function ensureChatSettingsFile(?string $domain = null): string
+    {
+        $dir = storage_path('app/chat');
+        if (!is_dir($dir)) {
+            mkdir($dir, 0775, true);
+        }
+
+        $default = $dir . DIRECTORY_SEPARATOR . 'default_settings.json';
+        if (!file_exists($default)) {
+            file_put_contents($default, "{}\n");
+        }
+
+        if ($domain === null || $domain === '') {
+            return $default;
+        }
+
+        $prefix = strtolower(str_replace(' ', '_', $domain));
+        $path = $dir . DIRECTORY_SEPARATOR . $prefix . '_settings.json';
+        if (!file_exists($path)) {
+            copy($default, $path);
+        }
+
+        return $path;
+    }
+}
+
 if (!function_exists('saasEnv')) {
     function saasEnv($value, $default = null)
     {
@@ -3418,11 +3450,7 @@ if (!function_exists('saasEnv')) {
         try {
 
             $domain = SaasDomain();
-            $settings_prefix = Str::lower(str_replace(' ', '_', $domain));
-            $path = storage_path('app/chat/' . $settings_prefix . '_settings.json');
-            if (!file_exists($path)) {
-                copy(storage_path('app/chat/default_settings.json'), $path);
-            }
+            $path = ensureChatSettingsFile($domain);
 
 
             $data = json_decode(file_get_contents($path), true);

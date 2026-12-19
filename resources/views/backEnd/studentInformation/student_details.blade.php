@@ -196,9 +196,11 @@
 
 @include('backEnd.partials.data_table_js')
 @include('backEnd.partials.server_side_datatable')
+@include('backEnd.partials.datatable_export_all')
 
 @push('script')
     <script>
+        window.dtExportAllUrl = "{{ url('student-list-datatable') }}";
         $(document).ready(function() {
             $('.data-table').DataTable({
                 processing: true,
@@ -206,18 +208,18 @@
                 order: [[1, 'asc']],
                 "ajax": $.fn.dataTable.pipeline({
                     url: "{{ url('student-list-datatable') }}",
-                    data: {
-                        academic_year: $('#academic_id').val(),
-                        class: $('#class').val(),
-                        section: $('#section').val(),
-                        roll_no: $('#roll').val(),
-                        name: $('#name').val(),
-                        un_session_id: $('#un_session').val(),
-                        un_academic_id: $('#un_academic').val(),
-                        un_faculty_id: $('#un_faculty').val(),
-                        un_department_id: $('#un_department').val(),
-                        un_semester_label_id: $('#un_semester_label').val(),
-                        un_section_id: $('#un_section').val(),
+                    data: function (d) {
+                        d.academic_year = $('#academic_id').val();
+                        d.class = $('#class').val();
+                        d.section = $('#section').val();
+                        d.roll_no = $('#roll').val();
+                        d.name = $('#name').val();
+                        d.un_session_id = $('#un_session').val();
+                        d.un_academic_id = $('#un_academic').val();
+                        d.un_faculty_id = $('#un_faculty').val();
+                        d.un_department_id = $('#un_department').val();
+                        d.un_semester_label_id = $('#un_semester_label').val();
+                        d.un_section_id = $('#un_section').val();
                     },
                     pages: "{{ generalSetting()->ss_page_load }}" // number of pages to cache
                 }),
@@ -296,8 +298,24 @@
                         text: '<i class="fa fa-files-o"></i>',
                         title: $("#logo_title").val(),
                         titleAttr: window.jsLang('copy_table'),
-                        exportOptions: {
-                            columns: ':visible:not(.not-export-col)'
+                        exportUrl: "{{ url('student-list-datatable') }}",
+                        exportData: function () {
+                            return {
+                                academic_year: $('#academic_id').val(),
+                                class: $('#class').val(),
+                                section: $('#section').val(),
+                                roll_no: $('#roll').val(),
+                                name: $('#name').val(),
+                                un_session_id: $('#un_session').val(),
+                                un_academic_id: $('#un_academic').val(),
+                                un_faculty_id: $('#un_faculty').val(),
+                                un_department_id: $('#un_department').val(),
+                                un_semester_label_id: $('#un_semester_label').val(),
+                                un_section_id: $('#un_section').val()
+                            };
+                        },
+                        action: function (e, dt, button, config) {
+                            window.exportServerSideDataTable(e, dt, button, config, 'copy');
                         },
                     },
                     {
@@ -306,16 +324,48 @@
                         titleAttr: window.jsLang('export_to_excel'),
                         title: $("#logo_title").val(),
                         margin: [10, 10, 10, 0],
-                        exportOptions: {
-                            columns: ':visible:not(.not-export-col)'
+                        exportUrl: "{{ url('student-list-datatable') }}",
+                        exportData: function () {
+                            return {
+                                academic_year: $('#academic_id').val(),
+                                class: $('#class').val(),
+                                section: $('#section').val(),
+                                roll_no: $('#roll').val(),
+                                name: $('#name').val(),
+                                un_session_id: $('#un_session').val(),
+                                un_academic_id: $('#un_academic').val(),
+                                un_faculty_id: $('#un_faculty').val(),
+                                un_department_id: $('#un_department').val(),
+                                un_semester_label_id: $('#un_semester_label').val(),
+                                un_section_id: $('#un_section').val()
+                            };
+                        },
+                        action: function (e, dt, button, config) {
+                            window.exportServerSideDataTable(e, dt, button, config, 'excel');
                         },
                     },
                     {
                         extend: "csvHtml5",
                         text: '<i class="fa fa-file-text-o"></i>',
                         titleAttr: window.jsLang('export_to_csv'),
-                        exportOptions: {
-                            columns: ':visible:not(.not-export-col)'
+                        exportUrl: "{{ url('student-list-datatable') }}",
+                        exportData: function () {
+                            return {
+                                academic_year: $('#academic_id').val(),
+                                class: $('#class').val(),
+                                section: $('#section').val(),
+                                roll_no: $('#roll').val(),
+                                name: $('#name').val(),
+                                un_session_id: $('#un_session').val(),
+                                un_academic_id: $('#un_academic').val(),
+                                un_faculty_id: $('#un_faculty').val(),
+                                un_department_id: $('#un_department').val(),
+                                un_semester_label_id: $('#un_semester_label').val(),
+                                un_section_id: $('#un_section').val()
+                            };
+                        },
+                        action: function (e, dt, button, config) {
+                            window.exportServerSideDataTable(e, dt, button, config, 'csv');
                         },
                     },
                     {
@@ -323,9 +373,6 @@
                         text: '<i class="fa fa-file-pdf-o"></i>',
                         title: $("#logo_title").val(),
                         titleAttr: window.jsLang('export_to_pdf'),
-                        exportOptions: {
-                            columns: ':visible:not(.not-export-col)'
-                        },
                         orientation: "landscape",
                         pageSize: "A4",
                         margin: [0, 0, 0, 12],
@@ -342,14 +389,49 @@
                                 font: 'DejaVuSans'
                             }
                         },
+                        exportUrl: "{{ url('student-list-datatable') }}",
+                        exportData: function () {
+                            return {
+                                academic_year: $('#academic_id').val(),
+                                class: $('#class').val(),
+                                section: $('#section').val(),
+                                roll_no: $('#roll').val(),
+                                name: $('#name').val(),
+                                un_session_id: $('#un_session').val(),
+                                un_academic_id: $('#un_academic').val(),
+                                un_faculty_id: $('#un_faculty').val(),
+                                un_department_id: $('#un_department').val(),
+                                un_semester_label_id: $('#un_semester_label').val(),
+                                un_section_id: $('#un_section').val()
+                            };
+                        },
+                        action: function (e, dt, button, config) {
+                            window.exportServerSideDataTable(e, dt, button, config, 'pdf');
+                        },
                     },
                     {
                         extend: "print",
                         text: '<i class="fa fa-print"></i>',
                         titleAttr: window.jsLang('print'),
                         title: $("#logo_title").val(),
-                        exportOptions: {
-                            columns: ':visible:not(.not-export-col)'
+                        exportUrl: "{{ url('student-list-datatable') }}",
+                        exportData: function () {
+                            return {
+                                academic_year: $('#academic_id').val(),
+                                class: $('#class').val(),
+                                section: $('#section').val(),
+                                roll_no: $('#roll').val(),
+                                name: $('#name').val(),
+                                un_session_id: $('#un_session').val(),
+                                un_academic_id: $('#un_academic').val(),
+                                un_faculty_id: $('#un_faculty').val(),
+                                un_department_id: $('#un_department').val(),
+                                un_semester_label_id: $('#un_semester_label').val(),
+                                un_section_id: $('#un_section').val()
+                            };
+                        },
+                        action: function (e, dt, button, config) {
+                            window.exportServerSideDataTable(e, dt, button, config, 'print');
                         },
                     },
                     {

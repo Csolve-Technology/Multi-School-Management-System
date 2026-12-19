@@ -225,20 +225,22 @@
 
 @include('backEnd.partials.data_table_js')
 @include('backEnd.partials.server_side_datatable')
+@include('backEnd.partials.datatable_export_all')
 @push('script')  
 
 <script>
+   window.dtExportAllUrl = "{{ route('staff_directory_ajax') }}";
    $(document).ready(function() {
        $('.data-table').DataTable({
                      processing: true,
                      serverSide: true,
                      "ajax": $.fn.dataTable.pipeline( {
                            url: "{{route('staff_directory_ajax')}}",
-                           data: { 
-                            role_id  : $('#role_id').val(),
-                            staff_no : $('#staff_no').val(),
-                            staff_name : $('#staff_name').val()
-                            },
+                           data: function (d) {
+                            d.role_id = $('select[name="role_id"]').val() || $('#role_id').val();
+                            d.staff_no = $('input[name="staff_no"]').not('[type="hidden"]').val() || $('#staff_no').val();
+                            d.staff_name = $('input[name="staff_name"]').not('[type="hidden"]').val() || $('#staff_name').val();
+                           },
                            pages: "{{generalSetting()->ss_page_load}}" // number of pages to cache
                            
                        } ),
@@ -269,8 +271,16 @@
                             text: '<i class="fa fa-files-o"></i>',
                             title: $("#logo_title").val(),
                             titleAttr: window.jsLang('copy_table'),
-                            exportOptions: {
-                                columns: ':visible:not(.not-export-col)'
+                            exportUrl: "{{ route('staff_directory_ajax') }}",
+                            exportData: function () {
+                                return {
+                                    role_id: $('select[name="role_id"]').val() || '',
+                                    staff_no: $('input[name="staff_no"]').not('[type="hidden"]').val() || '',
+                                    staff_name: $('input[name="staff_name"]').not('[type="hidden"]').val() || ''
+                                };
+                            },
+                            action: function (e, dt, button, config) {
+                                window.exportServerSideDataTable(e, dt, button, config, 'copy');
                             },
                         },
                         {
@@ -279,16 +289,32 @@
                             titleAttr: window.jsLang('export_to_excel'),
                             title: $("#logo_title").val(),
                             margin: [10, 10, 10, 0],
-                            exportOptions: {
-                                columns: ':visible:not(.not-export-col)'
+                            exportUrl: "{{ route('staff_directory_ajax') }}",
+                            exportData: function () {
+                                return {
+                                    role_id: $('select[name="role_id"]').val() || '',
+                                    staff_no: $('input[name="staff_no"]').not('[type="hidden"]').val() || '',
+                                    staff_name: $('input[name="staff_name"]').not('[type="hidden"]').val() || ''
+                                };
+                            },
+                            action: function (e, dt, button, config) {
+                                window.exportServerSideDataTable(e, dt, button, config, 'excel');
                             },
                         },
                         {
                             extend: "csvHtml5",
                             text: '<i class="fa fa-file-text-o"></i>',
                             titleAttr: window.jsLang('export_to_csv'),
-                            exportOptions: {
-                                columns: ':visible:not(.not-export-col)'
+                            exportUrl: "{{ route('staff_directory_ajax') }}",
+                            exportData: function () {
+                                return {
+                                    role_id: $('select[name="role_id"]').val() || '',
+                                    staff_no: $('input[name="staff_no"]').not('[type="hidden"]').val() || '',
+                                    staff_name: $('input[name="staff_name"]').not('[type="hidden"]').val() || ''
+                                };
+                            },
+                            action: function (e, dt, button, config) {
+                                window.exportServerSideDataTable(e, dt, button, config, 'csv');
                             },
                         },
                         {
@@ -296,9 +322,6 @@
                             text: '<i class="fa fa-file-pdf-o"></i>',
                             title: $("#logo_title").val(),
                             titleAttr: window.jsLang('export_to_pdf'),
-                            exportOptions: {
-                                columns: ':visible:not(.not-export-col)'
-                            },
                             orientation: "landscape",
                             pageSize: "A4",
                             margin: [0, 0, 0, 12],
@@ -312,14 +335,33 @@
                                     image: "data:image/png;base64," + $("#logo_img").val(),
                                 });
                             },
+                            exportUrl: "{{ route('staff_directory_ajax') }}",
+                            exportData: function () {
+                                return {
+                                    role_id: $('select[name="role_id"]').val() || '',
+                                    staff_no: $('input[name="staff_no"]').not('[type="hidden"]').val() || '',
+                                    staff_name: $('input[name="staff_name"]').not('[type="hidden"]').val() || ''
+                                };
+                            },
+                            action: function (e, dt, button, config) {
+                                window.exportServerSideDataTable(e, dt, button, config, 'pdf');
+                            },
                         },
                         {
                             extend: "print",
                             text: '<i class="fa fa-print"></i>',
                             titleAttr: window.jsLang('print'),
                             title: $("#logo_title").val(),
-                            exportOptions: {
-                                columns: ':visible:not(.not-export-col)'
+                            exportUrl: "{{ route('staff_directory_ajax') }}",
+                            exportData: function () {
+                                return {
+                                    role_id: $('select[name="role_id"]').val() || '',
+                                    staff_no: $('input[name="staff_no"]').not('[type="hidden"]').val() || '',
+                                    staff_name: $('input[name="staff_name"]').not('[type="hidden"]').val() || ''
+                                };
+                            },
+                            action: function (e, dt, button, config) {
+                                window.exportServerSideDataTable(e, dt, button, config, 'print');
                             },
                         },
                         {
