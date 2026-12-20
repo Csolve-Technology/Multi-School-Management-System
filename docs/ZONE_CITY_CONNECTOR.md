@@ -2,6 +2,10 @@
 
 Use this procedure once per independent installation. There is no 37-city hard limit. **The 37 demonstration cities are not the real registry.** Do not copy a working connector directory into a new city. No connector is activated by a normal city upgrade. The Zone never opens a city database or requires a public city API.
 
+## Local loopback test
+
+Production still requires HTTPS. For a same-machine XAMPP test only, start the live Zone office with `ZONE_LOCAL_SYNC=1` bound to `127.0.0.1`, and set the same flag when running `php scripts/zone/sync.php`. The connector then accepts `http://127.0.0.1:PORT` and the Zone accepts loopback exchanges. Do not set this flag on a public host. Register the city with `php zone.php connect register CODE "Official Name"` if the local office is not on HTTPS.
+
 ## 1. Prepare the Zone once
 
 1. Follow the [standalone office setup](../zone-platfrom/README.md). Use a separate staging host and storage first. Back up the Zone database using an SQLite-aware backup and rehearse restoration. Run `php zone.php init` from `zone-platfrom/server` with `ZONE_DEMO` unset. This adds the connection, queue, rate-limit, revision and audit tables. Use local storage with WAL support, not a shared filesystem.
@@ -41,7 +45,7 @@ Put only the one-time token in `credential` (plain text, no quotes or BOM, restr
 ```
 
 - Origin is HTTPS only, with no path, query, credentials or trailing slash. No redirects or certificate exceptions.
-- Map **every active enabled school**, excluding the platform office ID, to its reviewed level. Use canonical numeric IDs as object keys. An alias is an optional approved official display name; otherwise `sm_schools.school_name` is used. Confirm organization ownership and avoid renamed, transferred or reused IDs until reconciled. `EO01:7` is distinct from `EO02:7`.
+- Map **every active enabled school**, excluding the platform office ID, to its reviewed level (`Preprimary`, `Primary`, `Secondary` or `Preparatory`). Use canonical numeric IDs as object keys. An alias is an optional approved official display name; otherwise `sm_schools.school_name` is used. Confirm organization ownership and avoid renamed, transferred or reused IDs until reconciled. `EO01:7` is distinct from `EO02:7`.
 - Use Gregorian reporting dates and explicitly approved, gap-free term mappings. Do not copy example semester dates as policy. Update mappings before the next period. The current roster applies to backfill; do not start before the roster is valid. `modules` selects the instruction types polled. Disabled types remain queued. The example does **not** authorize daily transmission.
 
 Add only these settings to the **city's** existing `.env` after approvals. The example user IDs are placeholders:

@@ -46,10 +46,12 @@ try {
     if ($office->demo && !in_array($client, ['127.0.0.1', '::1'], true)) {
         respond(['message' => 'Local demo only.'], 403);
     }
+    $https = in_array($_SERVER['HTTPS'] ?? '', ['1', 'on'], true);
+    $local = PHP_SAPI === 'cli-server' && getenv('ZONE_LOCAL_SYNC') === '1'
+        && in_array($client, ['127.0.0.1', '::1'], true);
     if ($path === '/api/v1/exchange') {
         // Dedicated machine endpoint: no session cookies, browser login, or forwarded-header trust.
-        if ($office->demo || $_SERVER['REQUEST_METHOD'] !== 'POST'
-            || !in_array($_SERVER['HTTPS'] ?? '', ['1', 'on'], true)) {
+        if ($office->demo || $_SERVER['REQUEST_METHOD'] !== 'POST' || (!$https && !$local)) {
             respond(['message' => 'HTTPS connector endpoint unavailable.'], 403);
         }
         if (!preg_match('/^Bearer ([a-f0-9]{64})$/D', $_SERVER['HTTP_AUTHORIZATION'] ?? '', $match)) {
@@ -128,7 +130,7 @@ try {
             if ($user['role'] !== 'admin') {
                 respond(['message' => 'Only Zone administrators can manage installations.'], 403);
             }
-            if ($method === 'POST' && !in_array($_SERVER['HTTPS'] ?? '', ['1', 'on'], true)) {
+            if ($method === 'POST' && !$https && !$local) {
                 respond(['message' => 'Use the HTTPS Zone office to provision connections.'], 403);
             }
             respond($method === 'GET' ? $office->connections->overview() : $office->connections->manage($input, $user));

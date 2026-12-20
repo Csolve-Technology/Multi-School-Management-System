@@ -38,11 +38,13 @@ final class Synchronizer
 
     public static function https(string $origin, string $credential): Closure
     {
-        if (!preg_match('~^https://[a-z0-9][a-z0-9.-]*(?::[0-9]{1,5})?$~iD', $origin)
+        $local = getenv('ZONE_LOCAL_SYNC') === '1'
+            && preg_match('~^http://127\.0\.0\.1(?::[0-9]{1,5})?$~D', $origin);
+        if ((!$local && !preg_match('~^https://[a-z0-9][a-z0-9.-]*(?::[0-9]{1,5})?$~iD', $origin))
             || !preg_match('/^[a-f0-9]{64}$/D', $credential)) {
             throw new \InvalidArgumentException('A valid HTTPS origin and connector credential are required.');
         }
-        return static function (array $message) use ($origin, $credential): array {
+        return static function (array $message) use ($origin, $credential, $local): array {
             $body = json_encode($message, JSON_THROW_ON_ERROR);
             if (strlen($body) > 4194304) {
                 throw new RuntimeException('Connector page exceeds 4 MiB.');
@@ -50,8 +52,8 @@ final class Synchronizer
             $reply = '';
             $ch = curl_init($origin . '/api/v1/exchange');
             curl_setopt_array($ch, [
-                CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_FOLLOWLOCATION => false,
-                CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
+                CURLOPT_PROTOCOLS => $local ? CURLPROTO_HTTP : CURLPROTO_HTTPS, CURLOPT_FOLLOWLOCATION => false,
+                CURLOPT_SSL_VERIFYPEER => !$local, CURLOPT_SSL_VERIFYHOST => $local ? 0 : 2,
                 CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_TIMEOUT => 12,
                 CURLOPT_POST => true, CURLOPT_POSTFIELDS => $body,
                 CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $credential],

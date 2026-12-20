@@ -38,7 +38,7 @@ final class CityReports
         }
         foreach ($levels as $id => $level) {
             if (!is_int($id) || $id < 1 || $id === $platformId
-                || !in_array($level, ['Primary', 'Secondary', 'Preparatory'], true)) {
+                || !in_array($level, ['Preprimary', 'Primary', 'Secondary', 'Preparatory'], true)) {
                 throw new InvalidArgumentException('Invalid school ID or level in the reporting roster.');
             }
         }
@@ -138,9 +138,12 @@ final class CityReports
             }
             $metrics[$field] = (int) $value;
         }
-        if ($metrics['present'] > $metrics['possible']
-            || (isset($metrics['male']) && $metrics['male'] + $metrics['female'] !== $metrics['students'])) {
+        if ($metrics['present'] > $metrics['possible']) {
             throw new UnexpectedValueException("Inconsistent attendance or enrollment for school #{$row->id}.");
+        }
+        // Unspecified genders stay in enrollment. Omit an incomplete breakdown instead of inventing counts.
+        if (isset($metrics['male']) && $metrics['male'] + $metrics['female'] !== $metrics['students']) {
+            unset($metrics['male'], $metrics['female']);
         }
 
         return $metrics;

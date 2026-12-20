@@ -56,6 +56,7 @@ function simulate(string $tmp): void
     rejected(fn () => $zone->manage($register, ['role' => 'officer']));
     rejected(fn () => (new Office($db, true))->connections->manage($register, $admin));
     rejected(fn () => Synchronizer::https('http://example.invalid', str_repeat('a', 64)));
+    rejected(fn () => Synchronizer::https('http://127.0.0.1:8788', str_repeat('a', 64)));
     for ($n = 1; $n <= 37; ++$n) {
         $code = "C$n";
         $issued = $zone->manage(['action' => 'register', 'code' => $code, 'name' => "City $n"], $admin);

@@ -122,6 +122,11 @@ $single = [5 => 'Primary'];
 $partial = (new CityReports($legacy, 4, $single))->snapshot(...$period);
 verify($partial['schools'][0]['metrics'] === ['students' => 12, 'present' => 7, 'possible' => 10, 'staff' => 3],
     'Integer strings become counts; pre-extension schema omits unavailable metrics');
+$incomplete = (new CityReports(cityFixture([$office, $school], [['students_female' => 7] + $daily]), 4, $single))
+    ->snapshot(...$period);
+verify(!isset($incomplete['schools'][0]['metrics']['male'], $incomplete['schools'][0]['metrics']['female'])
+    && $incomplete['schools'][0]['metrics']['students'] === 12,
+    'Incomplete gender counts stay in enrollment and are omitted from the breakdown');
 
 foreach ([
     'Empty allowlist' => [], 'Unknown level' => [5 => 'primary'], 'Noncanonical ID' => ['05' => 'Primary'],
@@ -155,7 +160,6 @@ foreach ([
 foreach ([
     'Duplicate day' => [$daily, $daily],
     'Missing enrollment' => [['students_active' => null] + $daily],
-    'Gender mismatch' => [['students_female' => 7] + $daily],
     'Attendance exceeds recorded count' => [['attendance_present' => 11] + $daily],
     'Incomplete attendance' => [['attendance_total' => null] + $daily],
     'Negative count' => [['teachers_total' => -1] + $daily],

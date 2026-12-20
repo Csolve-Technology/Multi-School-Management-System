@@ -29,6 +29,13 @@ try {
         }
         Office::open()->addUser($argv[2], $argv[3], $argv[4], $password);
         echo "Zone account created.\n";
+    } elseif ($command === 'connect' && ($argv[2] ?? '') === 'list') {
+        echo json_encode(Office::open()->connections->overview(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . PHP_EOL;
+    } elseif ($command === 'connect' && ($argv[2] ?? '') === 'register' && count($argv) === 5) {
+        $issued = Office::open()->connections->manage([
+            'action' => 'register', 'code' => $argv[3], 'name' => $argv[4],
+        ], ['id' => 0, 'role' => 'admin', 'name' => 'CLI']);
+        echo json_encode($issued, JSON_UNESCAPED_UNICODE) . PHP_EOL;
     } elseif ($command === 'import' && isset($argv[2]) && is_file($argv[2])) {
         $batch = json_decode(file_get_contents($argv[2]), true, 32, JSON_THROW_ON_ERROR);
         if (!is_array($batch)) {
@@ -37,7 +44,7 @@ try {
         Office::open()->import($batch);
         echo "City snapshot imported.\n";
     } else {
-        fwrite(STDERR, "php zone.php init | demo | user NAME EMAIL admin|officer|viewer | import FILE.json\n");
+        fwrite(STDERR, "php zone.php init | demo | user NAME EMAIL admin|officer|viewer | import FILE.json | connect list | connect register CODE NAME\n");
         exit(2);
     }
 } catch (Throwable $error) {

@@ -12,7 +12,7 @@ use PDO;
 
 final class Reporting
 {
-    private const LEVELS = ['Primary', 'Secondary', 'Preparatory'];
+    private const LEVELS = ['Preprimary', 'Primary', 'Secondary', 'Preparatory'];
     private const SEMESTERS = ['Semester 1', 'Semester 2'];
     private const STOCKS = [
         'students', 'male', 'female', 'teachers', 'staff', 'gap', 'rooms', 'sections',

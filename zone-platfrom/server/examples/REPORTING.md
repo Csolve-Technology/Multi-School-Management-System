@@ -9,7 +9,7 @@ Submit **one approved city, reporting date, academic year and semester** per JSO
 - `version`: integer `1`. `approved`: boolean `true`. This is a supervisor's attestation, not authentication or a digital signature. Restrict imports to authorized operators and obtain approval before submitting.
 - `city`: object with `code` (stable uppercase identifier, `[A-Z][A-Z0-9_-]{0,31}`) and unique `name` (display label, not `All cities`).
 - `year`: `YYYY/YYYY`, consecutive Gregorian years, September through August. `date`: a real `YYYY-MM-DD` reporting date within that year. `semester`: `Semester 1` or `Semester 2` as assigned by the reporting office.
-- `schools`: a list of 1–1,000 objects. Each requires `id` (local **string**, `[A-Za-z0-9][A-Za-z0-9_.-]{0,63}`, keep leading zeros), `name`, `level` (`Primary`, `Secondary` or `Preparatory`) and `metrics` (object below, or `null`).
+- `schools`: a list of 1–1,000 objects. Each requires `id` (local **string**, `[A-Za-z0-9][A-Za-z0-9_.-]{0,63}`, keep leading zeros), `name`, `level` (`Preprimary`, `Primary`, `Secondary` or `Preparatory`) and `metrics` (object below, or `null`).
 
 Use official institution names only, 1–120 characters starting with a letter or number; letters, combining marks, numbers, spaces and `.,'’&()/-` are accepted. Use consistent spelling and casing. **Never include individual records, names of people, personal IDs, contacts, notes or raw exam results.** Unknown fields are rejected, but operators must review labels and suppress potentially identifying small breakdowns before approval.
 
