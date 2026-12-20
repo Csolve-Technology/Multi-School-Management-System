@@ -1,0 +1,79 @@
+name: Zone checks
+
+on:
+  push:
+    paths: &zone_paths
+      - 'zone-platfrom/**'
+      - 'tests/Zone/**'
+      - 'scripts/zone/**'
+      - 'resources/views/education-inbox.blade.php'
+      - '.github/workflows/zone-checks.yml'
+      - '.github/workflows/deploy-cpanel.yml'
+      - 'app/**'
+      - 'bootstrap/**'
+      - 'config/**'
+      - 'routes/**'
+      - 'Modules/**'
+      - 'database/migrations/**'
+      - 'artisan'
+      - 'index.php'
+      - 'public/index.php'
+      - 'server.php'
+      - 'composer.json'
+      - '.env.example'
+  pull_request:
+    paths: *zone_paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_sqlite, mbstring
+          tools: composer:v2
+          coverage: none
+      - name: Check city release isolation
+        run: php tests/Zone/release-isolation.php
+      - name: Install and test the standalone Zone server
+        working-directory: zone-platfrom/server
+        run: |
+          test -f composer.json
+          composer install --no-interaction --prefer-dist --no-progress
+          php tests/run.php
+          php ../../tests/Zone/city-reports.php
+          php ../../tests/Zone/exchange.php
+          php -l ../../scripts/zone/sync.php
+          php -l ../../app/Http/Controllers/CityBridgeController.php
+
+  dashboard:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 'zone-platfrom/dashboard ui'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Install dashboard dependencies
+        run: |
+          if command -v pnpm >/dev/null 2>&1; then
+            pnpm install --frozen-lockfile
+          else
+            npm install --no-package-lock
+          fi
+      - name: Type-check dashboard
+        run: ./node_modules/.bin/tsc --noEmit
+      - name: Build dashboard
+        run: npm run build

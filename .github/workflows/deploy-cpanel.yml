@@ -4,6 +4,14 @@ on:
   push:
     branches:
       - main
+    # Trigger filter only: mixed pushes and manual runs still check out all of main.
+    paths-ignore:
+      - 'zone-platfrom/**'
+      - 'docs/ZONE_*.md'
+      - 'tests/Zone/**'
+      - 'scripts/zone/**'
+      - 'scripts/zone-baseline.php'
+      - '.github/workflows/zone-checks.yml'
   workflow_dispatch:
 
 jobs:

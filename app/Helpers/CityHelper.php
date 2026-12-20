@@ -342,6 +342,205 @@ if (!function_exists('cityPermissionRoutes')) {
     }
 }
 
+if (!function_exists('cityOfficerAssignmentSchoolId')) {
+    /**
+     * School id that should own City Education Officer permission rows.
+     * Fresh installs often still have the default platform id 1 until .env is updated.
+     */
+    function cityOfficerAssignmentSchoolId(?int $preferred = null): int
+    {
+        if ($preferred && Schema::hasTable('sm_schools') && \App\SmSchool::where('id', $preferred)->exists()) {
+            return $preferred;
+        }
+
+        $envId = env('CITY_PLATFORM_SCHOOL_ID');
+        if ($envId !== null && $envId !== '' && Schema::hasTable('sm_schools')
+            && \App\SmSchool::where('id', (int) $envId)->exists()) {
+            return (int) $envId;
+        }
+
+        if (Auth::check()) {
+            $user = Auth::user();
+            $roleId = function_exists('cityRoleId') ? cityRoleId() : null;
+            if ($roleId && (int) $user->role_id === (int) $roleId && (int) $user->school_id) {
+                return (int) $user->school_id;
+            }
+        }
+
+        if (Schema::hasTable('sm_schools')) {
+            $officeId = \App\SmSchool::where('domain', 'cityoffice')->value('id');
+            if ($officeId) {
+                return (int) $officeId;
+            }
+        }
+
+        return cityPlatformSchoolId();
+    }
+}
+
+if (!function_exists('ensureCityOfficerAccess')) {
+    /**
+     * Fresh installs never ran city:sync-city-role-permissions, so the city
+     * dashboard sidebar only showed the fallback "City Education Office" link.
+     * Register city permissions, assign them to the officer role, and seed the
+     * city sidebar. Existing production assignments are left in place.
+     */
+    function ensureCityOfficerAccess(?int $schoolId = null): array
+    {
+        $result = ['permissions' => 0, 'assigned' => 0, 'sidebars' => 0, 'school_id' => 0, 'role_id' => 0];
+
+        try {
+            if (!class_exists(\Modules\RolePermission\Entities\Permission::class)
+                || !Schema::hasTable('permissions')
+                || !Schema::hasTable('assign_permissions')) {
+                return $result;
+            }
+
+            $role = function_exists('ensureCityOfficerRole') ? ensureCityOfficerRole() : null;
+            if (!$role) {
+                return $result;
+            }
+
+            $roleId = (int) $role->id;
+            $schoolId = cityOfficerAssignmentSchoolId($schoolId);
+            $result['role_id'] = $roleId;
+            $result['school_id'] = $schoolId;
+
+            $file = base_path('resources/var/permission/city_permissions.php');
+            if (!is_file($file) || !function_exists('storePermissionData')) {
+                return $result;
+            }
+
+            $tree = include $file;
+            foreach ((array) $tree as $item) {
+                storePermissionData($item);
+            }
+
+            $routes = cityPermissionRoutes();
+            $permissionIds = \Modules\RolePermission\Entities\Permission::whereIn('route', $routes)->pluck('id')->all();
+            $result['permissions'] = count($permissionIds);
+            if (!$permissionIds) {
+                return $result;
+            }
+
+            $existing = \Illuminate\Support\Facades\DB::table('assign_permissions')
+                ->where('role_id', $roleId)
+                ->where('school_id', $schoolId)
+                ->pluck('permission_id')
+                ->all();
+
+            $rows = [];
+            foreach ($permissionIds as $permissionId) {
+                if (in_array($permissionId, $existing, false)) {
+                    continue;
+                }
+                $rows[] = [
+                    'permission_id' => $permissionId,
+                    'role_id' => $roleId,
+                    'status' => 1,
+                    'menu_status' => 1,
+                    'created_by' => 1,
+                    'updated_by' => 1,
+                    'school_id' => $schoolId,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ];
+            }
+            foreach (array_chunk($rows, 100) as $chunk) {
+                \Illuminate\Support\Facades\DB::table('assign_permissions')->insert($chunk);
+            }
+            $result['assigned'] = count($rows);
+
+            $result['sidebars'] = seedCityOfficerSidebars($roleId, $routes, $schoolId);
+
+            Cache::forget('PermissionList_' . (function_exists('SaasDomain') ? SaasDomain() : 'app'));
+            Cache::forget('RoleList_' . (function_exists('SaasDomain') ? SaasDomain() : 'app'));
+            Cache::forget('sidebar_role_' . $roleId);
+            if (Auth::check()) {
+                Cache::forget('sidebars' . Auth::id());
+            }
+            if (app()->bound('permission')) {
+                app()->forgetInstance('permission');
+            }
+        } catch (\Throwable $e) {
+            return $result;
+        }
+
+        return $result;
+    }
+}
+
+if (!function_exists('seedCityOfficerSidebars')) {
+    function seedCityOfficerSidebars(int $roleId, array $routes, int $schoolId): int
+    {
+        if (!class_exists(\Modules\MenuManage\Entities\Sidebar::class) || !Schema::hasTable('sidebars')) {
+            return 0;
+        }
+
+        $permissions = \Modules\RolePermission\Entities\Permission::whereIn('route', $routes)
+            ->where('is_menu', 1)
+            ->orderBy('position')
+            ->get();
+        $parent = $permissions->firstWhere('route', 'city');
+        if (!$parent) {
+            return 0;
+        }
+
+        $userIds = User::where('role_id', $roleId)->pluck('id')->all();
+        $targets = array_map('intval', $userIds);
+        $targets[] = null;
+        $written = 0;
+
+        foreach ($targets as $userId) {
+            \Modules\MenuManage\Entities\Sidebar::updateOrCreate(
+                [
+                    'permission_id' => $parent->id,
+                    'user_id' => $userId,
+                    'role_id' => $roleId,
+                ],
+                [
+                    'parent' => null,
+                    'position' => 1,
+                    'level' => 1,
+                    'active_status' => 1,
+                    'ignore' => 0,
+                    'school_id' => $schoolId,
+                ]
+            );
+            $written++;
+            $position = 1;
+            foreach ($permissions as $permission) {
+                if ($permission->route === 'city') {
+                    continue;
+                }
+                $position++;
+                \Modules\MenuManage\Entities\Sidebar::updateOrCreate(
+                    [
+                        'permission_id' => $permission->id,
+                        'user_id' => $userId,
+                        'role_id' => $roleId,
+                    ],
+                    [
+                        'parent' => $parent->id,
+                        'position' => $position,
+                        'level' => (int) ($permission->type ?: 2),
+                        'active_status' => 1,
+                        'ignore' => 0,
+                        'school_id' => $schoolId,
+                    ]
+                );
+                $written++;
+            }
+            if ($userId) {
+                Cache::forget('sidebars' . $userId);
+            }
+        }
+
+        Cache::forget('sidebar_role_' . $roleId);
+        return $written;
+    }
+}
+
 if (!function_exists('cityOfficerMayAccessRoute')) {
     /**
      * City-mode: assigned city routes only (seed missing → city routes, never school ops).

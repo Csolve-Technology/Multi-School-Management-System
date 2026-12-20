@@ -1,0 +1,2 @@
+# A city checkout must not serve the Zone source. Deploy server/public separately.
+Require all denied

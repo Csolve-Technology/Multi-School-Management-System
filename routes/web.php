@@ -34,6 +34,17 @@ if (config('app.app_sync')) {
     Route::get('/', 'LandingController@index')->name('/');
 }
 
+if (config('education_bridge.enabled') === true) {
+    Route::middleware(['auth', 'subdomain', '2fa', 'subscriptionAccessUrl', 'CheckDashboardMiddleware'])->group(function () {
+        Route::get('education-inbox', 'CityBridgeController@index')->name('education-inbox');
+        Route::post('education-inbox/{id}', 'CityBridgeController@respond')
+            ->whereNumber('id')->name('education-inbox.school');
+        // CityReadOnlyMiddleware permits office actions under /city, not on school routes.
+        Route::post('city/education-inbox/{id}', 'CityBridgeController@respond')
+            ->middleware('cityOffice')->whereNumber('id')->name('education-inbox.office');
+    });
+}
+
 if (moduleStatusCheck('Saas')) {
     Route::group(['middleware' => ['subdomain'], 'domain' => '{subdomain}.' . config('app.short_url')], function ($routes) {
         require('tenant.php');

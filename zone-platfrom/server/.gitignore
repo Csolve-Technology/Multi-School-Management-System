@@ -1,0 +1,7 @@
+/vendor/
+/storage/
+/public/assets/
+/public/index.html
+/public/favicon.png
+/public/robots.txt
+.env*

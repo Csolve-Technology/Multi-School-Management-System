@@ -129,6 +129,7 @@ class CitySetupOffice extends Command
         }
 
         $this->call('city:sync-defaults', ['--school' => $office->id]);
+        $this->call('city:sync-city-role-permissions', ['--school' => $office->id]);
 
         $this->newLine();
         $this->warn('Set this in .env so the office tenant is treated as the platform:');

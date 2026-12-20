@@ -106,6 +106,7 @@ php artisan city:setup-office \
   --password='StrongPasswordHere' \
   --assign-all
 php artisan city:sync-permissions
+php artisan city:sync-city-role-permissions
 php artisan config:clear
 php artisan cache:clear
 ```
@@ -125,7 +126,8 @@ Then `php artisan config:clear`.
 1. `https://your-domain/` loads without a 500
 2. `https://your-domain/login` opens
 3. Admin login works
-4. If subdomain routing is on, each school host resolves to that school only
+4. City officer login opens `/city/dashboard` with Dashboard, Schools, Onboard, Audit, and Export in the sidebar
+5. If subdomain routing is on, each school host resolves to that school only
 
 ---
 
@@ -139,6 +141,7 @@ Then `php artisan config:clear`.
 | Homepage 500: `storage/app/chat/default_settings.json` missing | Fresh clone has no chat JSON | `php artisan city:ensure-runtime-storage` then reload |
 | Admin 500: `public/uploads/settings/logo.png` missing | Fresh clone omits gitignored uploads | Pull latest code; the app uses a tracked fallback logo and copies it only if the destination file is absent |
 | `city:setup-office` fails with `Add [name] to fillable property` | Fresh install has no City Education Officer role, and `InfixRole` blocks mass assignment | Pull latest code and run `city:setup-office` again; the organization row from the first attempt is reused |
+| City dashboard sidebar only shows **City Education Office** | City officer permissions/sidebar were never seeded | Pull latest code, then re-login; or run `php artisan city:sync-city-role-permissions` |
 | `/install/user` 404 after a failed Admin Setup | Temp install flag missing or DB connection failed | Confirm `.env` DB settings, then reopen `/install` |
 | PHP `create_sid()` fatal | Host is on PHP 8.4 with older Laravel session handlers | Switch to PHP 8.3 or run `php scripts/cpanel-php84-session-compat.php` |
 

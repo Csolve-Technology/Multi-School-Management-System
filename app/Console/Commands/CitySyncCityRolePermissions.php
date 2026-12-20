@@ -13,7 +13,9 @@ use Modules\RolePermission\Entities\Permission;
 
 class CitySyncCityRolePermissions extends Command
 {
-    protected $signature = 'city:sync-city-role-permissions {--replace : Drop existing role-22 assignments on the platform school first}';
+    protected $signature = 'city:sync-city-role-permissions
+        {--school= : Platform / City Office school id}
+        {--replace : Drop existing role-22 assignments on the platform school first}';
 
     protected $description = 'Register city routes in permissions and assign them to City Education Officer on the platform tenant';
 
@@ -22,6 +24,10 @@ class CitySyncCityRolePermissions extends Command
         if (!class_exists(Permission::class) || !Schema::hasTable('permissions') || !Schema::hasTable('assign_permissions')) {
             $this->error('RolePermission tables missing.');
             return 1;
+        }
+
+        if (function_exists('ensureCityOfficerRole')) {
+            ensureCityOfficerRole();
         }
 
         $roleId = cityRoleId();
@@ -37,20 +43,10 @@ class CitySyncCityRolePermissions extends Command
             $this->line("Set role #{$roleId} is_saas=0 so it appears in Role & Permission.");
         }
 
-        $tree = include base_path('resources/var/permission/city_permissions.php');
-        foreach ($tree as $item) {
-            storePermissionData($item);
-        }
-        $this->info('City permission rows registered.');
+        $schoolId = function_exists('cityOfficerAssignmentSchoolId')
+            ? cityOfficerAssignmentSchoolId($this->option('school') ? (int) $this->option('school') : null)
+            : cityPlatformSchoolId();
 
-        $routes = $this->collectRoutes($tree);
-        $permissionIds = Permission::whereIn('route', $routes)->pluck('id')->all();
-        if (!$permissionIds) {
-            $this->error('City permission rows were not created.');
-            return 1;
-        }
-
-        $schoolId = cityPlatformSchoolId();
         if ($this->option('replace')) {
             DB::table('assign_permissions')
                 ->where('role_id', $roleId)
@@ -58,39 +54,20 @@ class CitySyncCityRolePermissions extends Command
                 ->delete();
         }
 
-        $existing = DB::table('assign_permissions')
-            ->where('role_id', $roleId)
-            ->where('school_id', $schoolId)
-            ->pluck('permission_id')
-            ->all();
+        $result = function_exists('ensureCityOfficerAccess')
+            ? ensureCityOfficerAccess($schoolId)
+            : ['permissions' => 0, 'assigned' => 0, 'sidebars' => 0];
 
-        $rows = [];
-        foreach ($permissionIds as $permissionId) {
-            if (in_array($permissionId, $existing, false)) {
-                continue;
-            }
-            $rows[] = [
-                'permission_id' => $permissionId,
-                'role_id' => $roleId,
-                'status' => 1,
-                'menu_status' => 1,
-                'created_by' => 1,
-                'updated_by' => 1,
-                'school_id' => $schoolId,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ];
+        if (empty($result['permissions'])) {
+            $this->error('City permission rows were not created.');
+            return 1;
         }
 
-        foreach (array_chunk($rows, 100) as $chunk) {
-            DB::table('assign_permissions')->insert($chunk);
-        }
+        $this->info('City permission rows registered.');
+        $this->info('Assigned ' . $result['permissions'] . ' city permission(s) to role #' . $roleId . ' on school #' . $schoolId . ' (+' . $result['assigned'] . ' new).');
+        $this->info('City sidebar seeded (' . $result['sidebars'] . ' row(s)).');
 
-        Cache::forget('PermissionList_' . (function_exists('SaasDomain') ? SaasDomain() : 'app'));
-        Cache::forget('RoleList_' . (function_exists('SaasDomain') ? SaasDomain() : 'app'));
-        $this->info('Assigned ' . count($permissionIds) . ' city permission(s) to role #' . $roleId . ' on school #' . $schoolId . ' (+' . count($rows) . ' new).');
-
-        $this->syncCitySidebars($roleId, $routes, $schoolId);
+        $permissionIds = Permission::whereIn('route', cityPermissionRoutes())->pluck('id')->all();
         $this->stripCityPermissionsFromNonCityRoles($permissionIds, $roleId, $schoolId);
         $this->line('City officers should re-login so the sidebar refreshes.');
         return 0;

@@ -1,0 +1,10 @@
+{
+  "description": "Helps East Oromia education officials monitor schools, students, staffing, attendance, results, and resources to target interventions and make evidence-based decisions.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

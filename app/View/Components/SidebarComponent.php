@@ -24,6 +24,10 @@ class SidebarComponent extends Component
     {
         $data = [];
         $roleId = function_exists('cityEffectiveRoleId') ? cityEffectiveRoleId() : auth()->user()->role_id;
+        if (function_exists('isCityOfficerInCityMode') && isCityOfficerInCityMode()
+            && function_exists('ensureCityOfficerAccess')) {
+            ensureCityOfficerAccess();
+        }
         $this->defaultSidebarStore($roleId);
         $this->modulePermissionSidebar($roleId);
         $this->ensureReportMenu(auth()->user(), $roleId);

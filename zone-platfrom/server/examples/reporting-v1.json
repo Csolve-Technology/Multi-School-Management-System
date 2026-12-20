@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "approved": true,
+  "city": { "code": "EX01", "name": "Example City" },
+  "year": "2026/2027",
+  "semester": "Semester 1",
+  "date": "2026-10-30",
+  "schools": [
+    {
+      "id": "001",
+      "name": "Example Primary School",
+      "level": "Primary",
+      "metrics": {
+        "students": 120,
+        "male": 58,
+        "female": 62,
+        "teachers": 6,
+        "staff": 2,
+        "gap": 1,
+        "present": 2280,
+        "possible": 2400,
+        "passed": 45,
+        "examined": 50,
+        "rooms": 4,
+        "sections": 4,
+        "books": 480,
+        "allocated": 450,
+        "dispatched": 440,
+        "received": 430,
+        "distributed": 410
+      }
+    },
+    {
+      "id": "002",
+      "name": "Example Secondary School",
+      "level": "Secondary",
+      "metrics": {
+        "students": 80,
+        "male": 40,
+        "female": 40,
+        "teachers": 4,
+        "staff": 1,
+        "gap": 0,
+        "present": 1280,
+        "possible": 1600,
+        "passed": 15,
+        "examined": 30,
+        "rooms": 3,
+        "sections": 3,
+        "books": 320,
+        "allocated": 300,
+        "dispatched": 290,
+        "received": 280,
+        "distributed": 270
+      }
+    },
+    {
+      "id": "003",
+      "name": "Example Preparatory School",
+      "level": "Preparatory",
+      "metrics": null
+    }
+  ]
+}
