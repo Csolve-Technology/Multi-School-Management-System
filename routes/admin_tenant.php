@@ -873,6 +873,8 @@ Route::group(['middleware' => ['XSS', 'subscriptionAccessUrl']], function  (){
 
         Route::post('online-exam-delete', 'Admin\OnlineExam\SmOnlineExamController@delete')->name('online-exam-delete')->middleware('userRolePermission:online-exam-delete');
         Route::get('manage-online-exam-question/{id}', ['as' => 'manage_online_exam_question', 'uses' => 'Admin\OnlineExam\SmOnlineExamController@manageOnlineExamQuestion'])->middleware('userRolePermission:manage_online_exam_question');
+        Route::get('online-exam-question-template', ['as' => 'online_exam_question_template', 'uses' => 'Admin\OnlineExam\SmOnlineExamController@downloadOnlineExamQuestionTemplate'])->middleware('userRolePermission:manage_online_exam_question');
+        Route::post('manage-online-exam-question/{id}/import', ['as' => 'manage_online_exam_question_import', 'uses' => 'Admin\OnlineExam\SmOnlineExamController@importOnlineExamQuestions'])->middleware('userRolePermission:manage_online_exam_question');
         Route::post('online_exam_question_store', ['as' => 'online_exam_question_store', 'uses' => 'Admin\OnlineExam\SmOnlineExamController@manageOnlineExamQuestionStore']);
 
         Route::match(['get', 'post'], 'online-exam-publish/{id}', ['as' => 'online_exam_publish', 'uses' => 'Admin\OnlineExam\SmOnlineExamController@onlineExamPublish']);

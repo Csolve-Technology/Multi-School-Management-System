@@ -32,6 +32,8 @@ use App\OnlineExamStudentAnswerMarking;
 use Illuminate\Support\Facades\Validator;
 use Modules\OnlineExam\Entities\InfixOnlineExam;
 use App\Http\Requests\Admin\OnlineExam\SmOnlineExamRequest;
+use App\Services\OnlineExamQuestionImporter;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Modules\OnlineExam\Entities\InfixStudentTakeOnlineExam;
 use App\Http\Controllers\Admin\StudentInfo\SmStudentReportController;
 
@@ -65,11 +67,12 @@ class SmOnlineExamController extends Controller
                     ->where('sm_online_exams.school_id', Auth::user()->school_id)
                     ->select('sm_online_exams.*')
                     ->distinct('id')
+                    ->latestFirst()
                     ->get();
                 $classes = $teacher_info->classes;
             } else {
                 $classes = SmClass::get();
-                $online_exams = SmOnlineExam::with('class', 'section', 'subject')->where('status', '!=', 2)->get();
+                $online_exams = SmOnlineExam::with('class', 'section', 'subject', 'examSections')->where('status', '!=', 2)->latestFirst()->get();
             }
             $sections = SmSection::get();
             $subjects = SmSubject::get();
@@ -89,6 +92,7 @@ class SmOnlineExamController extends Controller
             $assigned_questions = SmOnlineExamQuestionAssign::where('online_exam_id', $online_exam->id)
                 ->where('academic_id', getAcademicId())
                 ->where('school_id', Auth::user()->school_id)
+                ->orderByDesc('id')
                 ->get();
             return view('backEnd.examination.view_online_question', compact('online_exam', 'assigned_questions'));
         } catch (\Exception $e) {
@@ -149,38 +153,42 @@ class SmOnlineExamController extends Controller
 
             DB::beginTransaction();
             try {
-                foreach ($request->section as $section) {
-                    $online_exam = new SmOnlineExam();
-                    $online_exam->title = $request->title;
-                    $online_exam->class_id = $request->class;
-                    $online_exam->section_id = $section;
-                    $online_exam->subject_id = $request->subject;
-                    $online_exam->date = date('Y-m-d', strtotime($request->date));
-                    $online_exam->start_time = date('H:i:s', strtotime($request->start_time));
-                    $online_exam->end_time = date('H:i:s', strtotime($request->end_time));
-                    $online_exam->end_date_time = date('Y-m-d H:i:s', strtotime($request->date . ' ' . $request->end_time));
-                    $online_exam->percentage = $request->percentage;
-                    $online_exam->instruction = $request->instruction;
-                    $online_exam->status = 0;
-                    if ($request->auto_mark) {
-                        $online_exam->auto_mark = $request->auto_mark;
-                    }
-                    $online_exam->school_id = Auth::user()->school_id;
-                    $online_exam->academic_id = getAcademicId();
-                    // dd($online_exam, $online_exam->class_id, $online_exam->section_id, $online_exam->subject->subject_name);
-                    $online_exam->save();
-
-                    $data['class_id'] = $online_exam->class_id;
-                    $data['section_id'] = $online_exam->section_id;
-                    $data['subject'] = $online_exam->subject->subject_name;
-                    $records = $this->studentRecordInfo($request->class, $request->section)->pluck('studentDetail.user_id');
-                    $this->sent_notifications('Online_Exam_Publish', $records, $data, ['Student', 'Parent']);
+                $sections = array_values(array_unique(array_filter((array) $request->section)));
+                $online_exam = new SmOnlineExam();
+                $online_exam->title = $request->title;
+                $online_exam->class_id = $request->class;
+                $online_exam->section_id = $sections[0];
+                $online_exam->subject_id = $request->subject;
+                $online_exam->date = date('Y-m-d', strtotime($request->date));
+                $online_exam->start_time = date('H:i:s', strtotime($request->start_time));
+                $online_exam->end_time = date('H:i:s', strtotime($request->end_time));
+                $online_exam->end_date_time = date('Y-m-d H:i:s', strtotime(($request->end_date ?: $request->date) . ' ' . $request->end_time));
+                $online_exam->percentage = $request->percentage;
+                $online_exam->instruction = $request->instruction;
+                $online_exam->status = 0;
+                if ($request->auto_mark) {
+                    $online_exam->auto_mark = $request->auto_mark;
                 }
+                $online_exam->school_id = Auth::user()->school_id;
+                $online_exam->academic_id = getAcademicId();
+                $online_exam->save();
+                $online_exam->syncSections($sections);
+
+                $records = collect();
+                foreach ($sections as $section) {
+                    $records = $records->merge($this->studentRecordInfo($request->class, $section)->pluck('studentDetail.user_id'));
+                }
+                $records = $records->filter()->unique()->values();
+                $data['class_id'] = $online_exam->class_id;
+                $data['section_id'] = $sections[0];
+                $data['subject'] = $online_exam->subject->subject_name;
+                $this->sent_notifications('Online_Exam_Publish', $records, $data, ['Student', 'Parent']);
                 DB::commit();
 
                 Toastr::success('Operation successful', 'Success');
                 return redirect()->back();
             } catch (\Exception $e) {
+                DB::rollBack();
                 Toastr::error('Operation Failed', 'Failed');
                 return redirect()->back();
             }
@@ -193,16 +201,17 @@ class SmOnlineExamController extends Controller
             ->first();
         date_default_timezone_set(@$time_zone_setup->timeZone->time_zone);
         try {
-            $online_exams = SmOnlineExam::where('school_id', Auth::user()->school_id)->get();
-            $online_exam = SmOnlineExam::find($id);
+            $online_exams = SmOnlineExam::where('school_id', Auth::user()->school_id)->latestFirst()->get();
+            $online_exam = SmOnlineExam::with('examSections')->find($id);
             if (teacherAccess()) {
                 $teacher_info = SmStaff::where('user_id', Auth::user()->id)->first();
                 $classes = $teacher_info->classes;
             } else {
                 $classes = SmClass::get();
             }
-            $sections = SmAssignSubject::where('class_id', $online_exam->class_id)->where('subject_id', $online_exam->subject_id)->get();
-            $subjects = SmAssignSubject::where('class_id', $online_exam->class_id)->where('section_id', $online_exam->section_id)->select('subject_id')->distinct('subject_id')->get();
+            $sections = SmAssignSubject::with('section')->where('class_id', $online_exam->class_id)->where('subject_id', $online_exam->subject_id)->get()->unique('section_id')->values();
+            $examSectionIds = $online_exam->sectionIds();
+            $subjects = SmAssignSubject::where('class_id', $online_exam->class_id)->whereIn('section_id', $examSectionIds ?: [0])->select('subject_id')->distinct('subject_id')->get();
             $present_date_time = date("Y-m-d H:i:s");
             $present_time = date("H:i:s");
 
@@ -210,7 +219,7 @@ class SmOnlineExamController extends Controller
             if (moduleStatusCheck('University')) {
                 $editData = $online_exam;
             }
-            return view('backEnd.examination.online_exam', compact('online_exams', 'classes', 'sections', 'subjects', 'online_exam', 'present_date_time', 'present_time','editData'));
+            return view('backEnd.examination.online_exam', compact('online_exams', 'classes', 'sections', 'subjects', 'online_exam', 'present_date_time', 'present_time','editData', 'examSectionIds'));
         } catch (\Exception $e) {;
             Toastr::error('Operation Failed', 'Failed');
             return redirect()->back();
@@ -254,7 +263,6 @@ class SmOnlineExamController extends Controller
             $online_exam = SmOnlineExam::find($id);
             $online_exam->title = $request->title;
             $online_exam->class_id = $request->class;
-            $online_exam->section_id = $request->section;
             $online_exam->subject_id = $request->subject;
             $online_exam->date = date('Y-m-d', strtotime($request->date));
             $online_exam->start_time = date('H:i:s', strtotime($request->start_time));
@@ -267,6 +275,7 @@ class SmOnlineExamController extends Controller
             }
 
             $online_exam->save();
+            $online_exam->syncSections((array) $request->section);
             Toastr::success('Operation successful', 'Success');
             return redirect('online-exam');
         } catch (\Exception $e) {
@@ -322,15 +331,74 @@ class SmOnlineExamController extends Controller
     public function manageOnlineExamQuestion($id)
     {
         try {
-            $online_exam = SmOnlineExam::find($id);
+            $online_exam = SmOnlineExam::with('examSections')->find($id);
+            $sectionIds = $online_exam->sectionIds();
+            $assignedIds = SmOnlineExamQuestionAssign::where('online_exam_id', $id)->pluck('question_bank_id');
             $question_banks = SmQuestionBank::with('questionGroup')->where('class_id', $online_exam->class_id)
-                ->where('section_id', $online_exam->section_id)
+                ->where(function ($query) use ($sectionIds, $assignedIds) {
+                    $query->whereIn('section_id', $sectionIds ?: [0]);
+                    if ($assignedIds->isNotEmpty()) {
+                        $query->orWhereIn('id', $assignedIds);
+                    }
+                })
+                ->orderByDesc('id')
                 ->get();
             $already_assigned = SmOnlineExamQuestionAssign::where('online_exam_id', $id)
                 ->pluck('question_bank_id')
                 ->toArray();
             return view('backEnd.examination.manage_online_exam', compact('online_exam', 'question_banks', 'already_assigned'));
         } catch (\Exception $e) {
+            Toastr::error('Operation Failed', 'Failed');
+            return redirect()->back();
+        }
+    }
+
+    public function downloadOnlineExamQuestionTemplate(): BinaryFileResponse
+    {
+        $path = base_path('online_exam_question_import_template.xlsx');
+        abort_unless(is_file($path), 404);
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+        return response()->download($path, 'online_exam_question_import_template.xlsx');
+    }
+
+    public function importOnlineExamQuestions(Request $request, $id, OnlineExamQuestionImporter $importer)
+    {
+        $request->validate([
+            'question_file' => [
+                'required',
+                'file',
+                'max:4096',
+                function ($attribute, $value, $fail) {
+                    $extension = strtolower($value->getClientOriginalExtension());
+                    if (!in_array($extension, ['csv', 'xls', 'xlsx'], true)) {
+                        $fail('Upload a CSV or Excel file.');
+                    }
+                },
+            ],
+        ]);
+
+        try {
+            $exam = SmOnlineExam::where('school_id', Auth::user()->school_id)->find($id);
+            if (!$exam) {
+                Toastr::error('Exam not found', 'Failed');
+                return redirect()->route('online-exam');
+            }
+            if ((int) $exam->status === 1) {
+                Toastr::error('Questions cannot be imported after the exam is published.', 'Failed');
+                return redirect()->back();
+            }
+
+            $result = $importer->import($exam, $request->file('question_file'));
+            if ($result['errors'] !== []) {
+                return redirect()->back()->with('import_errors', $result['errors']);
+            }
+
+            Toastr::success($result['imported'] . ' question(s) imported and assigned.', 'Success');
+            return redirect()->back();
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Online exam question import failed', ['exam_id' => $id, 'error' => $e->getMessage()]);
             Toastr::error('Operation Failed', 'Failed');
             return redirect()->back();
         }
@@ -425,7 +493,7 @@ class SmOnlineExamController extends Controller
             }
 
             $class_id = $publish->class_id;
-            $section_id = $publish->section_id;
+            $section_ids = $publish->sectionIds();
             if ($present_date_time > $publish->end_date_time) {
                 if ($request->ajax() || $request->wantsJson()) {
                     return response()->json(['success' => false, 'message' => 'Please update exam time'], 422);
@@ -442,7 +510,7 @@ class SmOnlineExamController extends Controller
             $publish->save();
 
             $student_ids = StudentRecord::where('class_id', $class_id)
-                ->where('section_id', $section_id)
+                ->whereIn('section_id', $section_ids ?: [0])
                 ->where('is_promote', 0)
                 ->where('academic_id', getAcademicId())
                 ->where('school_id', Auth::user()->school_id)
@@ -661,7 +729,7 @@ class SmOnlineExamController extends Controller
                 ->where('un_section_id', $online_exam_question->un_section_id);
             } else {
                 $studentRecords = $studentRecords ->where('class_id', $online_exam_question->class_id)
-                ->where('section_id', $online_exam_question->section_id);
+                ->whereIn('section_id', $online_exam_question->sectionIds() ?: [0]);
             }
             $studentRecords = $studentRecords->where('school_id', Auth::user()->school_id)
             ->where('is_promote', 0)
@@ -722,7 +790,7 @@ class SmOnlineExamController extends Controller
         try {
             $online_exam_question = SmOnlineExam::find($id);
             $studentRecords = StudentRecord::where('class_id', $online_exam_question->class_id)
-                ->where('section_id', $online_exam_question->section_id)
+                ->whereIn('section_id', $online_exam_question->sectionIds() ?: [0])
                 ->where('is_promote', 0)
                 ->where('school_id', Auth::user()->school_id)
                 ->get();
@@ -964,7 +1032,7 @@ class SmOnlineExamController extends Controller
                     ->where('school_id', Auth::user()->school_id)
                     ->get();
             } else {
-                $exams = SmOnlineExam::get();
+                $exams = SmOnlineExam::latestFirst()->get();
             }
             $classes = SmClass::get();
             return view('backEnd.reports.online_exam_report', compact('exams', 'classes'));
@@ -1066,7 +1134,7 @@ class SmOnlineExamController extends Controller
                     $exams = InfixOnlineExam::where('active_status', 1)->where('academic_id', getAcademicId())->where('school_id', Auth::user()->school_id)->get();
                 } else {
                     $online_exam_question = SmOnlineExam::find($request->exam);
-                    $online_exam = SmOnlineExam::where('class_id', $request->class)->where('section_id', $request->section)->where('id', $request->exam)->where('end_date_time', '<', $present_date_time)->where('status', 1)->first();
+                    $online_exam = SmOnlineExam::where('class_id', $request->class)->forSections([(int) $request->section])->where('id', $request->exam)->where('end_date_time', '<', $present_date_time)->where('status', 1)->first();
                     $present_students = [];
                     foreach ($students as $student) {
                         $take_exam = SmStudentTakeOnlineExam::where('student_id', $student->id)->where('online_exam_id', $online_exam_question->id)->first();
@@ -1078,7 +1146,7 @@ class SmOnlineExamController extends Controller
                     foreach ($online_exam_question->assignQuestions as $assignQuestion) {
                         $total_marks = $total_marks + $assignQuestion->questionBank->marks;
                     }
-                    $exams = SmOnlineExam::where('active_status', 1)->where('academic_id', getAcademicId())->where('school_id', Auth::user()->school_id)->get();
+                    $exams = SmOnlineExam::where('active_status', 1)->where('academic_id', getAcademicId())->where('school_id', Auth::user()->school_id)->latestFirst()->get();
                 }
                 if (teacherAccess()) {
                     $teacher_info = SmStaff::where('user_id', Auth::user()->id)->first();
@@ -1114,18 +1182,22 @@ class SmOnlineExamController extends Controller
                     ->where('sm_online_exams.academic_id', getAcademicId())
                     ->where('sm_online_exams.school_id', Auth::user()->school_id)
                     ->select('sm_online_exams.*')
-                    ->distinct('id');
+                    ->distinct('id')
+                    ->latestFirst();
             } else {
                 $online_exams = SmOnlineExam::query();
-                $online_exams->with('class', 'section', 'subject')->where('status', '!=', 2);
+                $online_exams->with('class', 'section', 'subject', 'examSections')->where('status', '!=', 2)->latestFirst();
             }
             return Datatables::of($online_exams)
                 ->addIndexColumn()
+                ->addColumn('id', function ($row) {
+                    return $row->id;
+                })
                 ->addColumn('class_section', function ($row) {
                     if (moduleStatusCheck('University')) {
                         $btn = ($row->unSemesterLabel != '' && $row->section != '') ? $row->unSemesterLabel->name . '(' . $row->section->section_name . ')' : '';
                     } else {
-                        $btn = ($row->class != '' && $row->section != '') ? $row->class->class_name . '(' . $row->section->section_name . ')' : '';
+                        $btn = ($row->class != '') ? $row->class->class_name . '(' . $row->sectionNames() . ')' : '';
                     }
                     
                     

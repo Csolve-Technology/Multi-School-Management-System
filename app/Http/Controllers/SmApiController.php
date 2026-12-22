@@ -15003,7 +15003,7 @@ class SmApiController extends Controller
 
             $students = SmStudent::where('class_id', $request->class)->where('section_id', $request->section)->where('academic_id', SmAcademicYear::SINGLE_SCHOOL_API_ACADEMIC_YEAR())->get();
 
-            $online_exam = SmOnlineExam::where('class_id', $request->class)->where('section_id', $request->section)->where('id', $request->exam)->where('end_date_time', '<', $present_date_time)->where('status', 1)->first();
+            $online_exam = SmOnlineExam::where('class_id', $request->class)->forSections([(int) $request->section])->where('id', $request->exam)->where('end_date_time', '<', $present_date_time)->where('status', 1)->first();
 
 
             if ($students->count() == 0 && $online_exam == "") {

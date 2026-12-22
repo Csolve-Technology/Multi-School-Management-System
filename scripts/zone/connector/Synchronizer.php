@@ -107,15 +107,48 @@ final class Synchronizer
         }
     }
 
-    public function upload(): void
+    public function upload(?array $fullSnapshot = null): void
     {
         $report = $this->inbox->queuedReport();
-        if ($report) {
-            $reply = $this->request(['report' => $report]);
-            if (($reply['date'] ?? null) !== $report['date'] || ($reply['revision'] ?? null) !== $report['revision']) {
-                throw new RuntimeException('Wrong snapshot confirmation.');
+        if (!$report) {
+            return;
+        }
+        $reply = $this->request(['report' => $report]);
+        if (($reply['date'] ?? null) !== $report['date'] || ($reply['revision'] ?? null) !== $report['revision']) {
+            throw new RuntimeException('Wrong snapshot confirmation.');
+        }
+        if ($fullSnapshot !== null) {
+            $this->verify($fullSnapshot);
+            $this->inbox->rememberSchools($fullSnapshot['date'], $fullSnapshot['schools']);
+        }
+        $this->inbox->confirmReport($report['date'], $report['revision']);
+        $this->inbox->log('report', 'info', 'Stored ' . $report['date'] . ' revision ' . $report['revision']);
+    }
+
+    public function verify(array $snapshot, ?int $revision = null): void
+    {
+        $checksum = Inbox::dayChecksum($snapshot['schools']);
+        $revision ??= $this->inbox->queuedReport()['revision'] ?? null;
+        if (!is_int($revision)) {
+            throw new RuntimeException('No staged revision is available for verification.');
+        }
+        $reply = $this->request(['verify' => [
+            'date' => $snapshot['date'], 'revision' => $revision, 'checksum' => $checksum,
+        ]]);
+        if (($reply['verified'] ?? null) !== true || ($reply['checksum'] ?? null) !== $checksum
+            || ($reply['date'] ?? null) !== $snapshot['date'] || ($reply['revision'] ?? null) !== $revision) {
+            throw new RuntimeException('Zone verification did not match the city snapshot.');
+        }
+        $students = 0;
+        $reported = 0;
+        foreach ($snapshot['schools'] as $school) {
+            if (is_array($school['metrics'])) {
+                $reported++;
+                $students += $school['metrics']['students'];
             }
-            $this->inbox->confirmReport($report['date'], $report['revision']);
+        }
+        if (($reply['reported'] ?? null) !== $reported || ($reply['students'] ?? null) !== ($reported ? $students : null)) {
+            throw new RuntimeException('Zone city totals do not match the city snapshot.');
         }
     }
 
@@ -142,10 +175,135 @@ final class Synchronizer
         }
         $term = reset($matches);
         $snapshot = $reader($date, $term['year'], $term['semester']);
+        $this->guardCorrection($snapshot);
         $this->inbox->stage($snapshot);
-        $this->upload();
+        $this->upload($snapshot);
         if (!$correction) {
             $this->inbox->set('through', $date);
+        }
+    }
+
+    /** Hourly incremental publication: send only new or changed schools, then verify Zone storage. */
+    public function hourly(Closure $reader): void
+    {
+        if (($this->config['approved_daily_reporting'] ?? false) !== true) {
+            throw new RuntimeException('Daily reporting not authorized.');
+        }
+        $pending = $this->inbox->queuedReport();
+        if ($pending) {
+            $matches = array_filter($this->config['terms'] ?? [], fn ($t) => $pending['date'] >= $t['from'] && $pending['date'] <= $t['to']);
+            $term = reset($matches);
+            $snapshot = $reader($pending['date'], $term['year'], $term['semester']);
+            $this->guardCorrection($snapshot, $pending);
+            $this->upload($snapshot);
+            $this->inbox->set('through', max($this->inbox->get('through'), $pending['date']));
+        }
+        if ((int) $this->inbox->get('hourly.next') > time()) {
+            return;
+        }
+        $start = $this->config['start_date'] ?? '';
+        $today = (new DateTimeImmutable('now', new DateTimeZone('Africa/Addis_Ababa')))->format('Y-m-d');
+        if (!preg_match('/^\d{4}-\d\d-\d\d$/D', $start)) {
+            throw new RuntimeException('Review start date or correction date.');
+        }
+        $sent = 0;
+        $blocked = false;
+        for ($date = $start; $date < $today && $sent < 14; $date = (new DateTimeImmutable($date))->modify('+1 day')->format('Y-m-d')) {
+            $matches = array_filter($this->config['terms'] ?? [], fn ($t) => $date >= $t['from'] && $date <= $t['to']);
+            if (count($matches) === 0) {
+                continue;
+            }
+            if (count($matches) !== 1) {
+                throw new RuntimeException('Missing or overlapping approved calendar mapping.');
+            }
+            $term = reset($matches);
+            $snapshot = $reader($date, $term['year'], $term['semester']);
+            $reported = $this->reportedCount($snapshot['schools']);
+            $confirmed = $this->inbox->confirmedRevision($date);
+            if ($reported === 0) {
+                if ($confirmed) {
+                    $this->inbox->log('hourly', 'error', "City aggregates missing for confirmed date $date.");
+                    $blocked = true;
+                } else {
+                    $this->inbox->log('hourly', 'info', "Waiting for city aggregates on $date.");
+                }
+                continue;
+            }
+            if ($confirmed && !$this->inbox->hasSchoolHashes($date)) {
+                try {
+                    $this->verify($snapshot, $confirmed);
+                    $this->inbox->rememberSchools($date, $snapshot['schools']);
+                    $this->inbox->log('hourly', 'info', "Adopted stored Zone checksum for $date.");
+                    $this->inbox->set('through', max($this->inbox->get('through'), $date));
+                    continue;
+                } catch (Throwable $e) {
+                    $this->inbox->log('hourly', 'info', "Stored Zone day $date needs a city correction.");
+                }
+            }
+            $changed = [];
+            $known = 0;
+            foreach ($snapshot['schools'] as $school) {
+                $hash = Inbox::schoolFingerprint($school);
+                $prior = $this->inbox->schoolHash($date, $school['id']);
+                if ($prior !== '') {
+                    $known++;
+                }
+                if ($prior !== '' && $prior !== $hash && !is_array($school['metrics'])) {
+                    $this->inbox->log('hourly', 'error', "School {$school['id']} lost metrics on $date.");
+                    $blocked = true;
+                    continue 2;
+                }
+                if ($prior !== $hash) {
+                    $changed[] = $school;
+                }
+            }
+            if (!$changed) {
+                $this->inbox->set('through', max($this->inbox->get('through'), $date));
+                continue;
+            }
+            $payload = $snapshot;
+            if ($known > 0) {
+                $payload['mode'] = 'delta';
+                $payload['schools'] = $changed;
+            }
+            $this->guardCorrection($snapshot, $payload);
+            $this->inbox->stage($payload);
+            $this->upload($snapshot);
+            $sent++;
+            $this->inbox->set('through', max($this->inbox->get('through'), $date));
+        }
+        if ($blocked) {
+            throw new RuntimeException('Hourly sync stopped for a data inconsistency. Check the sync log.');
+        }
+        $this->inbox->set('hourly.next', (string) (time() + 3600));
+        $this->inbox->set('hourly.success', gmdate('c'));
+        $this->inbox->log('hourly', 'info', $sent ? "Synced $sent changed day(s)." : 'No city or school changes.');
+    }
+
+    private function reportedCount(array $schools): int
+    {
+        return count(array_filter(array_column($schools, 'metrics'), 'is_array'));
+    }
+
+    /** Do not publish an empty or shrinking correction over a day the Zone already stored. */
+    private function guardCorrection(array $snapshot, ?array $payload = null): void
+    {
+        $confirmed = $this->inbox->confirmedRevision($snapshot['date']);
+        $current = $this->reportedCount($snapshot['schools']);
+        if ($confirmed && $current === 0) {
+            throw new RuntimeException('City aggregates are missing for a previously synchronized date.');
+        }
+        if ($payload && ($payload['mode'] ?? 'full') === 'full'
+            && $this->reportedCount($payload['schools'] ?? []) < $current) {
+            throw new RuntimeException('Pending upload is incomplete. Repair the pending date.');
+        }
+        if ($payload && ($payload['mode'] ?? 'full') === 'delta') {
+            foreach ($payload['schools'] as $school) {
+                if (!is_array($school['metrics'] ?? null)
+                    && $this->inbox->schoolHash($snapshot['date'], (string) $school['id']) !== '') {
+                    throw new RuntimeException('A delta cannot clear previously synchronized school metrics.');
+                }
+            }
         }
     }
 
@@ -166,6 +324,7 @@ final class Synchronizer
             $delay = in_array($e->getCode(), [401, 403, 422], true) ? 1800 : min(1800, 30 * 2 ** $failures);
             $this->inbox->set("$channel.next", (string) (time() + $delay + random_int(1, 45)));
             $this->inbox->set("$channel.failures", (string) $failures);
+            $this->inbox->log($channel, 'error', $e->getMessage());
             throw $e;
         }
     }

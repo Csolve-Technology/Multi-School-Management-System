@@ -289,7 +289,7 @@ class StudentRecord extends Model
                     return $exam;
                 });
         }
-        return SmOnlineExam::where('active_status', 1)->where('academic_id', getAcademicId())->where('status', 1)->where('class_id', $this->class_id)->where('section_id', $this->section_id)->where('school_id', Auth::user()->school_id)->get();
+        return SmOnlineExam::where('active_status', 1)->where('academic_id', getAcademicId())->where('status', 1)->where('class_id', $this->class_id)->forSections([(int) $this->section_id])->where('school_id', Auth::user()->school_id)->latestFirst()->get();
     }
     public function getInfixStudentTakeOnlineExamAttribute()
     {

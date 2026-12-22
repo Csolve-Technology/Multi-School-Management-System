@@ -40,6 +40,7 @@ function newSession(?int $id = null): void
 
 try {
     require dirname(__DIR__) . '/bootstrap.php';
+    Zone\Env::load();
     umask(0077);
     $office = Office::open();
     $client = $_SERVER['REMOTE_ADDR'] ?? '';

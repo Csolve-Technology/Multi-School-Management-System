@@ -61,7 +61,7 @@ class SmOnlineExamController extends Controller
                 ->first();
             } else {
                 $teacher_info=SmAssignSubject::where('class_id',$online_exam_info->class_id)
-                ->where('section_id',$online_exam_info->section_id)
+                ->whereIn('section_id',$online_exam_info->sectionIds() ?: [0])
                 ->where('subject_id',$online_exam_info->subject_id)
                 ->first();
             }
@@ -141,6 +141,7 @@ class SmOnlineExamController extends Controller
 
             $assigned_questions = SmOnlineExamQuestionAssign::where('online_exam_id', $online_exam->id)
             ->where('academic_id', getAcademicId())->where('school_id', Auth::user()->school_id)
+            ->orderByDesc('id')
             ->get();
             return view('backEnd.studentPanel.take_online_exam', compact('online_exam', 'assigned_questions'));
 
@@ -505,7 +506,10 @@ class SmOnlineExamController extends Controller
     
             try {
                 $online_exam = SmOnlineExam::findOrFail($request->online_exam_id);
-                $record_id = studentRecords($request->merge(['class'=>$online_exam->class_id, 'section'=>$online_exam->section_id]), null)->first()->id;
+                $record_id = studentRecords(null, $student->id)
+                    ->where('class_id', $online_exam->class_id)
+                    ->whereIn('section_id', $online_exam->sectionIds() ?: [0])
+                    ->value('id');
                 $take_online_exam = new SmStudentTakeOnlineExam();
                 $take_online_exam->online_exam_id = $request->online_exam_id;
                 $take_online_exam->student_id = $student->id;
@@ -633,7 +637,10 @@ class SmOnlineExamController extends Controller
         } else {
             $student = Auth::user()->student;
 
-            $record_id = studentRecords($request->merge(['class'=>$online_exam->class_id,'section'=>$online_exam->section_id]), null)->first('id')->id;
+            $record_id = studentRecords(null, $student->id)
+                ->where('class_id', $online_exam->class_id)
+                ->whereIn('section_id', $online_exam->sectionIds() ?: [0])
+                ->value('id');
           
             $take_exam = SmStudentTakeOnlineExam::where('student_id', $student->id)
                 ->where('online_exam_id', $request->online_exam_id)->where('school_id', Auth::user()->school_id)->first();
@@ -726,7 +733,9 @@ class SmOnlineExamController extends Controller
         try {
             $online_exam = SmOnlineExam::find($id);
             $assigned_questions = SmOnlineExamQuestionAssign::where('online_exam_id', $online_exam->id)
-            ->where('academic_id', getAcademicId())->where('school_id', Auth::user()->school_id)->get();
+            ->where('academic_id', getAcademicId())->where('school_id', Auth::user()->school_id)
+            ->orderByDesc('id')
+            ->get();
 
             return view('backEnd.studentPanel.view_online_question', compact('online_exam', 'assigned_questions'));
         } catch (\Exception $e) {
@@ -785,8 +794,9 @@ class SmOnlineExamController extends Controller
 
                 $online_exams = SmOnlineExam::where('sm_online_exams.status', '=', 1)
                     ->join('sm_subjects', 'sm_online_exams.class_id', '=', 'sm_subjects.id')
-                    ->where('class_id', $student->class_id)
-                    ->where('section_id', $student->section_id)
+                    ->where('sm_online_exams.class_id', $student->class_id)
+                    ->forSections([(int) $student->section_id])
+                    ->latestFirst()
                     ->where('end_time', '>', $now)
                     ->where('date', '=', $today)
                     ->select('sm_online_exams.id as exam_id', 'sm_online_exams.title as exam_title', 'sm_subjects.subject_name', 'sm_online_exams.date', 'sm_online_exams.status as onlineExamStatus', 'sm_online_exams.status as onlineExamTakeStatus')
@@ -810,12 +820,12 @@ class SmOnlineExamController extends Controller
 
                 $student = SmStudent::where('user_id', $id)->where('school_id', Auth::user()->school_id)->first();
 
-                $student_exams = DB::table('sm_online_exams')
-                    ->where('class_id', $student->class_id)
-                    ->where('section_id', $student->section_id)
+                $student_exams = SmOnlineExam::where('class_id', $student->class_id)
+                    ->forSections([(int) $student->section_id])
                     ->where('school_id', $student->school_id)
-                    ->select('sm_online_exams.title as exam_name', 'id as exam_id')
-                    ->where('school_id', Auth::user()->school_id)->get();
+                    ->latestFirst()
+                    ->select('title as exam_name', 'id as exam_id')
+                    ->get();
                 return ApiBaseMethod::sendResponse($student_exams, null);
             }
         } catch (\Exception $e) {
@@ -830,12 +840,12 @@ class SmOnlineExamController extends Controller
                 $data = [];
                 $student = SmStudent::where('user_id', $id)->where('school_id', Auth::user()->school_id)->first();
 
-                $student_exams = DB::table('sm_online_exams')
-                    ->where('class_id', $student->class_id)
-                    ->where('section_id', $student->section_id)
+                $student_exams = SmOnlineExam::where('class_id', $student->class_id)
+                    ->forSections([(int) $student->section_id])
                     ->where('school_id', $student->school_id)
-                    ->select('sm_online_exams.title as exam_name', 'sm_online_exams.id as exam_id')
-                    ->where('school_id', Auth::user()->school_id)->get();
+                    ->latestFirst()
+                    ->select('title as exam_name', 'id as exam_id')
+                    ->get();
                 $exam_result = DB::table('sm_student_take_online_exams')
                     ->join('sm_online_exams', 'sm_online_exams.id', '=', 'online_exam_id')
                     ->join('sm_subjects', 'sm_online_exams.subject_id', '=', 'sm_subjects.id')

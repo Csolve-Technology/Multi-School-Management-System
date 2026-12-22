@@ -739,8 +739,8 @@ class SmParentPanelController extends Controller
                 $marks_assigned = InfixStudentTakeOnlineExam::whereIn('online_exam_id', $online_exams->pluck('id')->toArray())->where('student_id', $student->id)->where('status', 2)
                     ->where('school_id', Auth::user()->school_id)->pluck('online_exam_id')->toArray();
             } else {
-                $online_exams = SmOnlineExam::where('active_status', 1)->where('status', 1)->where('class_id', $student->class_id)->where('section_id', $student->section_id)
-                    ->where('academic_id', getAcademicId())->where('school_id', Auth::user()->school_id)->get();
+                $online_exams = SmOnlineExam::where('active_status', 1)->where('status', 1)->where('class_id', $student->class_id)->forSections([(int) $student->section_id])
+                    ->where('academic_id', getAcademicId())->where('school_id', Auth::user()->school_id)->latestFirst()->get();
 
                 $marks_assigned = SmStudentTakeOnlineExam::whereIn('online_exam_id', $online_exams->pluck('id')->toArray())->where('student_id', $student->id)->where('status', 2)
                     ->where('school_id', Auth::user()->school_id)->pluck('online_exam_id')->toArray();

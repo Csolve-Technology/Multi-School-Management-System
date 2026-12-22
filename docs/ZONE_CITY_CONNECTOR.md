@@ -1,10 +1,10 @@
 # Add a city to East Oromia Zone
 
-Use this procedure once per independent installation. There is no 37-city hard limit. **The 37 demonstration cities are not the real registry.** Do not copy a working connector directory into a new city. No connector is activated by a normal city upgrade. The Zone never opens a city database or requires a public city API.
+Use this procedure once per independent installation. There is no 37-city hard limit. **The 37 demonstration cities are not the real registry.** Do not copy a working connector directory into a new city. No connector is activated by a normal city upgrade. The Zone never opens a city database or requires a public city API. The exchange design, schedules and storage split are described in [Zone–city synchronization architecture](ZONE_SYNC_ARCHITECTURE.md).
 
 ## Local loopback test
 
-Production still requires HTTPS. For a same-machine XAMPP test only, start the live Zone office with `ZONE_LOCAL_SYNC=1` bound to `127.0.0.1`, and set the same flag when running `php scripts/zone/sync.php`. The connector then accepts `http://127.0.0.1:PORT` and the Zone accepts loopback exchanges. Do not set this flag on a public host. Register the city with `php zone.php connect register CODE "Official Name"` if the local office is not on HTTPS.
+Production still requires HTTPS. For a same-machine XAMPP test only, set `ZONE_LOCAL_SYNC=1` in `zone-platfrom/.env` and start the office with `php zone.php serve`. Set the same flag in the city `.env` when running `php scripts/zone/sync.php`. The connector then accepts `http://127.0.0.1:PORT` and the Zone accepts loopback exchanges. Do not set this flag on a public host. Register the city with `php zone.php connect register CODE "Official Name"` if the local office is not on HTTPS.
 
 ## 1. Prepare the Zone once
 
@@ -67,12 +67,13 @@ From the city repository root as the dedicated CLI worker:
 php scripts/zone/sync.php init
 php scripts/zone/sync.php check 2026-12-01
 php scripts/zone/sync.php run
+php scripts/zone/sync.php hourly
 php scripts/zone/sync.php status
 ```
 
 `init` binds the separate local journal to the UUID. `check` performs a read-only aggregate/roster validation with **no network traffic**. With daily reporting off, `run` polls for selected instructions and returns any queued responses. Confirm contact in the Zone panel. Check the selected date against the local city dashboard and original registers. Do not interpret zero attendance from a missing aggregation job as actual absence.
 
-After the city approves automatic publication, set `approved_daily_reporting` to `true` in the private JSON and run again. The first report registers the schools. Review **Reporting Coverage** and a school-level total against the same cutoff. The worker uploads one closed day per run, beginning with `start_date` and catching up through yesterday (Africa/Addis_Ababa). Use the city's established process to finalize `school_daily_metrics` before upload. The worker never recomputes, writes to, or repairs those city tables. A day with no reports can register the roster but supplies no invented counts. Use `correct` for late aggregates.
+After the city approves automatic publication, set `approved_daily_reporting` to `true` in the private JSON and run again. The first report registers the schools. Review **Reporting Coverage** and a school-level total against the same cutoff. The worker then synchronizes closed days every hour, beginning with `start_date` and catching up through yesterday (Africa/Addis_Ababa). The first upload for a date sends the full roster. Later hours send only new or changed schools. After each upload the city asks the Zone to confirm the stored checksum and city totals. Use the city's established process to finalize `school_daily_metrics` before upload. The worker never recomputes, writes to, or repairs those city tables. A day whose aggregates are not yet finalized is skipped, not published as zero. A later correction cannot clear metrics the Zone already stored. After an upgrade, the city adopts the stored Zone checksum when the current aggregates still match, instead of resending the day. Use `correct` for a full-day correction. `php scripts/zone/sync.php status` shows the hourly checkpoint, pending upload, retry clocks and recent sync log.
 
 Only after the manual cycle succeeds, add a bounded **city-side** cron or Task Scheduler job. Example for a two-minute interval with a city-specific offset, after changing the paths:
 
@@ -91,7 +92,7 @@ Stagger jobs across installations; use different minute or scheduler second offs
 
 ## Operations and recovery
 
-- **Protocol:** `POST /api/v1/exchange` over TLS with `Authorization: Bearer …`, JSON `{version:1, uuid, code, kinds, events}` or `{version:1, uuid, code, report}`. The authenticated installation determines the code. Both ends verify identity. A report has `date`, `year`, `semester`, `schools`, and monotonic `revision` per date. The Zone rejects conflicting, stale, incomplete and cross-city updates; a retry with the same contents does not duplicate totals.
+- **Protocol:** `POST /api/v1/exchange` over TLS with `Authorization: Bearer …`, JSON `{version:1, uuid, code, kinds, events}`, `{version:1, uuid, code, report}` or `{version:1, uuid, code, verify}`. The authenticated installation determines the code. Both ends verify identity. A report has `date`, `year`, `semester`, `schools`, and monotonic `revision` per date. Optional `mode:"delta"` sends only changed schools after the first full roster for that date. The Zone rejects conflicting, stale, incomplete and cross-city updates; a retry with the same contents does not duplicate totals. A delta or correction cannot clear a previously stored school snapshot. Verification succeeds only when the stored checksum and city totals match.
 - **Delivery:** originating writes and queued commands commit together. City inbox inserts and technical receipts commit together. Local replies and the pending outbox commit together. The server validates destination, version, sequence and transition. Only confirmed uploads leave the pending queue. Business status and replay state are independent. The panel shows the newest 100 deliveries, not a permanent audit export.
 - **Alerts:** investigate contact older than three polling intervals, rising oldest pending age, a stale last report, incomplete roster, or nonzero worker failures. `status` shows the daily checkpoint, pending date and Unix retry times. HTTP 401/403: verify deployment, HTTPS forwarding, credential and UUID. 422: reconcile the report period, approved roster, source data or delivery state. 429/5xx/timeout: allow automatic retry and check host capacity. Never delete a journal to clear a backlog.
 - **Corrections:** after updating a finalized local aggregate, `php scripts/zone/sync.php correct YYYY-MM-DD` sends the next revision for an already synchronized date. For a **definitively rejected**, still-pending report, correct the source and mappings, then `php scripts/zone/sync.php repair YYYY-MM-DD` to rebuild the pending payload without incrementing its revision. Never repair an uncertain timeout; retry the original first. If the Zone already accepted different data for that revision, stop and reconcile from backups. A correction cannot remove previously reported schools.

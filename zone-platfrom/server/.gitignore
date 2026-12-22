@@ -4,4 +4,6 @@
 /public/index.html
 /public/favicon.png
 /public/robots.txt
-.env*
+.env
+.env.local
+!.env.example

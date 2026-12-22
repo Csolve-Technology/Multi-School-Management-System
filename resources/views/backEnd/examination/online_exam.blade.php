@@ -151,46 +151,25 @@
                                         </div>
                                     </div>
                                     <div class="row mt-15">
-                                        @if (isset($online_exam))
-                                            <div class="col-lg-12" id="select_section_div">
-                                                <label class="primary_input_label" for="">@lang('common.section')
-                                                    <span class="text-danger"> *</span></label>
-                                                <select
-                                                    class="primary_select form-control{{ $errors->has('section') ? ' is-invalid' : '' }} select_section"
-                                                    id="select_section" name="section">
-                                                    <option data-display="@lang('common.select_section') *" value="">
-                                                        @lang('common.select_section') *</option>
-                                                    @if (isset($online_exam))
-                                                        @foreach ($sections as $section)
-                                                            <option value="{{ $section->section_id }}"
-                                                                {{ $online_exam->section_id == $section->section_id ? 'selected' : '' }}>
-                                                                {{ $section->section->section_name }}</option>
-                                                        @endforeach
-                                                    @endif
-                                                </select>
-                                                <div class="pull-right loader loader_style" id="select_section_loader">
-                                                    <img class="loader_img_style"
-                                                        src="{{ asset('public/backEnd/img/demo_wait.gif') }}"
-                                                        alt="loader">
-                                                </div>
-                                                @if ($errors->has('section'))
-                                                    <span class="text-danger invalid-select" role="alert">
-                                                        {{ $errors->first('section') }}</span>
+                                        <div class="col-lg-12" id="selectSectionsDiv">
+                                            <label for="checkbox" class="mb-2">
+                                                @lang('common.section')<span class="text-danger">*</span>
+                                            </label>
+                                            <select multiple class="multypol_check_select active position-relative" id="selectSectionss" name="section[]" style="width:300px">
+                                                @if (isset($online_exam))
+                                                    @foreach ($sections as $section)
+                                                        <option value="{{ $section->section_id }}"
+                                                            {{ in_array($section->section_id, $examSectionIds ?? [$online_exam->section_id]) ? 'selected' : '' }}>
+                                                            {{ optional($section->section)->section_name }}</option>
+                                                    @endforeach
                                                 @endif
-                                            </div>
-                                        @else
-                                            <div class="col-lg-12" id="selectSectionsDiv">
-                                                <label for="checkbox" class="mb-2">
-                                                    @lang('common.section')<span class="text-danger">*</span>
-                                                </label>
-                                                <select multiple class="multypol_check_select active position-relative" id="selectSectionss" name="section[]" style="width:300px"></select>
-                                                @if ($errors->has('section'))
-                                                    <span class="text-danger invalid-select" role="alert" style="display:block">
-                                                        <span style="top:-25px">{{ $errors->first('section') }}</span>
-                                                    </span>
-                                                @endif
-                                            </div>
-                                        @endif
+                                            </select>
+                                            @if ($errors->has('section') || $errors->has('section.*'))
+                                                <span class="text-danger invalid-select" role="alert" style="display:block">
+                                                    <span style="top:-25px">{{ $errors->first('section') ?: $errors->first('section.*') }}</span>
+                                                </span>
+                                            @endif
+                                        </div>
                                     </div>
                                     @endif
                                     <div class="row mt-15">
@@ -399,6 +378,7 @@
                                     <table id="table_id" class="table data-table" cellspacing="0" width="100%">
                                         <thead>
                                             <tr>
+                                                <th>ID</th>
                                                 <th>@lang('exam.title')</th>
                                                 @if(moduleStatusCheck('University'))
                                                     <th> @lang('university::un.semester_label') (@lang('common.section'))</th>
@@ -471,7 +451,9 @@
                     data: {},
                     pages: "{{generalSetting()->ss_page_load}}" // number of pages to cache
                 } ),
+                order: [[0, 'desc']],
                 columns: [
+                    {data: 'id', name: 'id', visible: false},
                     {data: 'title', name: 'title'},
                     {data: 'class_section', name: 'class_section'},
                     {data: 'subject_name', name: 'subject_name'},
@@ -562,8 +544,9 @@
                 ],
                 columnDefs: [
                     {
+                        targets: 0,
                         visible: false,
-                    }, 
+                    },
                 ],
                 responsive: true,
             });

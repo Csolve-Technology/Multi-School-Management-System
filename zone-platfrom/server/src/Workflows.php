@@ -21,6 +21,63 @@ final class Workflows
 
     public function migrate(): void
     {
+        if (Database::driver($this->db) !== 'sqlite') {
+            $this->db->unprepared(<<<'SQL'
+                CREATE TABLE IF NOT EXISTS wf_plans (
+                    id INT AUTO_INCREMENT PRIMARY KEY, year VARCHAR(16) NOT NULL, city VARCHAR(120) NOT NULL,
+                    school VARCHAR(120) NOT NULL, target TEXT NOT NULL, deadline CHAR(10) NOT NULL,
+                    status VARCHAR(32) NOT NULL DEFAULT 'Not submitted',
+                    progress INT, evidence TEXT, review TEXT, version INT NOT NULL DEFAULT 1,
+                    CHECK (progress IS NULL OR progress BETWEEN 0 AND 100)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+                CREATE TABLE IF NOT EXISTS wf_notices (
+                    id INT AUTO_INCREMENT PRIMARY KEY, year VARCHAR(16) NOT NULL, title VARCHAR(200) NOT NULL,
+                    body TEXT NOT NULL, audience VARCHAR(16) NOT NULL, targets TEXT NOT NULL,
+                    author VARCHAR(80) NOT NULL, published_at VARCHAR(40) NOT NULL
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+                CREATE TABLE IF NOT EXISTS wf_interventions (
+                    id INT AUTO_INCREMENT PRIMARY KEY, year VARCHAR(16) NOT NULL, city VARCHAR(120) NOT NULL,
+                    school VARCHAR(120), title VARCHAR(200) NOT NULL, owner VARCHAR(160) NOT NULL,
+                    deadline CHAR(10) NOT NULL, status VARCHAR(32) NOT NULL DEFAULT 'Assigned',
+                    note TEXT, version INT NOT NULL DEFAULT 1
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+                CREATE TABLE IF NOT EXISTS wf_exams (
+                    id INT AUTO_INCREMENT PRIMARY KEY, year VARCHAR(16) NOT NULL, title VARCHAR(200) NOT NULL,
+                    starts_at VARCHAR(16) NOT NULL, duration INT NOT NULL, grade INT NOT NULL,
+                    version INT NOT NULL DEFAULT 1
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+                CREATE TABLE IF NOT EXISTS wf_questions (
+                    id INT AUTO_INCREMENT PRIMARY KEY, exam_id INT NOT NULL, question TEXT NOT NULL,
+                    marks INT NOT NULL, CONSTRAINT questions_exam FOREIGN KEY (exam_id) REFERENCES wf_exams(id)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+                CREATE TABLE IF NOT EXISTS wf_sites (
+                    id INT AUTO_INCREMENT PRIMARY KEY, exam_id INT NOT NULL, school VARCHAR(120) NOT NULL,
+                    city VARCHAR(120) NOT NULL, packet VARCHAR(200), rooms INT, invigilators INT,
+                    arrangements TEXT, expected INT, attended INT, submitted INT,
+                    marked INT NOT NULL DEFAULT 0, passed INT,
+                    UNIQUE KEY exam_school (exam_id, school),
+                    CONSTRAINT sites_exam FOREIGN KEY (exam_id) REFERENCES wf_exams(id),
+                    CHECK (expected IS NULL OR expected > 0),
+                    CHECK (attended IS NULL OR expected IS NULL OR attended BETWEEN 0 AND expected),
+                    CHECK (submitted IS NULL OR attended IS NULL OR submitted BETWEEN 0 AND attended),
+                    CHECK (marked BETWEEN 0 AND COALESCE(submitted, marked)),
+                    CHECK (passed IS NULL OR marked IS NULL OR passed BETWEEN 0 AND marked)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+                CREATE TABLE IF NOT EXISTS wf_books (
+                    id INT AUTO_INCREMENT PRIMARY KEY, year VARCHAR(16) NOT NULL, city VARCHAR(120) NOT NULL,
+                    school VARCHAR(120) NOT NULL, title VARCHAR(200) NOT NULL, grade INT NOT NULL,
+                    allocated INT NOT NULL, dispatched INT NOT NULL DEFAULT 0, received INT NOT NULL DEFAULT 0,
+                    distributed INT NOT NULL DEFAULT 0, version INT NOT NULL DEFAULT 1,
+                    CHECK (allocated > 0 AND allocated >= dispatched AND dispatched >= received
+                          AND received >= distributed AND distributed >= 0)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+                CREATE TABLE IF NOT EXISTS wf_audit (
+                    id INT AUTO_INCREMENT PRIMARY KEY, actor_id INT NOT NULL, actor VARCHAR(80) NOT NULL,
+                    at VARCHAR(40) NOT NULL, action VARCHAR(50) NOT NULL, record_id INT, details TEXT
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+                SQL);
+            return;
+        }
         $this->db->unprepared(<<<'SQL'
             CREATE TABLE IF NOT EXISTS wf_plans (
                 id INTEGER PRIMARY KEY, year TEXT NOT NULL, city TEXT NOT NULL, school TEXT NOT NULL,
@@ -114,7 +171,7 @@ final class Workflows
         $now = gmdate('Y-m-d\TH:i:s\Z');
 
         $this->db->transaction(function () use ($input, $user, $action, $table, $schools, $now) {
-            // Take SQLite's writer lock before reading balances or statuses. Failed commands
+            // Take a writer lock before reading balances or statuses. Failed commands
             // roll back the audit entry and every associated change together.
             $event = $this->db->table('wf_audit')->insertGetId([
                 'action' => $action, 'actor_id' => $user['id'], 'actor' => $user['name'], 'at' => $now,

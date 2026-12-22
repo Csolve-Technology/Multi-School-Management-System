@@ -226,22 +226,22 @@ class SmAcademicCalendarController extends Controller
         }
 
         if($onlineExamSettings->status == 1){
-            $onlineExams = SmOnlineExam::with('class', 'section', 'subject')
+            $onlineExams = SmOnlineExam::with('class', 'section', 'subject', 'examSections')
             ->when($userRoleId == 2, function($s) use ($studentRecords){
                 $class_ids = $studentRecords->pluck('class_id')->toArray();
-                $section_ids = $studentRecords->pluck('section_id')->toArray();
-                $s->whereIn('class_id', $class_ids);
-                $s->orWhereIn('section_id', $section_ids);
+                $section_ids = $studentRecords->pluck('section_id')->map(fn ($id) => (int) $id)->all();
+                $s->whereIn('class_id', $class_ids)->forSections($section_ids);
             })
             ->when($userRoleId == 3, function($s) use ($childrenRecords){
-                $s->whereIn('class_id', gv($childrenRecords,'class_id'));
-                $s->orWhereIn('section_id', gv($childrenRecords,'section_id'));
+                $section_ids = collect(gv($childrenRecords, 'section_id'))->map(fn ($id) => (int) $id)->all();
+                $s->whereIn('class_id', gv($childrenRecords,'class_id'))->forSections($section_ids);
             })
             ->when($userRoleId == 4, function ($t) use($teacherAccess){
                 $t->whereIn('class_id', $teacherAccess);
                 $t->orWhere('created_by', auth()->user()->staff->id);
             })
-            ->get(['title', 'date', 'end_date_time', 'start_time', 'end_time', 'subject_id', 'class_id', 'section_id']);
+            ->latestFirst()
+            ->get(['title', 'date', 'end_date_time', 'start_time', 'end_time', 'subject_id', 'class_id', 'section_id', 'id']);
         }
 
         if($lessonPlanSettings->status == 1){

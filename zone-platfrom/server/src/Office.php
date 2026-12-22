@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace Zone;
 
-use Illuminate\Database\SQLiteConnection;
+use Illuminate\Database\Connection;
 use InvalidArgumentException;
-use PDO;
 use RuntimeException;
 
 final class Office
@@ -15,10 +14,14 @@ final class Office
     public readonly Workflows $workflows;
     public readonly Connections $connections;
 
-    public function __construct(private SQLiteConnection $db, public readonly bool $demo = false)
+    public function __construct(private Connection $db, public readonly bool $demo = false)
     {
-        $db->statement('PRAGMA foreign_keys = ON');
-        $db->statement('PRAGMA busy_timeout = 5000');
+        if (Database::driver($db) === 'sqlite') {
+            $db->statement('PRAGMA foreign_keys = ON');
+            $db->statement('PRAGMA busy_timeout = 5000');
+        } else {
+            $db->statement('SET FOREIGN_KEY_CHECKS = 1');
+        }
         $this->reports = new Reporting($db);
         $this->connections = new Connections($db, $this->reports, $demo);
         $this->workflows = new Workflows($db, $this->connections);
@@ -26,44 +29,98 @@ final class Office
 
     public static function open(bool $create = false): self
     {
-        $dir = dirname(__DIR__) . '/storage';
         $demo = getenv('ZONE_DEMO') === '1';
         if ($demo && !in_array(PHP_SAPI, ['cli', 'cli-server'], true)) {
             throw new RuntimeException('Demo mode requires the local development server.');
         }
-        $path = $dir . ($demo ? '/demo.sqlite' : '/zone.sqlite');
-        if (!$create && !is_file($path)) {
+        $db = Database::open($create, $demo);
+        if (!$create && !Database::initialized($db, $demo)) {
             throw new RuntimeException('Zone database has not been initialized.');
         }
-        if (!is_dir($dir) && !mkdir($dir, 0700, true)) {
-            throw new RuntimeException('Cannot create Zone storage.');
-        }
-        return new self(new SQLiteConnection(new PDO('sqlite:' . $path)), $demo);
+        return new self($db, $demo);
     }
 
     public function migrate(): void
     {
-        // Single host, local disk only. Keep dashboard readers from blocking connector commits.
-        $this->db->select('PRAGMA journal_mode = WAL');
-        $this->db->transaction(function () {
-            $this->db->unprepared(<<<'SQL'
-                CREATE TABLE IF NOT EXISTS office_users (
-                    id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
-                    password TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('admin','officer','viewer')),
-                    preferences TEXT NOT NULL DEFAULT '{}'
-                );
-                CREATE TABLE IF NOT EXISTS login_limits (
-                    client TEXT PRIMARY KEY, failures INTEGER NOT NULL, expires INTEGER NOT NULL
-                );
-                CREATE TABLE IF NOT EXISTS alert_ack (
-                    user_id INTEGER REFERENCES office_users(id), alert TEXT NOT NULL,
-                    PRIMARY KEY(user_id, alert)
-                );
-                SQL);
+        if (Database::driver($this->db) === 'sqlite') {
+            // Single host, local disk only. Keep dashboard readers from blocking connector commits.
+            $this->db->select('PRAGMA journal_mode = WAL');
+        }
+        $migrate = function () {
+            if (Database::driver($this->db) === 'sqlite') {
+                $this->db->unprepared(<<<'SQL'
+                    CREATE TABLE IF NOT EXISTS office_users (
+                        id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
+                        password TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('admin','officer','viewer')),
+                        preferences TEXT NOT NULL DEFAULT '{}'
+                    );
+                    CREATE TABLE IF NOT EXISTS login_limits (
+                        client TEXT PRIMARY KEY, failures INTEGER NOT NULL, expires INTEGER NOT NULL
+                    );
+                    CREATE TABLE IF NOT EXISTS alert_ack (
+                        user_id INTEGER REFERENCES office_users(id), alert TEXT NOT NULL,
+                        PRIMARY KEY(user_id, alert)
+                    );
+                    SQL);
+            } else {
+                $this->db->unprepared(<<<'SQL'
+                    CREATE TABLE IF NOT EXISTS office_users (
+                        id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(80) NOT NULL, email VARCHAR(190) NOT NULL UNIQUE,
+                        password VARCHAR(255) NOT NULL, role VARCHAR(20) NOT NULL,
+                        preferences TEXT NOT NULL,
+                        CHECK (role IN ('admin','officer','viewer'))
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+                    CREATE TABLE IF NOT EXISTS login_limits (
+                        client VARCHAR(64) PRIMARY KEY, failures INT NOT NULL, expires INT NOT NULL
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+                    CREATE TABLE IF NOT EXISTS alert_ack (
+                        user_id INT NOT NULL, alert VARCHAR(300) NOT NULL,
+                        PRIMARY KEY (user_id, alert),
+                        CONSTRAINT ack_user FOREIGN KEY (user_id) REFERENCES office_users(id)
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+                    SQL);
+            }
             $this->reports->migrate();
             $this->workflows->migrate();
             $this->connections->migrate();
-        });
+        };
+        if (Database::driver($this->db) === 'sqlite') {
+            $this->db->transaction($migrate);
+        } else {
+            $migrate();
+        }
+        $this->adoptSqlite();
+    }
+
+    private function adoptSqlite(): void
+    {
+        $path = dirname(__DIR__) . '/storage/zone.sqlite';
+        if ($this->demo || Database::driver($this->db) !== 'mysql' || !is_file($path)
+            || $this->db->table('office_users')->exists() || $this->db->table('reporting_cities')->exists()) {
+            return;
+        }
+        $source = new \PDO('sqlite:' . $path);
+        $source->setAttribute(\PDO::ATTR_DEFAULT_FETCH_MODE, \PDO::FETCH_ASSOC);
+        $tables = [
+            'reporting_cities', 'reporting_schools', 'reporting_snapshots', 'office_users',
+            'login_limits', 'alert_ack', 'installations', 'deliveries', 'bridge_history',
+            'report_revisions', 'exchange_limits', 'wf_plans', 'wf_notices', 'wf_interventions',
+            'wf_exams', 'wf_questions', 'wf_sites', 'wf_books', 'wf_audit',
+        ];
+        $this->db->statement('SET FOREIGN_KEY_CHECKS = 0');
+        try {
+            foreach ($tables as $table) {
+                $exists = $source->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name=" . $source->quote($table))->fetchColumn();
+                if (!$exists) {
+                    continue;
+                }
+                foreach ($source->query('SELECT * FROM ' . $table) as $row) {
+                    $this->db->table($table)->insert($row);
+                }
+            }
+        } finally {
+            $this->db->statement('SET FOREIGN_KEY_CHECKS = 1');
+        }
     }
 
     public function addUser(string $name, string $email, string $role, string $password): void
@@ -81,6 +138,7 @@ final class Office
         $this->db->table('office_users')->insert([
             'name' => $name, 'email' => $email, 'role' => $role,
             'password' => password_hash($password, PASSWORD_DEFAULT),
+            'preferences' => '{}',
         ]);
     }
 
@@ -111,8 +169,13 @@ final class Office
             $limits->delete();
             return (int) $record->id;
         }
-        $this->db->statement('INSERT INTO login_limits (client, failures, expires) VALUES (?,1,?)
-            ON CONFLICT(client) DO UPDATE SET failures = failures + 1', [$client, $now + 300]);
+        if (Database::driver($this->db) === 'sqlite') {
+            $this->db->statement('INSERT INTO login_limits (client, failures, expires) VALUES (?,1,?)
+                ON CONFLICT(client) DO UPDATE SET failures = failures + 1', [$client, $now + 300]);
+        } else {
+            $this->db->statement('INSERT INTO login_limits (client, failures, expires) VALUES (?,1,?)
+                ON DUPLICATE KEY UPDATE failures = failures + 1', [$client, $now + 300]);
+        }
         return null;
     }
 

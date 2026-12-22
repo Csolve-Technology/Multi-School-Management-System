@@ -250,8 +250,10 @@ class ExamController extends Controller
             ->where('academic_id', SmAcademicYear::SINGLE_SCHOOL_API_ACADEMIC_YEAR())
             ->where('status', 1)
             ->where('class_id', $record->class_id)
-            ->where('section_id', $record->section_id)
-            ->where('school_id', auth()->user()->school_id)->get();
+            ->forSections([(int) $record->section_id])
+            ->where('school_id', auth()->user()->school_id)
+            ->latestFirst()
+            ->get();
 
         $data = StudentOnlineExamResource::collection($online_exam);
 

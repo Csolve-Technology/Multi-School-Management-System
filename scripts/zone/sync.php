@@ -40,9 +40,9 @@ try {
     require __DIR__ . '/connector/Inbox.php';
     require __DIR__ . '/connector/Synchronizer.php';
     $mode = $argv[1] ?? 'status';
-    if (!in_array($mode, ['init', 'status', 'check', 'run', 'correct', 'repair'], true)
+    if (!in_array($mode, ['init', 'status', 'check', 'run', 'hourly', 'correct', 'repair'], true)
         || (in_array($mode, ['correct', 'repair'], true) && empty($argv[2]))) {
-        throw new RuntimeException('Usage: php scripts/zone/sync.php init|status|check|run|correct DATE|repair DATE');
+        throw new RuntimeException('Usage: php scripts/zone/sync.php init|status|check|run|hourly|correct DATE|repair DATE');
     }
     $path = $settings->get('education_bridge.directory');
     $directory = is_string($path) && $path !== '' ? realpath($path) : false;
@@ -77,6 +77,8 @@ try {
             'last_poll' => $inbox->get('poll.success'), 'poll_failures' => (int) $inbox->get('poll.failures'),
             'report_failures' => (int) $inbox->get('report.failures'),
             'next_poll_retry' => (int) $inbox->get('poll.next'), 'next_report_retry' => (int) $inbox->get('report.next'),
+            'last_hourly' => $inbox->get('hourly.success'), 'next_hourly' => (int) $inbox->get('hourly.next'),
+            'recent_log' => $inbox->recentLog(),
         ], JSON_THROW_ON_ERROR) . PHP_EOL;
         exit(0);
     }
@@ -105,9 +107,9 @@ try {
         echo "Correction reconciled.\n";
         exit(0);
     }
-    $jobs = ['poll' => $sync->poll(...)];
+    $jobs = $mode === 'hourly' ? [] : ['poll' => $sync->poll(...)];
     if (($config['approved_daily_reporting'] ?? false) === true) {
-        $jobs['report'] = fn () => $sync->daily($reader);
+        $jobs['report'] = fn () => $sync->hourly($reader);
     }
     $exit = 0;
     foreach ($jobs as $channel => $job) {

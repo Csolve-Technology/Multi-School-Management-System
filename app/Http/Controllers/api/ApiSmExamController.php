@@ -469,11 +469,11 @@ class ApiSmExamController extends Controller
             $student_id = SmStudent::withOutGlobalScope(SchoolScope::class)->where('user_id', $user_id)->value('id');
             $record = StudentRecord::where('student_id', $student_id)->where('id', $record_id)->first();
 
-            $student_exams = DB::table('sm_online_exams')
-                ->where('class_id', $record->class_id)
-                ->where('section_id', $record->section_id)
+            $student_exams = SmOnlineExam::where('class_id', $record->class_id)
+                ->forSections([(int) $record->section_id])
                 ->where('school_id', $record->school_id)
-                ->select('sm_online_exams.title as exam_name', 'sm_online_exams.id as exam_id')
+                ->latestFirst()
+                ->select('title as exam_name', 'id as exam_id')
                 ->get();
 
             $exam_result = DB::table('sm_student_take_online_exams')
@@ -524,12 +524,12 @@ class ApiSmExamController extends Controller
             $data = [];
             $student_id = SmStudent::where('user_id', $user_id)->where('school_id', $school_id)->value('id');
             $record = StudentRecord::where('student_id', $student_id)->where('id', $record_id)->first();
-            $student_exams = DB::table('sm_online_exams')
-                ->where('class_id', @$record->class_id)
-                ->where('section_id', @$record->section_id)
-                ->where('school_id', @$record->school_id)
-                ->select('sm_online_exams.title as exam_name', 'sm_online_exams.id as exam_id')
-                ->where('school_id', $school_id)->get();
+            $student_exams = SmOnlineExam::where('class_id', @$record->class_id)
+                ->forSections([(int) @$record->section_id])
+                ->where('school_id', $school_id)
+                ->latestFirst()
+                ->select('title as exam_name', 'id as exam_id')
+                ->get();
 
             $exam_result = DB::table('sm_student_take_online_exams')
                 ->join('sm_online_exams', 'sm_online_exams.id', '=', 'online_exam_id')
@@ -593,8 +593,9 @@ class ApiSmExamController extends Controller
                 $online_exams = SmOnlineExam::where('active_status', 1)
                     ->where('academic_id', SmAcademicYear::API_ACADEMIC_YEAR($record->school_id))
                     ->where('status', 1)->where('class_id', $record->class_id)
-                    ->where('section_id', $record->section_id)
+                    ->forSections([(int) $record->section_id])
                     ->where('school_id', $record->school_id)
+                    ->latestFirst()
                     ->get();
 
                 foreach ($online_exams as $online_exam) {
@@ -625,9 +626,10 @@ class ApiSmExamController extends Controller
                     ->where('sm_online_exams.academic_id', SmAcademicYear::API_ACADEMIC_YEAR($record->school_id))
                     ->join('sm_subjects', 'sm_subjects.id', '=', 'sm_online_exams.subject_id')
 
-                    ->where('class_id', $record->class_id)
-                    ->where('section_id', $record->section_id)
+                    ->where('sm_online_exams.class_id', $record->class_id)
+                    ->forSections([(int) $record->section_id])
                     ->where('sm_online_exams.school_id', $record->school_id)
+                    ->latestFirst()
                     ->select('sm_online_exams.id as exam_id', 'sm_online_exams.title as exam_title', 'sm_subjects.subject_name', 'sm_online_exams.date', 'sm_online_exams.status as onlineExamStatus', 'sm_online_exams.is_taken as onlineExamTakeStatus', 'is_running', 'is_waiting', 'is_closed')
                     ->get();
                 $examStatus = '0 = Pending , 1 Published';
@@ -659,9 +661,10 @@ class ApiSmExamController extends Controller
             $online_exams = SmOnlineExam::where('status', 1)->withOutGlobalScope(StatusAcademicSchoolScope::class)->where('sm_online_exams.active_status', 1)
                 ->where('sm_online_exams.academic_id', SmAcademicYear::API_ACADEMIC_YEAR($record->school_id))
                 ->join('sm_subjects', 'sm_subjects.id', '=', 'sm_online_exams.subject_id')
-                ->where('class_id', $record->class_id)
-                ->where('section_id', $record->section_id)
+                ->where('sm_online_exams.class_id', $record->class_id)
+                ->forSections([(int) $record->section_id])
                 ->where('sm_online_exams.school_id', $record->school_id)
+                ->latestFirst()
                 ->select('sm_online_exams.id as exam_id', 'sm_online_exams.title as exam_title', 'sm_subjects.subject_name', 'sm_online_exams.date', 'sm_online_exams.status as onlineExamStatus', 'sm_online_exams.is_taken as onlineExamTakeStatus', 'is_running', 'is_waiting', 'is_closed')
                 ->get();
 
@@ -715,11 +718,11 @@ class ApiSmExamController extends Controller
         if (ApiBaseMethod::checkUrl($request->fullUrl())) { 
             $record = StudentRecord::where('id', $record_id)->first(['id','class_id','section_id','school_id']);
 
-            $student_exams = DB::table('sm_online_exams')
-                ->where('class_id', $record->class_id)
-                ->where('section_id', $record->section_id)
+            $student_exams = SmOnlineExam::where('class_id', $record->class_id)
+                ->forSections([(int) $record->section_id])
                 ->where('school_id', $record->school_id)
-                ->select('sm_online_exams.title as exam_name', 'id as exam_id')
+                ->latestFirst()
+                ->select('title as exam_name', 'id as exam_id')
                 ->get();
             return ApiBaseMethod::sendResponse($student_exams, null);
         }
@@ -730,12 +733,11 @@ class ApiSmExamController extends Controller
             $student_id = SmStudent::where('user_id', $user_id)->value('id');
             $record = StudentRecord::where('student_id', $student_id)->where('id', $record_id)->first();
 
-            $student_exams = DB::table('sm_online_exams')
-                ->where('class_id', @$record->class_id)
-                ->where('section_id', @$record->section_id)
-                ->where('school_id', @$record->school_id)
-                ->select('sm_online_exams.title as exam_name', 'id as exam_id')
+            $student_exams = SmOnlineExam::where('class_id', @$record->class_id)
+                ->forSections([(int) @$record->section_id])
                 ->where('school_id', $school_id)
+                ->latestFirst()
+                ->select('title as exam_name', 'id as exam_id')
                 ->get();
             return ApiBaseMethod::sendResponse($student_exams, null);
         }

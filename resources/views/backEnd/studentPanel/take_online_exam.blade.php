@@ -39,7 +39,7 @@
                                         <td colspan="2" class="pt-4 pb-3 px-sm-5">
                                             <h1>@lang('exam.exam_name') : {{@$online_exam->title}}</h1>
                                             <h2><strong>@lang('common.subject') : </strong>{{@$online_exam->subject !=""?@$online_exam->subject->subject_name:""}}</h2>
-                                            <h6><strong>@lang('common.class_Sec') : </strong>{{@$online_exam->class !=""?@$online_exam->class->class_name:""}} ({{@$online_exam->section !=""?@$online_exam->section->section_name:""}})</h6>
+                                            <h6><strong>@lang('common.class_Sec') : </strong>{{@$online_exam->class !=""?@$online_exam->class->class_name:""}} ({{ $online_exam->sectionNames() ?: optional($online_exam->section)->section_name }})</h6>
                                             <h3 class="mb-20"><strong>@lang('exam.total_marks') : </strong>
                                             @php
                                             @$total_marks = 0;

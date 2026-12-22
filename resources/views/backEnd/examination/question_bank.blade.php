@@ -655,7 +655,7 @@
                                         <tbody>
                                             @foreach ($banks as $bank)
                                                 <tr>
-                                                    <td>{{ $bank->questionGroup != '' ? $bank->questionGroup->title : '' }}</td>
+                                                    <td data-order="{{ $bank->id }}">{{ $bank->questionGroup != '' ? $bank->questionGroup->title : '' }}</td>
                                                     @if(moduleStatusCheck('University'))
                                                         <td>{{ $bank->unSemesterLabel != '' ? $bank->unSemesterLabel->name : '' }} ({{ $bank->section != '' ? $bank->section->section_name : '' }})</td>
                                                     @else
@@ -812,3 +812,12 @@
     </script>
 @endsection
 @include('backEnd.partials.data_table_js')
+@push('script')
+<script>
+$(function () {
+    if ($.fn.DataTable.isDataTable('#table_id')) {
+        $('#table_id').DataTable().order([0, 'desc']).draw();
+    }
+});
+</script>
+@endpush

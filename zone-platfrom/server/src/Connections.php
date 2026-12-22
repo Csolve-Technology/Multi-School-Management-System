@@ -14,33 +14,69 @@ final class Connections
 
     public function migrate(): void
     {
+        if (Database::driver($this->db) === 'sqlite') {
+            $this->db->unprepared(<<<'SQL'
+                CREATE TABLE IF NOT EXISTS installations (
+                    code TEXT PRIMARY KEY REFERENCES reporting_cities(code), uuid TEXT NOT NULL UNIQUE,
+                    digest TEXT UNIQUE, last_seen TEXT, last_report TEXT
+                );
+                CREATE TABLE IF NOT EXISTS deliveries (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL REFERENCES installations(code),
+                    kind TEXT NOT NULL, record_id INTEGER NOT NULL, version INTEGER NOT NULL,
+                    school TEXT, title TEXT NOT NULL, body TEXT NOT NULL, year TEXT NOT NULL,
+                    pending INTEGER NOT NULL DEFAULT 1, status TEXT NOT NULL DEFAULT 'Queued', note TEXT,
+                    sequence INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS feed ON deliveries(code,pending,id);
+                CREATE INDEX IF NOT EXISTS recent_deliveries ON deliveries(updated_at DESC,id DESC);
+                CREATE TABLE IF NOT EXISTS bridge_history (
+                    id INTEGER PRIMARY KEY, code TEXT NOT NULL, action TEXT NOT NULL,
+                    actor INTEGER, delivery INTEGER REFERENCES deliveries(id), seq INTEGER,
+                    note TEXT, at TEXT NOT NULL, UNIQUE(delivery,seq)
+                );
+                CREATE TABLE IF NOT EXISTS report_revisions (
+                    code TEXT NOT NULL REFERENCES installations(code), date TEXT NOT NULL,
+                    revision INTEGER NOT NULL, fingerprint TEXT NOT NULL, received_at TEXT NOT NULL,
+                    PRIMARY KEY(code,date,revision)
+                );
+                CREATE TABLE IF NOT EXISTS exchange_limits (
+                    code TEXT PRIMARY KEY REFERENCES installations(code), minute INTEGER NOT NULL, requests INTEGER NOT NULL
+                );
+                SQL);
+            return;
+        }
         $this->db->unprepared(<<<'SQL'
             CREATE TABLE IF NOT EXISTS installations (
-                code TEXT PRIMARY KEY REFERENCES reporting_cities(code), uuid TEXT NOT NULL UNIQUE,
-                digest TEXT UNIQUE, last_seen TEXT, last_report TEXT
-            );
+                code VARCHAR(32) PRIMARY KEY, uuid CHAR(36) NOT NULL UNIQUE,
+                digest CHAR(64) UNIQUE, last_seen VARCHAR(40), last_report VARCHAR(40),
+                CONSTRAINT installations_city FOREIGN KEY (code) REFERENCES reporting_cities(code)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
             CREATE TABLE IF NOT EXISTS deliveries (
-                id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL REFERENCES installations(code),
-                kind TEXT NOT NULL, record_id INTEGER NOT NULL, version INTEGER NOT NULL,
-                school TEXT, title TEXT NOT NULL, body TEXT NOT NULL, year TEXT NOT NULL,
-                pending INTEGER NOT NULL DEFAULT 1, status TEXT NOT NULL DEFAULT 'Queued', note TEXT,
-                sequence INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
-            );
-            CREATE INDEX IF NOT EXISTS feed ON deliveries(code,pending,id);
-            CREATE INDEX IF NOT EXISTS recent_deliveries ON deliveries(updated_at DESC,id DESC);
+                id INT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(32) NOT NULL,
+                kind VARCHAR(40) NOT NULL, record_id INT NOT NULL, version INT NOT NULL,
+                school VARCHAR(80), title VARCHAR(200) NOT NULL, body TEXT NOT NULL, year VARCHAR(16) NOT NULL,
+                pending TINYINT NOT NULL DEFAULT 1, status VARCHAR(32) NOT NULL DEFAULT 'Queued', note TEXT,
+                sequence INT NOT NULL DEFAULT 0, created_at VARCHAR(40) NOT NULL, updated_at VARCHAR(40) NOT NULL,
+                CONSTRAINT deliveries_city FOREIGN KEY (code) REFERENCES installations(code),
+                INDEX feed (code, pending, id),
+                INDEX recent_deliveries (updated_at, id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
             CREATE TABLE IF NOT EXISTS bridge_history (
-                id INTEGER PRIMARY KEY, code TEXT NOT NULL, action TEXT NOT NULL,
-                actor INTEGER, delivery INTEGER REFERENCES deliveries(id), seq INTEGER,
-                note TEXT, at TEXT NOT NULL, UNIQUE(delivery,seq)
-            );
+                id INT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(32) NOT NULL, action VARCHAR(40) NOT NULL,
+                actor INT, delivery INT, seq INT, note TEXT, at VARCHAR(40) NOT NULL,
+                UNIQUE KEY bridge_delivery_seq (delivery, seq),
+                CONSTRAINT bridge_delivery FOREIGN KEY (delivery) REFERENCES deliveries(id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
             CREATE TABLE IF NOT EXISTS report_revisions (
-                code TEXT NOT NULL REFERENCES installations(code), date TEXT NOT NULL,
-                revision INTEGER NOT NULL, fingerprint TEXT NOT NULL, received_at TEXT NOT NULL,
-                PRIMARY KEY(code,date,revision)
-            );
+                code VARCHAR(32) NOT NULL, date CHAR(10) NOT NULL,
+                revision INT NOT NULL, fingerprint CHAR(64) NOT NULL, received_at VARCHAR(40) NOT NULL,
+                PRIMARY KEY (code, date, revision),
+                CONSTRAINT revisions_city FOREIGN KEY (code) REFERENCES installations(code)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
             CREATE TABLE IF NOT EXISTS exchange_limits (
-                code TEXT PRIMARY KEY REFERENCES installations(code), minute INTEGER NOT NULL, requests INTEGER NOT NULL
-            );
+                code VARCHAR(32) PRIMARY KEY, minute INT NOT NULL, requests INT NOT NULL,
+                CONSTRAINT limits_city FOREIGN KEY (code) REFERENCES installations(code)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
             SQL);
     }
 
@@ -62,10 +98,15 @@ final class Connections
               coalesce(sum(d.pending),0) AS pending,count(d.id)-coalesce(sum(d.pending),0) AS delivered,
               min(CASE WHEN d.pending=1 THEN d.created_at END) AS oldest_pending
             FROM installations i JOIN reporting_cities c ON c.code=i.code
-            LEFT JOIN deliveries d ON d.code=i.code GROUP BY i.code ORDER BY c.name
+            LEFT JOIN deliveries d ON d.code=i.code
+            GROUP BY i.code, c.name, i.uuid, i.digest, i.last_seen, i.last_report
+            ORDER BY c.name
             SQL);
         foreach ($cities as $city) {
             $city->enabled = (bool) $city->enabled;
+            $city->schools = (int) $city->schools;
+            $city->pending = (int) $city->pending;
+            $city->delivered = (int) $city->delivered;
         }
         $deliveries = $this->db->table('deliveries')->orderByDesc('updated_at')->orderByDesc('id')
             ->limit(100)->get(['id', 'code', 'title', 'kind', 'school', 'status', 'note', 'updated_at'])->all();
@@ -92,7 +133,10 @@ final class Connections
                     && preg_match("/^[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N} .,'’&()\\/-]{0,119}$/uD", $name),
                     'Supply a new code and a valid official name.');
                 $cities = $this->db->table('reporting_cities');
-                $known = $cities->where('code', $code)->orWhereRaw('name = ? COLLATE NOCASE', [$name])->get();
+                $known = $cities->where('code', $code)->orWhereRaw(
+                    Database::driver($this->db) === 'sqlite' ? 'name = ? COLLATE NOCASE' : 'LOWER(name) = LOWER(?)',
+                    [$name]
+                )->get();
                 if ($known->isEmpty()) {
                     $cities->insert(compact('code', 'name'));
                 } else {
@@ -182,23 +226,38 @@ final class Connections
         return $this->db->transaction(function () use ($input, $key, $code) {
             $at = gmdate('c');
             $minute = intdiv(time(), 60);
-            $this->db->statement('INSERT INTO exchange_limits(code,minute,requests) VALUES(?,?,1)
-                ON CONFLICT(code) DO UPDATE SET minute=excluded.minute,
-                requests=CASE WHEN minute=excluded.minute THEN requests+1 ELSE 1 END', [$code, $minute]);
+            if (Database::driver($this->db) === 'sqlite') {
+                $this->db->statement('INSERT INTO exchange_limits(code,minute,requests) VALUES(?,?,1)
+                    ON CONFLICT(code) DO UPDATE SET minute=excluded.minute,
+                    requests=CASE WHEN minute=excluded.minute THEN requests+1 ELSE 1 END', [$code, $minute]);
+            } else {
+                $this->db->statement('INSERT INTO exchange_limits(code,minute,requests) VALUES(?,?,1)
+                    ON DUPLICATE KEY UPDATE
+                    requests=IF(minute=VALUES(minute), requests+1, 1),
+                    minute=VALUES(minute)', [$code, $minute]);
+            }
             if ($this->db->table('exchange_limits')->where('code', $code)->value('requests') > 30) {
                 return ['limited' => true];
             }
-            if (!$this->db->table('installations')->where($key)->update(['last_seen' => $at])) {
+            $seen = $this->db->table('installations')->where($key);
+            // MySQL reports 0 changed rows when last_seen is already this second. That is still a valid installation.
+            if (!$seen->update(['last_seen' => $at]) && !$seen->exists()) {
                 return null;
             }
             self::check(($input['version'] ?? null) === 1 && ($input['code'] ?? '') === $code
-                && !array_diff_key($input, array_flip(['version', 'uuid', 'code', 'events', 'report', 'kinds'])),
+                && !array_diff_key($input, array_flip(['version', 'uuid', 'code', 'events', 'report', 'verify', 'kinds'])),
                 'Check connector version and registration.');
             $result = ['version' => 1, 'uuid' => $key['uuid'], 'code' => $code];
             if (isset($input['report'])) {
-                self::check(is_array($input['report']) && !isset($input['events']), 'Use a separate report exchange.');
+                self::check(is_array($input['report']) && !isset($input['events']) && !isset($input['verify']),
+                    'Use a separate report exchange.');
                 $this->report($code, $input['report'], $at);
-                return $result + ['revision' => $input['report']['revision'], 'date' => $input['report']['date']];
+                return $result + $this->storedDay($code, $input['report']['date'], $input['report']['revision']);
+            }
+            if (isset($input['verify'])) {
+                self::check(is_array($input['verify']) && !isset($input['events']) && !isset($input['report']),
+                    'Use a separate verification exchange.');
+                return $result + $this->verify($code, $input['verify']);
             }
             $events = $input['events'] ?? [];
             $kinds = $input['kinds'] ?? [];
@@ -261,8 +320,10 @@ final class Connections
     {
         $revision = $report['revision'] ?? null;
         $date = $report['date'] ?? null;
+        $mode = $report['mode'] ?? 'full';
         self::check(is_int($revision) && $revision > 0 && is_string($date) && $date <= gmdate('Y-m-d', time() + 10800)
-            && !array_diff_key($report, array_flip(['revision', 'year', 'date', 'semester', 'schools'])),
+            && in_array($mode, ['full', 'delta'], true)
+            && !array_diff_key($report, array_flip(['revision', 'year', 'date', 'semester', 'schools', 'mode'])),
             'Invalid report envelope.');
         $fingerprint = hash('sha256', json_encode($report, JSON_THROW_ON_ERROR));
         $prior = $this->db->table('report_revisions')->where(compact('code', 'date'))->orderByDesc('revision')->first();
@@ -272,24 +333,90 @@ final class Connections
         }
         self::check($revision === ($prior->revision ?? 0) + 1, 'Stale or missing report revision.');
         if (!$prior) {
+            self::check($mode === 'full', 'The first report for a date must include the full roster.');
             self::check(!$this->db->table('reporting_snapshots as s')
                 ->join('reporting_schools as r', 's.school_id', '=', 'r.id')
                 ->where('r.city_code', $code)->where('s.date', $date)->exists(), 'Manual reporting period already exists.');
         }
-        unset($report['revision']);
+        unset($report['revision'], $report['mode']);
         $name = $this->db->table('reporting_cities')->where('code', $code)->value('name');
         $this->reports->import(['approved' => true, 'version' => 1, 'city' => compact('code', 'name')] + $report);
-        $ids = array_map(fn ($id) => "$code:$id", array_column($report['schools'], 'id'));
-        self::check(!array_diff($this->db->table('reporting_schools')->where('city_code', $code)->pluck('id')->all(), $ids),
-            'Incomplete roster. Reconcile missing schools before submitting.');
-        if ($prior) {
-            $stored = $this->db->table('reporting_snapshots as s')
-                ->join('reporting_schools as r', 's.school_id', '=', 'r.id')
-                ->where('r.city_code', $code)->where('s.date', $date)->count();
-            self::check($stored === count(array_filter(array_column($report['schools'], 'metrics'), 'is_array')),
-                'A correction cannot silently remove a previously reported school.');
+        if ($mode === 'full') {
+            $ids = array_map(fn ($id) => "$code:$id", array_column($report['schools'], 'id'));
+            self::check(!array_diff($this->db->table('reporting_schools')->where('city_code', $code)->pluck('id')->all(), $ids),
+                'Incomplete roster. Reconcile missing schools before submitting.');
+            if ($prior) {
+                $stored = $this->db->table('reporting_snapshots as s')
+                    ->join('reporting_schools as r', 's.school_id', '=', 'r.id')
+                    ->where('r.city_code', $code)->where('s.date', $date)->count();
+                self::check($stored === count(array_filter(array_column($report['schools'], 'metrics'), 'is_array')),
+                    'A correction cannot silently remove a previously reported school.');
+            }
+        } else {
+            self::check($report['schools'] !== [], 'A delta report must include at least one changed school.');
+            foreach ($report['schools'] as $school) {
+                if (($school['metrics'] ?? null) === null) {
+                    self::check(!$this->db->table('reporting_snapshots')
+                        ->where(['school_id' => $code . ':' . $school['id'], 'date' => $date])->exists(),
+                        'A correction cannot silently remove a previously reported school.');
+                }
+            }
         }
         $this->db->table('report_revisions')->insert(compact('code', 'date', 'revision', 'fingerprint') + ['received_at' => $at]);
         $this->db->table('installations')->where('code', $code)->update(['last_report' => $at]);
+    }
+
+    private function verify(string $code, array $verify): array
+    {
+        self::check(!array_diff_key($verify, array_flip(['date', 'revision', 'checksum']))
+            && is_string($verify['date'] ?? null) && is_int($verify['revision'] ?? null)
+            && is_string($verify['checksum'] ?? null) && preg_match('/^[a-f0-9]{64}$/D', $verify['checksum']),
+            'Invalid verification request.');
+        $stored = $this->storedDay($code, $verify['date'], $verify['revision']);
+        self::check(hash_equals($stored['checksum'], $verify['checksum']),
+            'Zone stored data does not match the city checksum.');
+        return $stored + ['verified' => true];
+    }
+
+    private function storedDay(string $code, string $date, int $revision): array
+    {
+        $prior = $this->db->table('report_revisions')->where(compact('code', 'date'))->orderByDesc('revision')->first();
+        self::check($prior && (int) $prior->revision === $revision, 'The requested report revision is not stored.');
+        $schools = $this->db->table('reporting_schools as s')
+            ->leftJoin('reporting_snapshots as r', function ($join) use ($date) {
+                $join->on('r.school_id', '=', 's.id')->where('r.date', $date);
+            })
+            ->where('s.city_code', $code)
+            ->orderBy('s.id')
+            ->get(['s.id', 's.name', 's.level', 'r.students', 'r.male', 'r.female', 'r.present', 'r.possible',
+                'r.teachers', 'r.staff', 'r.sections', 'r.school_id']);
+        $rows = [];
+        $students = 0;
+        $reported = 0;
+        foreach ($schools as $school) {
+            $local = explode(':', $school->id, 2)[1] ?? $school->id;
+            $metrics = null;
+            if ($school->school_id !== null) {
+                $metrics = [];
+                foreach (['students', 'male', 'female', 'present', 'possible', 'teachers', 'staff', 'sections'] as $field) {
+                    if ($school->$field !== null) {
+                        $metrics[$field] = (int) $school->$field;
+                    }
+                }
+                ksort($metrics);
+                $reported++;
+                $students += $metrics['students'] ?? 0;
+            }
+            $rows[] = ['id' => (string) $local, 'name' => $school->name, 'level' => $school->level, 'metrics' => $metrics];
+        }
+        usort($rows, fn ($a, $b) => $a['id'] <=> $b['id']);
+        return [
+            'date' => $date,
+            'revision' => $revision,
+            'checksum' => hash('sha256', json_encode($rows, JSON_THROW_ON_ERROR)),
+            'schools' => count($rows),
+            'reported' => $reported,
+            'students' => $reported ? $students : null,
+        ];
     }
 }

@@ -857,9 +857,10 @@ class SmStudentPanelController extends Controller
                 $online_exams = SmOnlineExam::where('active_status', 1)
                     ->where('status', 1)
                     ->whereIn('class_id', $class_ids)
-                    ->whereIn('section_id', $section_ids)
+                    ->forSections($section_ids)
                     ->where('academic_id', getAcademicId())
                     ->where('school_id', $user->school_id)
+                    ->latestFirst()
                     ->get();
             }
 

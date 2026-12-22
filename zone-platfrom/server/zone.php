@@ -11,6 +11,7 @@ if (PHP_SAPI !== 'cli') {
 
 try {
     require __DIR__ . '/bootstrap.php';
+    Zone\Env::load();
     umask(0077);
     $command = $argv[1] ?? 'help';
     if ($command === 'demo') {
@@ -36,6 +37,31 @@ try {
             'action' => 'register', 'code' => $argv[3], 'name' => $argv[4],
         ], ['id' => 0, 'role' => 'admin', 'name' => 'CLI']);
         echo json_encode($issued, JSON_UNESCAPED_UNICODE) . PHP_EOL;
+    } elseif ($command === 'serve') {
+        $demo = getenv('ZONE_DEMO') === '1';
+        $local = getenv('ZONE_LOCAL_SYNC') === '1';
+        $host = getenv('ZONE_HOST') ?: '127.0.0.1';
+        $port = getenv('ZONE_PORT') ?: ($demo ? '8787' : '8788');
+        if (!preg_match('/^(?:127\.0\.0\.1|::1|localhost|[A-Za-z0-9.-]+)$/', $host)
+            || !ctype_digit((string) $port) || (int) $port < 1 || (int) $port > 65535) {
+            throw new InvalidArgumentException('ZONE_HOST or ZONE_PORT is invalid.');
+        }
+        if (($demo || $local) && !in_array($host, ['127.0.0.1', '::1', 'localhost'], true)) {
+            throw new InvalidArgumentException('Demo mode and local sync may bind only to 127.0.0.1.');
+        }
+        if (!is_file(__DIR__ . '/public/index.html')) {
+            throw new InvalidArgumentException('Build the Zone dashboard first.');
+        }
+        $office = Office::open(true);
+        $office->migrate();
+        if ($demo) {
+            $office->seed();
+        }
+        echo ($demo ? 'Sample' : 'Live') . " Zone office: http://$host:$port/\n";
+        chdir(__DIR__);
+        passthru(escapeshellarg(PHP_BINARY) . ' -S ' . escapeshellarg("$host:$port")
+            . ' -t public public/index.php', $status);
+        exit($status);
     } elseif ($command === 'import' && isset($argv[2]) && is_file($argv[2])) {
         $batch = json_decode(file_get_contents($argv[2]), true, 32, JSON_THROW_ON_ERROR);
         if (!is_array($batch)) {
@@ -44,7 +70,7 @@ try {
         Office::open()->import($batch);
         echo "City snapshot imported.\n";
     } else {
-        fwrite(STDERR, "php zone.php init | demo | user NAME EMAIL admin|officer|viewer | import FILE.json | connect list | connect register CODE NAME\n");
+        fwrite(STDERR, "php zone.php serve | init | demo | user NAME EMAIL admin|officer|viewer | import FILE.json | connect list | connect register CODE NAME\n");
         exit(2);
     }
 } catch (Throwable $error) {

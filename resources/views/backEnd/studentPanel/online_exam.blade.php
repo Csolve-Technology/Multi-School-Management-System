@@ -60,11 +60,11 @@
                                                     @$submitted_answer = $student->studentOnlineExam->where('online_exam_id',$online_exam->id)->first();
                                                 @endphp
                                                     <tr>
-                                                        <td>{{@$online_exam->title}}</td>
+                                                        <td data-order="{{ $online_exam->id }}">{{@$online_exam->title}}</td>
                                                         @if(moduleStatusCheck('University'))
                                                             <td>{{@$online_exam->unSemesterLabel->name.'  ('.@$online_exam->section->section_name.')'}}</td>
                                                         @else
-                                                            <td>{{@$online_exam->class->class_name.'  ('.@$online_exam->section->section_name.')'}}</td>
+                                                            <td>{{@$online_exam->class->class_name.'  ('.($online_exam->sectionNames() ?: @$online_exam->section->section_name).')'}}</td>
                                                         @endif
                                                         <td>{{@$online_exam->subject !=""?@$online_exam->subject->subject_name:""}}</td>
                                                         <td data-sort="{{strtotime(@$online_exam->date)}}">
@@ -214,6 +214,14 @@
 @include('backEnd.partials.data_table_js')
 @push('script')
 <script>
+$(function () {
+    $('#table_id, .school-table-data').each(function () {
+        if ($.fn.DataTable.isDataTable(this)) {
+            $(this).DataTable().order([0, 'desc']).draw();
+        }
+    });
+});
+
     $(document).on('click', '.take-online-exam-btn', function (e) {
         e.preventDefault();
         var hasCode = String($(this).data('has-code')) === '1';

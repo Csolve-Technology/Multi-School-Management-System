@@ -12,6 +12,8 @@ if (!is_file($autoload)) {
     throw new RuntimeException('Run composer install inside the Zone server directory.');
 }
 require_once $autoload;
+require_once __DIR__ . '/src/Env.php';
+require_once __DIR__ . '/src/Database.php';
 require_once __DIR__ . '/src/Reporting.php';
 require_once __DIR__ . '/src/Connections.php';
 require_once __DIR__ . '/src/Workflows.php';

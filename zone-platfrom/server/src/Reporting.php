@@ -28,8 +28,8 @@ final class Reporting
 
     public function __construct(private Connection $db)
     {
-        if ($db->getPdo()->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'sqlite') {
-            throw new InvalidArgumentException('Reporting requires the Zone SQLite connection.');
+        if (!in_array($db->getPdo()->getAttribute(PDO::ATTR_DRIVER_NAME), ['sqlite', 'mysql'], true)) {
+            throw new InvalidArgumentException('Reporting requires the dedicated Zone database.');
         }
     }
 
@@ -341,6 +341,11 @@ final class Reporting
         $reported = 0;
         $asOf = null;
         foreach ($this->monthly($filters) as $record) {
+            foreach ([...self::STOCKS, ...self::EVENTS] as $field) {
+                if ($record->$field !== null) {
+                    $record->$field = (int) $record->$field;
+                }
+            }
             $id = $record->id;
             $code = $record->city_code;
             $cities[$code] ??= self::row(['id' => $code, 'name' => $directory[$id]['city']]);

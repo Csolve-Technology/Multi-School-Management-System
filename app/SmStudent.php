@@ -250,8 +250,10 @@ class SmStudent extends Model
             return $this->hasMany(InfixOnlineExam::class, 'class_id', 'class_id')->where('section_id', $this->section_id)
                 ->where('active_status', 1)->where('status', 1)->where('school_id', Auth::user()->school_id);
         } else {
-            return $this->hasMany(SmOnlineExam::class, 'class_id', 'class_id')->where('section_id', $this->section_id)
-                ->where('active_status', 1)->where('status', 1)->where('school_id', Auth::user()->school_id);
+            return $this->hasMany(SmOnlineExam::class, 'class_id', 'class_id')
+                ->forSections([(int) $this->section_id])
+                ->where('active_status', 1)->where('status', 1)->where('school_id', Auth::user()->school_id)
+                ->latestFirst();
         }
 
     }

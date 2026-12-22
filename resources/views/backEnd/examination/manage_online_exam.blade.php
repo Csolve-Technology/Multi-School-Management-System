@@ -71,7 +71,7 @@
                                                 </div>
                                                 <div class="col-lg-6 col-md-6">
                                                     <div class="name">
-                                                        {{@$online_exam->section !=""?@$online_exam->section->section_name:""}}
+                                                        {{ $online_exam->sectionNames() ?: optional($online_exam->section)->section_name }}
                                                     </div>
                                                 </div>
                                             </div>
@@ -173,13 +173,43 @@
                 </div>
 
                 <div class="white-box @if(empty($is_set_online_exam_questions)) mt-20 @else mt-60 @endif">
-                    <div class="row">
+                    <div class="row align-items-center mb-20">
                     <div class="col-lg-4 no-gutters">
                         <div class="main-title">
                             <h3 class="mb-0">@lang('exam.question_list')</h3>
                         </div>
                     </div>
+                    <div class="col-lg-8 text-right">
+                        <a href="{{ route('online_exam_question_template') }}" class="primary-btn small tr-bg mr-2">Download template</a>
+                    </div>
                 </div>
+                @if ((int) $online_exam->status !== 1)
+                    <form action="{{ route('manage_online_exam_question_import', $online_exam->id) }}" method="POST" enctype="multipart/form-data" class="mb-20">
+                        @csrf
+                        <div class="row align-items-end">
+                            <div class="col-lg-8">
+                                <label class="primary_input_label" for="question_file">Upload questions (CSV or Excel)</label>
+                                <input class="primary_input_field form-control" type="file" name="question_file" id="question_file" accept=".csv,.xls,.xlsx" required>
+                                <small class="text-muted">Use Question_Type, Question_Text, Option_A to Option_D, Correct_Answer, and Marks. Types: MCQ, TRUE_FALSE, SHORT_ANSWER, ESSAY.</small>
+                                @if ($errors->has('question_file'))
+                                    <span class="text-danger d-block">{{ $errors->first('question_file') }}</span>
+                                @endif
+                            </div>
+                            <div class="col-lg-4 text-right">
+                                <button class="primary-btn fix-gr-bg" type="submit">Import questions</button>
+                            </div>
+                        </div>
+                    </form>
+                @endif
+                @if (session('import_errors'))
+                    <div class="alert alert-danger">
+                        <ul class="mb-0">
+                            @foreach (session('import_errors') as $importError)
+                                <li>{{ $importError }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
                 <input type="hidden" name="url" id="url" value="{{URL::to('/')}}">
                 <input type="hidden" id="online_exam_id_ajax" name="online_exam_id" value="{{ @$online_exam->id}}">
 
@@ -202,7 +232,7 @@
                                     @foreach($question_banks as $question_bank)
                                     @php $total_marks += $question_bank->mark; @endphp
                                     <tr class="abc">
-                                        <td>
+                                        <td data-order="{{ $question_bank->id }}">
                                             <input data-id="{{ @$question_bank->id}}" type="checkbox" id="question{{ @$question_bank->id}}" class="common-checkbox" name="questions[]" value="{{ @$question_bank->id}}" {{in_array(@$question_bank->id, @@$already_assigned)? 'checked': ''}}>
                                             <label for="question{{@$question_bank->id}}"></label>
                                         </td>
@@ -273,6 +303,12 @@
 @include('backEnd.partials.data_table_js')
 @push('script')
 <script>
+$(function () {
+    if ($.fn.DataTable.isDataTable('#table_id')) {
+        $('#table_id').DataTable().order([0, 'desc']).draw();
+    }
+});
+
 $(document).on('change','.common-checkbox',function (){
         let url = $("#url").val();
         let onlineExamId=$("#online_exam_id_ajax").val();

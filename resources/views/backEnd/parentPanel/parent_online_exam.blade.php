@@ -70,7 +70,7 @@
                                             @endphp
                                             @if(!in_array(@$online_exam->id, @$marks_assigned))
                                                 <tr>
-                                                    <td>{{@$online_exam->title}}</td>
+                                                    <td data-order="{{ $online_exam->id }}">{{@$online_exam->title}}</td>
                                                     <td>{{@$online_exam->subject !=""?@$online_exam->subject->subject_name:""}}</td>
                                                     <td data-sort="{{strtotime(@$online_exam->date)}}">
                                                         {{@$online_exam->date != ""? dateConvert(@$online_exam->date):''}}
@@ -175,3 +175,14 @@
 </div>
 @endsection
 @include('backEnd.partials.data_table_js')
+@push('script')
+<script>
+$(function () {
+    $('#table_id, .school-table-data').each(function () {
+        if ($.fn.DataTable.isDataTable(this)) {
+            $(this).DataTable().order([0, 'desc']).draw();
+        }
+    });
+});
+</script>
+@endpush

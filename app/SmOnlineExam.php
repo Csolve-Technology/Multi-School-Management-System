@@ -94,6 +94,70 @@ class SmOnlineExam extends Model
 
     }
 
+    public function examSections()
+    {
+        return $this->belongsToMany(SmSection::class, 'sm_online_exam_sections', 'online_exam_id', 'section_id')->withTimestamps();
+    }
+
+    public function sectionIds(): array
+    {
+        $ids = [];
+        if (\Illuminate\Support\Facades\Schema::hasTable('sm_online_exam_sections')) {
+            $ids = $this->examSections()->pluck('sm_sections.id')->map(fn ($id) => (int) $id)->all();
+        }
+        if ($this->section_id) {
+            $ids[] = (int) $this->section_id;
+        }
+        return array_values(array_unique($ids));
+    }
+
+    public function sectionNames(): string
+    {
+        $names = [];
+        if (\Illuminate\Support\Facades\Schema::hasTable('sm_online_exam_sections')) {
+            $names = $this->examSections()->orderBy('sm_sections.section_name')->pluck('section_name')->all();
+        }
+        if ($names === [] && $this->section) {
+            $names[] = $this->section->section_name;
+        }
+        return implode(', ', $names);
+    }
+
+    public function syncSections(array $sectionIds): void
+    {
+        $sectionIds = array_values(array_unique(array_filter(array_map('intval', $sectionIds))));
+        if ($sectionIds === []) {
+            return;
+        }
+        $this->section_id = $sectionIds[0];
+        $this->save();
+        if (\Illuminate\Support\Facades\Schema::hasTable('sm_online_exam_sections')) {
+            $this->examSections()->sync($sectionIds);
+        }
+    }
+
+    public function scopeForSections($query, array $sectionIds)
+    {
+        $sectionIds = array_values(array_unique(array_filter(array_map('intval', $sectionIds))));
+        if ($sectionIds === []) {
+            return $query->whereRaw('1 = 0');
+        }
+        $table = $query->getModel()->getTable();
+        return $query->where(function ($inner) use ($sectionIds, $table) {
+            $inner->whereIn($table . '.section_id', $sectionIds);
+            if (\Illuminate\Support\Facades\Schema::hasTable('sm_online_exam_sections')) {
+                $inner->orWhereHas('examSections', function ($section) use ($sectionIds) {
+                    $section->whereIn('sm_online_exam_sections.section_id', $sectionIds);
+                });
+            }
+        });
+    }
+
+    public function scopeLatestFirst($query)
+    {
+        return $query->orderByDesc($query->getModel()->getTable() . '.id');
+    }
+
     public function subject()
     {
         if (moduleStatusCheck('University')) {
@@ -110,7 +174,7 @@ class SmOnlineExam extends Model
 
     public function assignQuestions()
     {
-        return $this->hasMany('App\SmOnlineExamQuestionAssign', 'online_exam_id', 'id');
+        return $this->hasMany('App\SmOnlineExamQuestionAssign', 'online_exam_id', 'id')->orderByDesc('id');
     }
 
     public static function obtainedMarks($exam_id, $student_id, $record_id = null)
@@ -159,7 +223,7 @@ class SmOnlineExam extends Model
         return [
             'id' => $this->id,
             'title' => $this->title,
-            'class_section' => trim(($className ?: '') . ($sectionName ? ' (' . $sectionName . ')' : '')),
+            'class_section' => trim(($className ?: '') . (($this->sectionNames() ?: $sectionName) ? ' (' . ($this->sectionNames() ?: $sectionName) . ')' : '')),
             'subject' => $subjectName,
             'date' => $this->date ? dateConvert($this->date) : '',
             'time' => trim(

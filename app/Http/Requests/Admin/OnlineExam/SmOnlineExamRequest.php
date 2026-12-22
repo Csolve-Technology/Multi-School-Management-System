@@ -52,9 +52,7 @@ class SmOnlineExamRequest extends FormRequest
                 'percentage' => 'required',
                 'instruction' => 'required'
             ];
-            if ($this->id){
-                $rules['section'] = 'required';
-            }
+            $rules['section.*'] = 'required|integer';
         }
         
 

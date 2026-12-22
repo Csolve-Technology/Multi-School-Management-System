@@ -42,7 +42,7 @@ class SmQuestionBankController extends Controller
 
             $groups = SmQuestionGroup::get();
 
-            $banks = SmQuestionBank::withOutGlobalScope(StatusAcademicSchoolScope::class)->with('class', 'section', 'questionMu', 'questionGroup')->get();
+            $banks = SmQuestionBank::withOutGlobalScope(StatusAcademicSchoolScope::class)->with('class', 'section', 'questionMu', 'questionGroup')->orderByDesc('id')->get();
 
             if (teacherAccess()) {
                 $teacher_info = SmStaff::where('user_id', Auth::user()->id)->first();
@@ -470,7 +470,7 @@ class SmQuestionBankController extends Controller
         try {
             $levels = SmQuestionLevel::get();
             $groups = SmQuestionGroup::get();
-            $banks  = SmQuestionBank::get();
+            $banks  = SmQuestionBank::orderByDesc('id')->get();
             $bank   = SmQuestionBank::find($id);
             if (teacherAccess()) {
                 $teacher_info = SmStaff::where('user_id', Auth::user()->id)->first();

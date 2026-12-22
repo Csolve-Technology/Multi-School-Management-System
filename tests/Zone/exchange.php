@@ -189,6 +189,45 @@ function simulate(string $tmp): void
     }
     verify($limited && !isset($zone->exchange($credentials[6], $identity[6])['limited']), 'Rate limit not per installation');
     echo "PASS: bounded multi-page backlog, report repair and isolated rate limits\n";
+
+    verify($zone->exchange($credentials[7], $identity[7]) !== null
+        && $zone->exchange($credentials[7], $identity[7]) !== null, 'Same-second exchange rejected');
+    $before = $db->table('report_revisions')->where(['code' => 'C7', 'date' => $date])->count();
+    $clients[7]->hourly($source);
+    verify($db->table('report_revisions')->where(['code' => 'C7', 'date' => $date])->count() === $before,
+        'Unchanged hourly sync resent a full snapshot');
+    $changed = $source();
+    $changed['schools'][0]['metrics']['students'] = 130;
+    $inboxes[7]->set('hourly.next', '0');
+    $clients[7]->hourly(fn () => $changed);
+    $city = $office->reports->dashboard(['city' => 'City 7']);
+    verify($city['totals']['students'] === 130
+        && $db->table('report_revisions')->where(['code' => 'C7', 'date' => $date])->max('revision') === 2
+        && $inboxes[7]->schoolHash($date, '8') !== '', 'Incremental school update failed');
+    $inboxes[7]->set('hourly.next', '0');
+    $clients[7]->hourly(fn () => $changed);
+    verify($db->table('report_revisions')->where(['code' => 'C7', 'date' => $date])->max('revision') === 2,
+        'Duplicate hourly sync created another revision');
+    $hashes = new PDO('sqlite:' . $tmp . '/7/inbox.sqlite');
+    $hashes->exec('DELETE FROM school_hashes');
+    $inboxes[7]->set('hourly.next', '0');
+    $clients[7]->hourly(fn () => $changed);
+    verify($db->table('report_revisions')->where(['code' => 'C7', 'date' => $date])->max('revision') === 2
+        && $inboxes[7]->hasSchoolHashes($date), 'Upgrade adopted the stored Zone checksum');
+    $empty = $changed;
+    $empty['schools'][0]['metrics'] = null;
+    $empty['schools'][1]['metrics'] = null;
+    $inboxes[7]->set('hourly.next', '0');
+    $blocked = false;
+    try {
+        $clients[7]->hourly(fn () => $empty);
+    } catch (RuntimeException $e) {
+        $blocked = true;
+    }
+    verify($blocked && $db->table('report_revisions')->where(['code' => 'C7', 'date' => $date])->max('revision') === 2
+        && $office->reports->dashboard(['city' => 'City 7'])['totals']['students'] === 130,
+        'Missing city aggregates overwrote a stored Zone day');
+    echo "PASS: hourly incremental sync, verification and duplicate suppression\n";
 }
 
 $tmp = sys_get_temp_dir() . '/office-' . bin2hex(random_bytes(12));
