@@ -129,7 +129,7 @@
                                     @foreach($students as $student)
                                     <tr>
                                         <td>{{$student->admission_no}}</td>
-                                        <td>{{$student->first_name.' '.$student->last_name}}</td>
+                                        <td>{{$student->full_name}}</td>
                                         <td data-sort="{{strtotime($student->admission_date)}}">
                                             {{$student->admission_date != ""? dateConvert($student->admission_date):''}}
                                         </td>

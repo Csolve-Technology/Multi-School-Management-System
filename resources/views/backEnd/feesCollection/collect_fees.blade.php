@@ -124,7 +124,7 @@
                                                 @foreach($students as $student)
                                                     <tr>
                                                         <td>{{$student->studentDetail->admission_no}}</td>
-                                                        <td>{{$student->studentDetail->first_name.' '.$student->studentDetail->last_name}}</td>
+                                                        <td>{{$student->studentDetail->full_name}}</td>
                                                         <td >{{$student->studentDetail->date_of_birth != ""? dateConvert($student->studentDetail->date_of_birth):''}}</td>
                                                         <td>{{$student->studentDetail->mobile}}</td>
     

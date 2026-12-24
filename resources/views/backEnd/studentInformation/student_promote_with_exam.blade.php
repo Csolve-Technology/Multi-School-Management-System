@@ -194,7 +194,7 @@
                                             <label for="student_{{$student->studentinfo->id}}"></label>
                                         </td>
                                         <td> <a href="{{route('student_view',[$student->studentinfo->id]) }}"  target="_blank" rel="noopener noreferrer">  <h5 style="color:#A235EC">{{$student->studentinfo->roll_no}}</h5></a> </td>
-                                        <td>{{  $student->studentinfo->first_name .' '.$student->studentinfo->last_name }}</td>
+                                        <td>{{  $student->studentinfo->full_name }}</td>
                                        <td>{{ $student->total_marks}}</td>
                                        <td>{{ $student->gpa_point }}</td>
                                        <td>{{ $student->result }}</td>

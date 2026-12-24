@@ -132,7 +132,7 @@
                                             <tr>
                                                 <td>{{$student->admission_no}}</td>
                                                 <td>{{$student->roll_no}}</td>
-                                                <td>{{$student->first_name.' '.$student->last_name}}</td>
+                                                <td>{{$student->full_name}}</td>
                                                 <td>
                                                     @php
                                                         $class_sec=[];
@@ -202,7 +202,7 @@
             <div class="modal-body">
                 <div class="text-center">
                     {{-- <h4>@lang('student.are_you_sure_to_delete')</h4> --}}
-                    <h4 class="text-danger">You are going to remove {{@$student->first_name.' '.@$student->last_name}}. Removed data CANNOT be restored! Are you ABSOLUTELY Sure!</h4>
+                    <h4 class="text-danger">You are going to remove {{@$student->full_name}}. Removed data CANNOT be restored! Are you ABSOLUTELY Sure!</h4>
                     {{-- <div class="alert alert-warning">@lang('student.student_delete_note')</div> --}}
                 </div>
 

@@ -106,7 +106,7 @@
                                     @foreach($students as $student)
                                     <tr>
                                         <td>{{$student->admission_no}}</td>
-                                        <td>{{$student->first_name.' '.$student->last_name}}</td>
+                                        <td>{{$student->displayFullName()}}</td>
                                         <td>{{$student->class != ""? $student->class->class_name:""}}</td>
                                         <td>{{$student->parents!=""?$student->parents->fathers_name:""}}</td>
                                         <td>                                                                                

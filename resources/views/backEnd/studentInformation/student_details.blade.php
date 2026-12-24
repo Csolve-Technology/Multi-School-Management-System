@@ -48,7 +48,7 @@
                                 )
                                 <div class="col-lg-4 col-md-6 mt-25">
                                     <div class="primary_input ">
-                                        <input class="primary_input_field" type="text" placeholder="Name" name="name"
+                                        <input class="primary_input_field" type="text" placeholder="First, middle, last or full name" name="name"
                                             value="{{ isset($name) ? $name : '' }}">
                                         <label class="primary_input_label" for="">@lang('student.search_by_name')</label>
 
@@ -73,7 +73,7 @@
                                     <div class="primary_input sm_mb_20 ">
                                         <label class="primary_input_label" for="">@lang('student.search_by_name')</label>
 
-                                        <input class="primary_input_field" type="text" placeholder="Name" name="name"
+                                        <input class="primary_input_field" type="text" placeholder="First, middle, last or full name" name="name"
                                             value="{{ isset($name) ? $name : old('name') }}">
 
                                     </div>
@@ -130,10 +130,7 @@
                                         <thead>
                                             <tr>
                                                 <th>@lang('student.admission_no')</th>
-                                                <th>@lang('student.name')</th>
-                                                @if (!moduleStatusCheck('University') && generalSetting()->with_guardian)
-                                                    <th>@lang('student.father_name')</th>
-                                                @endif
+                                                <th>@lang('student.full_name')</th>
                                                 <th>@lang('student.date_of_birth')</th>
                                                 @if (moduleStatusCheck('University'))
                                                     <th>@lang('university::un.semester_label')</th>
@@ -231,12 +228,7 @@
                         data: 'full_name',
                         name: 'full_name'
                     },
-                    @if (!moduleStatusCheck('University') && generalSetting()->with_guardian)
-                        {
-                            data: 'parents.fathers_name',
-                            name: 'parents.fathers_name'
-                        },
-                    @endif {
+                    {
                         data: 'dob',
                         name: 'dob'
                     },

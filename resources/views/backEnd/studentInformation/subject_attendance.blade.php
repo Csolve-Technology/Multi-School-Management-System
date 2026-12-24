@@ -177,7 +177,7 @@
                                             <td>{{$already_assigned_student->studentInfo->admission_no}}<input type="hidden" name="id[]" value="{{$already_assigned_student->studentInfo->id}}"></td>
                                             <td>
                                                 @if(!empty($already_assigned_student->studentInfo))
-                                                {{$already_assigned_student->studentInfo->first_name.' '.$already_assigned_student->studentInfo->last_name}}
+                                                {{$already_assigned_student->studentInfo->full_name}}
                                                 @endif
                                             </td>
                                             <td>{{$already_assigned_student->studentInfo!=""?$already_assigned_student->studentInfo->roll_no:""}}</td>
@@ -216,7 +216,7 @@
                                         @foreach($new_students as $student)
                                         <tr>
                                             <td>{{$student->admission_no}}<input type="hidden" name="id[]" value="{{$student->id}}"></td>
-                                            <td>{{$student->first_name.' '.$student->last_name}}</td>
+                                            <td>{{$student->full_name}}</td>
                                             <td>{{$student->roll_no}}</td>
                                             <td>
                                                 <div class="d-flex radio-btn-flex">

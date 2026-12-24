@@ -203,7 +203,7 @@
                                         
                                             <td> <a href="{{route('student_view',[$student->id]) }}"  target="_blank" rel="noopener noreferrer">  <h5 style="color:#A235EC">{{$student->studentRecord->roll_no == 0 ? '' : $student->studentRecord->roll_no }}
                                             </h5></a> </td>
-                                            <td>{{  $student->first_name .' '.$student->last_name }}</td>
+                                            <td>{{  $student->full_name }}</td>
                                             <td>
                                                 <select class="primary_select form-control promote_type" data-student-id="{{ $student->id }}">
                                                     <option data-display="@lang('student.select_promotion_type') *" value="">@lang('student.select_promotion_type') *</option>

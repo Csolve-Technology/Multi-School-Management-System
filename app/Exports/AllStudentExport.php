@@ -38,7 +38,7 @@ class AllStudentExport implements FromCollection,WithHeadings
                   
                   
                     ->with('studentRecords')
-                    ->select('admission_no', 'first_name', 'last_name', 'id')
+                    ->select('admission_no', 'first_name', 'middle_name', 'last_name', 'id')
                     ->get();
         
         foreach ($student_infos as $student_info) {

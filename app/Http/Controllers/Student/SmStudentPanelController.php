@@ -542,11 +542,18 @@ class SmStudentPanelController extends Controller
                 if ($request->filled('first_name')) {
                     $student->first_name = $request->first_name;
                 }
+                if ($request->exists('middle_name') && \Schema::hasColumn('sm_students', 'middle_name')) {
+                    $student->middle_name = trim((string) $request->input('middle_name'));
+                }
                 if ($request->filled('last_name')) {
                     $student->last_name = $request->last_name;
                 }
-                if ($request->filled('first_name') && $request->filled('last_name')) {
-                    $student->full_name = $request->first_name . ' ' . $request->last_name;
+                if ($request->filled('first_name') || $request->filled('last_name') || $request->exists('middle_name')) {
+                    $student->full_name = $student->full_name;
+                    if ($user_stu) {
+                        $user_stu->full_name = $student->full_name;
+                        $user_stu->save();
+                    }
                 }
                 if ($request->filled('gender')) {
                     $student->gender_id = $request->gender;
@@ -740,7 +747,7 @@ class SmStudentPanelController extends Controller
     public function studentProfileUpdate(Request $request, $id = null)
     {
         try {
-            $student = SmStudent::find($id);
+            $student = SmStudent::with('parents')->find($id);
 
             $classes = SmClass::where('active_status', '=', '1')->where('academic_id', getAcademicId())->where('school_id', Auth::user()->school_id)->get();
 

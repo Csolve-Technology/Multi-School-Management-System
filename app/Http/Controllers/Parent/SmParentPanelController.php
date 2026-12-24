@@ -304,11 +304,14 @@ class SmParentPanelController extends Controller
                 if ($request->filled('first_name')) {
                     $student->first_name = $request->first_name;
                 }
+                if ($request->exists('middle_name') && \Schema::hasColumn('sm_students', 'middle_name')) {
+                    $student->middle_name = trim((string) $request->input('middle_name'));
+                }
                 if ($request->filled('last_name')) {
                     $student->last_name = $request->last_name;
                 }
-                if ($request->filled('first_name') && $request->filled('last_name')) {
-                    $student->full_name = $request->first_name . ' ' . $request->last_name;
+                if ($request->filled('first_name') || $request->filled('last_name') || $request->exists('middle_name')) {
+                    $student->full_name = $student->full_name;
                 }
                 if ($request->filled('gender')) {
                     $student->gender_id = $request->gender;

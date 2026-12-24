@@ -1,6 +1,6 @@
 @extends('backEnd.master')
 @section('title')
-{{$student_detail->first_name.' '.$student_detail->last_name}} @lang('common.subjects')
+{{$student_detail->full_name}} @lang('common.subjects')
 @endsection
 @section('mainContent')
 @push('css')

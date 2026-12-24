@@ -133,7 +133,7 @@
                                         <td>{{$student->admission_no}}</td>
                                         <input type="hidden" name="id[]" value="{{$student->id}}">
                                         <td>{{$student->class !=""?$student->class->class_name:""}}</td>
-                                        <td>{{@$student->studentinfo ? $student->studentinfo->first_name .' '.$student->studentinfo->last_name : $student->first_name .' '.$student->last_name}}</td>
+                                        <td>{{@$student->studentinfo ? $student->studentinfo->full_name : $student->full_name}}</td>
                                      
                                         <td style="display:none">
                                             @if (@$students['students'])

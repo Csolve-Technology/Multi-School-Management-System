@@ -43,7 +43,7 @@
                                             @lang('student.student_name')
                                         </div>
                                         <div class="value">
-                                            {{$student_detail->first_name.' '.$student_detail->last_name}}
+                                            {{$student_detail->full_name}}
                                         </div>
                                     </div>
                                 </div>

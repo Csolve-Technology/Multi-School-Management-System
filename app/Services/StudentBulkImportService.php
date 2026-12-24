@@ -432,7 +432,14 @@ class StudentBulkImportService
         $chatGroups,
         $admissionController = null
     ): void {
-        $fullName = trim(trim((string) $value->first_name) . ' ' . trim((string) $value->last_name));
+        $middleName = trim((string) ($value->middle_name ?? ''));
+        $fullName = trim(implode(' ', array_filter([
+            trim((string) $value->first_name),
+            $middleName,
+            trim((string) $value->last_name),
+        ], static function ($part) {
+            return $part !== '';
+        })));
         $mobile = $this->nullableString($value->mobile);
         $email = $this->nullableString($value->email);
 
@@ -501,6 +508,9 @@ class StudentBulkImportService
         $student->admission_no = $value->admission_number;
         $student->roll_no = $value->roll_no;
         $student->first_name = $value->first_name;
+        if (\Schema::hasColumn('sm_students', 'middle_name')) {
+            $student->middle_name = $middleName !== '' ? $middleName : null;
+        }
         $student->last_name = $value->last_name;
         $student->full_name = $fullName;
         $student->gender_id = $this->nullableId($value->gender);

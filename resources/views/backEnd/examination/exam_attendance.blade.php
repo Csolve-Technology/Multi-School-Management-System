@@ -209,7 +209,7 @@
                                 <tr>
                                     <td>{{@$student->studentInfo !=""?@$student->studentInfo->admission_no:""}}<input
                                             type="hidden" name="id[]" value="{{@$student->student_id}}"></td>
-                                    <td>{{@$student->studentInfo !=""?@$student->studentInfo->first_name.' '.@$student->studentInfo->last_name:""}}
+                                    <td>{{@$student->studentInfo !=""?@$student->studentInfo->full_name:""}}
                                     </td>
                                     <td>{{@$student->studentInfo !=""?@$student->studentInfo->roll_no:""}}</td>
                                     <td>
@@ -260,7 +260,7 @@
                                 <tr>
                                     <td class="pl-3">{{@$student->studentInfo !=""?@$student->studentInfo->admission_no:""}}<input
                                             type="hidden" name="id[]" value="{{@$student->student_id}}"></td>
-                                    <td>{{@$student->studentInfo !=""?@$student->studentInfo->first_name.' '.@$student->studentInfo->last_name:""}}
+                                    <td>{{@$student->studentInfo !=""?@$student->studentInfo->full_name:""}}
                                     </td>
                                     <td class="pl-3">{{@$student->studentRecord !=""?@$student->studentRecord->class->class_name.'('.@$student->studentRecord->section->section_name.')':""}}
                                     </td>

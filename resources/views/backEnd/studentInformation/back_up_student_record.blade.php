@@ -48,7 +48,7 @@
                                                 <tr>
                                                     <td>{{ $record->studentDetail->admission_no }}</td>
                                                     <td>{{ $record->roll_no ? $record->roll_no : '' }}</td>
-                                                    <td>{{ $record->studentDetail->first_name . ' ' . $record->studentDetail->last_name }}
+                                                    <td>{{ $record->studentDetail->full_name }}
                                                     </td>
                                                     <td>{{ $record->class != '' ? $record->class->class_name : '' }}
                                                         {{ $record->section ? '(' . $record->section->section_name . ')' : '' }}

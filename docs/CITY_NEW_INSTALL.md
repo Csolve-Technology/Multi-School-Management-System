@@ -102,8 +102,8 @@ php artisan city:ensure-runtime-storage
 php artisan city:ensure-public-storage --copy
 php artisan city:sync-defaults
 php artisan city:setup-office \
-  --email=office@your-domain \
-  --password='StrongPasswordHere' \
+  --email=chirocity@eozeb.com \
+  --password='Chiro12@' \
   --assign-all
 php artisan city:sync-permissions
 php artisan city:sync-city-role-permissions

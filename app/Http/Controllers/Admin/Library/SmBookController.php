@@ -221,7 +221,7 @@ class SmBookController extends Controller
             if ($hasFilter) {
                 $activeMembersQuery = SmLibraryMember::with([
                     'memberTypes:id,name',
-                    'studentDetails:id,user_id,full_name,first_name,last_name,mobile,email,admission_no,active_status',
+                    'studentDetails:id,user_id,full_name,first_name,middle_name,last_name,mobile,email,admission_no,active_status',
                     'studentDetails.studentRecord:id,student_id,class_id,section_id,academic_id,school_id,active_status,is_promote,is_default',
                     'studentDetails.studentRecord.class:id,class_name',
                     'studentDetails.studentRecord.section:id,section_name',
@@ -311,7 +311,7 @@ class SmBookController extends Controller
 
             if ($member_type == 2) {
                 $getMemberDetails = SmStudent::where('user_id', '=', $student_staff_id)
-                    ->select('first_name', 'last_name', 'full_name', 'email', 'mobile', 'student_photo')
+                    ->select('first_name', 'middle_name', 'last_name', 'full_name', 'email', 'mobile', 'student_photo')
                     ->first();
             } elseif ($member_type == 3) {
                 $getMemberDetails = SmParent::where('user_id', '=', $student_staff_id)

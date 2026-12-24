@@ -812,7 +812,37 @@ class SmStudent extends Model
     
     public function getFullNameAttribute()
     {
-        return $this->first_name . ' ' . $this->last_name;
+        return trim(implode(' ', array_filter([
+            trim((string) $this->first_name),
+            trim((string) ($this->middle_name ?? '')),
+            trim((string) $this->last_name),
+        ], static function ($part) {
+            return $part !== '';
+        })));
+    }
+
+    /**
+     * Student list name: first name, middle name or father's name, then last name.
+     * Father's name is used only when middle name is empty and is not already part of the name.
+     */
+    public function displayFullName(): string
+    {
+        $first = trim((string) $this->first_name);
+        $middle = trim((string) ($this->middle_name ?? ''));
+        $last = trim((string) $this->last_name);
+        $father = trim((string) optional($this->parents)->fathers_name);
+
+        if ($middle === '' && $father !== '') {
+            $fatherKey = mb_strtolower($father);
+            $alreadyPresent = in_array($fatherKey, [mb_strtolower($first), mb_strtolower($last)], true);
+            if (!$alreadyPresent) {
+                $middle = $father;
+            }
+        }
+
+        return trim(implode(' ', array_filter([$first, $middle, $last], static function ($part) {
+            return $part !== '';
+        })));
     }
     public function getRollNoAttribute($value){
         if(generalSetting()->multiple_roll){

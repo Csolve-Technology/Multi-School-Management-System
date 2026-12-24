@@ -129,7 +129,7 @@
                                                             <td> {{ @$record->section->section_name }}</td>
                                                         @endif
                                                         <td>{{ @$record->student->admission_no }}</td>
-                                                        <td>{{ @$record->student->first_name . ' ' . @$record->student->last_name }}
+                                                        <td>{{ @$record->student->full_name }}
                                                         </td>
                                                         <td>{{ @$record->student->parents != '' ? @$record->student->parents->fathers_name : '' }}
                                                         </td>

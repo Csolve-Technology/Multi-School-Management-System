@@ -197,7 +197,7 @@
                                                     </td>
                                                     <td class="pl-3"> {{ @$student->roll_no }}</td>
                                                     <td class="pl-1">
-                                                        {{ @$student->first_name . ' ' . @$student->last_name }}
+                                                        {{ @$student->full_name }}
                                                     </td>
                                                     <td class="pl-1">
                                                         @foreach ($student->studentRecords as $record)

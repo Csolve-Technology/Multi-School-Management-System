@@ -34,6 +34,7 @@ class StudentsImport implements ToModel, WithStartRow, WithHeadingRow, WithBatch
             'admission_number' => $admission !== '' ? $admission : null,
             'roll_no' => $this->asString(gv($row, 'roll_no')),
             'first_name' => $firstName !== '' ? $firstName : null,
+            'middle_name' => gv($row, 'middle_name'),
             'last_name' => gv($row, 'last_name'),
             'date_of_birth' => $dob,
             'religion' => gv($row, 'religion'),

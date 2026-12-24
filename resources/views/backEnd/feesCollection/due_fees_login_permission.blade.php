@@ -146,7 +146,7 @@
                                                     <tr id="{{ @$student->user_id }}">
                                                         <td>{{ @$student->admission_no }} </td>
                                                         <td> {{ @$student->roll_no }}</td>
-                                                        <td>{{ @$student->first_name . ' ' . @$student->last_name }} </td>
+                                                        <td>{{ @$student->full_name }} </td>
                                                         <td>
                                                             @foreach ($student->studentRecords as $record)
                                                                 {{ !empty(@$record->class) ? @$record->class->class_name : '' }}

@@ -21,7 +21,20 @@
                 @lang('student.student_name')
             </div>
             <div class="value">
-                {{ @$student_detail->first_name . ' ' . @$student_detail->last_name }}
+                @php
+                    $profileMiddleName = trim((string) (@$student_detail->middle_name ?? ''));
+                    if ($profileMiddleName === '') {
+                        $profileMiddleName = trim((string) optional(@$student_detail->parents)->fathers_name);
+                    }
+                    $profileDisplayName = trim(implode(' ', array_filter([
+                        trim((string) @$student_detail->first_name),
+                        $profileMiddleName,
+                        trim((string) @$student_detail->last_name),
+                    ], static function ($part) {
+                        return $part !== '';
+                    })));
+                @endphp
+                {{ $profileDisplayName !== '' ? $profileDisplayName : @$student_detail->full_name }}
             </div>
         </div>
     </div>

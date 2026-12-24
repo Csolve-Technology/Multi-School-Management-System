@@ -190,7 +190,7 @@ class BehaviourRecordsController extends Controller
             return Datatables::of($all_students)
                 ->addIndexColumn()
                 ->addColumn('full_name', function ($row) {
-                    $full_name_link = '<a target="_blank" href="' . route('student_view', [$row->id]) . '">' . $row->first_name . ' ' . $row->last_name . '</a>';
+                    $full_name_link = '<a target="_blank" href="' . route('student_view', [$row->id]) . '">' . e($row->full_name) . '</a>';
                     return $full_name_link;
                 })
                 ->addColumn('mobile', function ($row) {

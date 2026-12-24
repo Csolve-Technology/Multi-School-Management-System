@@ -522,7 +522,7 @@ class SmStudentAdmissionController extends Controller
     {
         try {
             $data = $this->loadData();
-            $data['student'] = SmStudent::with('sections')->select('sm_students.*')->find($id);
+            $data['student'] = SmStudent::with('sections', 'parents')->select('sm_students.*')->find($id);
             $data['siblings'] = SmStudent::where('parent_id', $data['student']->parent_id)->whereNotNull('parent_id')->where('id', '!=', $id)->get();
             $data['custom_filed_values'] = json_decode($data['student']->custom_field);
             if (moduleStatusCheck('University')) {
@@ -832,19 +832,42 @@ class SmStudentAdmissionController extends Controller
         try {
             $studentRecord = StudentRecord::where('student_id', $request->id)
                 ->where('school_id', auth()->user()->school_id)
-                ->orderBy('created_at')
+                ->where('academic_id', getAcademicId())
+                ->where('is_promote', 0)
+                ->orderByDesc('is_default')
+                ->orderByDesc('id')
                 ->first();
 
-            if (generalSetting()->multiple_roll == 0 && $request->roll_number && $studentRecord) {
-                $exitRoll = StudentRecord::where('class_id', $studentRecord->class_id)
-                    ->where('section_id', $studentRecord->section_id)
-                    ->where('roll_no', $request->roll_number)
-                    ->where('id', '!=', $studentRecord->id)
+            if (!$studentRecord) {
+                $studentRecord = StudentRecord::where('student_id', $request->id)
                     ->where('school_id', auth()->user()->school_id)
+                    ->orderBy('created_at')
                     ->first();
-                if ($exitRoll) {
-                    Toastr::error('Sorry! Roll Number Already Exit.', 'Failed');
-                    return redirect()->route('student_edit', [$request->id]);
+            }
+
+            if (generalSetting()->multiple_roll == 0 && $request->roll_number && $studentRecord) {
+                $currentRoll = (string) ($studentRecord->getRawOriginal('roll_no') ?? '');
+                $requestedRoll = trim((string) $request->roll_number);
+
+                // Roll is assigned automatically and shown read-only. Keeping the
+                // student's current roll must not block an otherwise valid edit,
+                // including when leftover records from deleted students still hold it.
+                if ($requestedRoll !== '' && $requestedRoll !== $currentRoll) {
+                    $exitRoll = StudentRecord::where('class_id', $studentRecord->class_id)
+                        ->where('section_id', $studentRecord->section_id)
+                        ->where('academic_id', $studentRecord->academic_id)
+                        ->where('roll_no', $requestedRoll)
+                        ->where('student_id', '!=', $studentRecord->student_id)
+                        ->where('school_id', auth()->user()->school_id)
+                        ->where('active_status', 1)
+                        ->whereHas('studentDetail', function ($query) {
+                            $query->where('active_status', 1);
+                        })
+                        ->first();
+                    if ($exitRoll) {
+                        Toastr::error('Sorry! Roll Number Already Exit.', 'Failed');
+                        return redirect()->route('student_edit', [$request->id]);
+                    }
                 }
             }
 
@@ -934,7 +957,7 @@ class SmStudentAdmissionController extends Controller
     {
         try {
             $next_labels = null;
-            $student_detail = SmStudent::withoutGlobalScope(StatusAcademicSchoolScope::class)->find($id);
+            $student_detail = SmStudent::with('parents')->withoutGlobalScope(StatusAcademicSchoolScope::class)->find($id);
             $records = $student_detail->allRecords;
             $siblings = SmStudent::where('parent_id', '!=', 0)->where('parent_id', $student_detail->parent_id)->where('id', '!=', $id)->status()->withoutGlobalScope(StatusAcademicSchoolScope::class)->get();
             $exams = SmExamSchedule::where('class_id', $student_detail->class_id)

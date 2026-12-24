@@ -12,3 +12,14 @@ php artisan city:sync-defaults
 
 bash scripts/cpanel-deploy.sh "$(pwd)"
 
+Email: zone.admin@local.test
+Password: fqbGBiCrolVSseh1yvTn
+
+git pull
+bash scripts/cpanel-deploy.sh "$(pwd)"
+php artisan city:setup-office \
+  --email=chirocity@eozeb.com \
+  --password='Chiro12@' \
+  --assign-all
+php artisan city:sync-city-role-permissions
+php artisan config:clear

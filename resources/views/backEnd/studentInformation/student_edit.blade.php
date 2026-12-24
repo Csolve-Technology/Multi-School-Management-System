@@ -321,27 +321,34 @@
                                                                     </div>
                                                                 </div>
                                                             @endif
-                                                            @if (is_show('middle_name'))
-                                                                <div class="col-lg-6 mt-4">
-                                                                    <div class="primary_input">
-                                                                        <label class="primary_input_label"
-                                                                            for="">@lang('student.middle_name')
-                                                                            @if (is_required('middle_name') == true)
-                                                                                <span class="text-danger"> *</span>
-                                                                            @endif
-                                                                        </label>
-                                                                        <input
-                                                                            class="primary_input_field form-control{{ $errors->has('middle_name') ? ' is-invalid' : '' }}"
-                                                                            type="text" name="middle_name"
-                                                                            value="{{ old('middle_name', $student->middle_name) }}">
-                                                                        @if ($errors->has('middle_name'))
-                                                                            <span class="text-danger">
-                                                                                {{ $errors->first('middle_name') }}
-                                                                            </span>
+                                                            @php
+                                                                $editMiddleName = old('middle_name');
+                                                                if ($editMiddleName === null) {
+                                                                    $editMiddleName = trim((string) ($student->middle_name ?? ''));
+                                                                    if ($editMiddleName === '') {
+                                                                        $editMiddleName = trim((string) optional($student->parents)->fathers_name);
+                                                                    }
+                                                                }
+                                                            @endphp
+                                                            <div class="col-lg-6 mt-4">
+                                                                <div class="primary_input">
+                                                                    <label class="primary_input_label"
+                                                                        for="middle_name">@lang('student.middle_name')
+                                                                        @if (is_required('middle_name') == true)
+                                                                            <span class="text-danger"> *</span>
                                                                         @endif
-                                                                    </div>
+                                                                    </label>
+                                                                    <input
+                                                                        class="primary_input_field form-control{{ $errors->has('middle_name') ? ' is-invalid' : '' }}"
+                                                                        type="text" name="middle_name" id="middle_name"
+                                                                        value="{{ $editMiddleName }}" maxlength="100">
+                                                                    @if ($errors->has('middle_name'))
+                                                                        <span class="text-danger">
+                                                                            {{ $errors->first('middle_name') }}
+                                                                        </span>
+                                                                    @endif
                                                                 </div>
-                                                            @endif
+                                                            </div>
                                                             @if (is_show('last_name'))
                                                                 <div class="col-lg-6 mt-4">
                                                                     <div class="primary_input">

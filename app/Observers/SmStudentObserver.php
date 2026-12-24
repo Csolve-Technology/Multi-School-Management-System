@@ -14,7 +14,7 @@ class SmStudentObserver
             return;
         }
 
-        $nameFields = ['first_name', 'last_name', 'full_name', 'active_status'];
+        $nameFields = ['first_name', 'middle_name', 'last_name', 'full_name', 'active_status'];
         if (!$student->wasChanged($nameFields)) {
             return;
         }

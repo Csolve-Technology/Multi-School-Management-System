@@ -1,6 +1,6 @@
 @extends('backEnd.master')
 @section('title')
-    {{ $student_detail->first_name . ' ' . $student_detail->last_name }} @lang('student.teacher_list')
+    {{ $student_detail->full_name }} @lang('student.teacher_list')
 @endsection
 @section('mainContent')
     @push('css')

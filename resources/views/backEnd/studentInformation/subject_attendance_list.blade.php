@@ -290,7 +290,7 @@
                                                             <input type="hidden" name="attendance[{{$student->id}}][un_semester_label_id]" value="{{$student->un_semester_label_id}}">
                                                         @endif
                                                     </td>
-                                                    <td>{{$student->studentDetail->first_name.' '.$student->studentDetail->last_name}}</td>
+                                                    <td>{{$student->studentDetail->full_name}}</td>
                                                     <td>{{$student->roll_no}}</td>
                                                     <td>
                                                         <div class="d-flex radio-btn-flex">

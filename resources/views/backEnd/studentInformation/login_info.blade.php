@@ -129,7 +129,7 @@
                                         <tr>
                                             <td>{{$count++}}</td>
                                             <td class="text-center">{{@$record->student->admission_no}}</td>
-                                            <td>{{@$record->student->first_name.' '.@$record->student->last_name}}</td>
+                                            <td>{{@$record->student->full_name}}</td>
                                             <td>
                                                 @if(@$record->student->user)
                                                 {{@$record->student->user !=""? @$record->student->user->email:""}}

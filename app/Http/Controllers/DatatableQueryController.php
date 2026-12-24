@@ -123,7 +123,7 @@ class DatatableQueryController extends Controller
                                     $query->select('id', 'category_name');
                                 }))
                                 ->when($request->name, function ($query) use ($request) {
-                                    $query->where('full_name', 'like', '%' . $request->name . '%');
+                                    $this->applyStudentNameSearch($query, $request->name);
                                 })
                                 ->when($request->filled('roll_no'), function ($query) use ($request) {
                                     $query->where('roll_no', 'like', '%' . $request->roll_no . '%');
@@ -199,6 +199,9 @@ class DatatableQueryController extends Controller
 
             $studentTable = Datatables::of($all_students)
                 ->addIndexColumn()
+                ->filterColumn('full_name', function ($query, $keyword) {
+                    $this->applyStudentNameSearch($query, $keyword);
+                })
                 ->orderColumn('full_name', function ($query, $order) {
                     $dir = strtolower((string) $order) === 'desc' ? 'desc' : 'asc';
                     $query->orderByRaw($this->studentNameOrderSql($dir));
@@ -215,10 +218,11 @@ class DatatableQueryController extends Controller
                
 
                 ->addColumn('full_name', function ($row) use ($exportAll) {
+                    $displayName = $row->displayFullName();
                     if ($exportAll) {
-                        return trim($row->first_name . ' ' . $row->last_name);
+                        return $displayName;
                     }
-                    $full_name_link = '<a target="_blank" href="'. route('student_view', [$row->id]) . '">' . $row->first_name .' '. $row->last_name . '</a>';
+                    $full_name_link = '<a target="_blank" href="'. route('student_view', [$row->id]) . '">' . e($displayName) . '</a>';
                     return $full_name_link;
                 })
                 
@@ -311,7 +315,7 @@ class DatatableQueryController extends Controller
 
        
         if ($request->name != "") {
-            $students->where('full_name', 'like', '%' . $request->name . '%');
+            $this->applyStudentNameSearch($students, $request->name);
         }
         if ($request->roll_no != "") {
             $students->where('roll_no', 'like', '%' . $request->roll_no . '%');
@@ -334,6 +338,9 @@ class DatatableQueryController extends Controller
 
         return Datatables::of($students)
             ->addIndexColumn()
+            ->filterColumn('full_name', function ($query, $keyword) {
+                $this->applyStudentNameSearch($query, $keyword);
+            })
             ->orderColumn('full_name', function ($query, $order) {
                 $dir = strtolower((string) $order) === 'desc' ? 'desc' : 'asc';
                 $query->orderByRaw($this->studentNameOrderSql($dir));
@@ -351,7 +358,7 @@ class DatatableQueryController extends Controller
             })
             ->rawColumns(['dob'])
             ->editColumn('full_name', function ($row) {
-                $full_name_link = '<a target="_blank" href="'. route('student_view', [$row->id]) . '">' . $row->first_name .' '. $row->last_name . '</a>';
+                $full_name_link = '<a target="_blank" href="'. route('student_view', [$row->id]) . '">' . e($row->displayFullName()) . '</a>';
                 return $full_name_link;
             })
             
@@ -1120,7 +1127,7 @@ class DatatableQueryController extends Controller
                     return $dob;
                 })
                 ->addColumn('full_name', function ($row) {
-                    $full_name_link = '<a target="_blank" href="'. route('student_view', [$row->id]) . '">' . $row->first_name .' '. $row->last_name . '</a>';
+                    $full_name_link = '<a target="_blank" href="'. route('student_view', [$row->id]) . '">' . e($row->full_name) . '</a>';
                     return $full_name_link;
                 })
                 ->addColumn('mobile', function ($row) {
@@ -1188,7 +1195,7 @@ class DatatableQueryController extends Controller
          
 
           ->addColumn('full_name', function ($row) {
-              $full_name_link = '<a target="_blank" href="'. route('student_view', [$row->id]) . '">' . $row->first_name .' '. $row->last_name . '</a>';
+                    $full_name_link = '<a target="_blank" href="'. route('student_view', [$row->id]) . '">' . e($row->full_name) . '</a>';
               return $full_name_link;
           })
           
@@ -2066,7 +2073,53 @@ class DatatableQueryController extends Controller
     {
         $dir = strtolower($direction) === 'desc' ? 'DESC' : 'ASC';
 
-        return "LOWER(TRIM(CONCAT(IFNULL(sm_students.first_name, ''), ' ', IFNULL(sm_students.last_name, '')))) {$dir}";
+        return 'LOWER(' . $this->studentDisplayNameSql() . ') ' . $dir;
+    }
+
+    /**
+     * Displayed student name: first, middle or father's name, then last.
+     */
+    private function studentDisplayNameSql(): string
+    {
+        $middle = 'NULL';
+        if (\Schema::hasColumn('sm_students', 'middle_name')) {
+            $middle = "NULLIF(TRIM(sm_students.middle_name), '')";
+        }
+
+        $father = "(SELECT NULLIF(TRIM(sm_parents.fathers_name), '') FROM sm_parents WHERE sm_parents.id = sm_students.parent_id LIMIT 1)";
+        $middleOrFather = "COALESCE({$middle}, CASE
+            WHEN {$father} IS NOT NULL
+                AND LOWER({$father}) <> LOWER(IFNULL(TRIM(sm_students.first_name), ''))
+                AND LOWER({$father}) <> LOWER(IFNULL(TRIM(sm_students.last_name), ''))
+            THEN {$father}
+            ELSE NULL
+        END)";
+
+        return "TRIM(CONCAT_WS(' ', NULLIF(TRIM(sm_students.first_name), ''), {$middleOrFather}, NULLIF(TRIM(sm_students.last_name), '')))";
+    }
+
+    /**
+     * Match first name, middle name, last name, stored full name, or the displayed full name.
+     */
+    private function applyStudentNameSearch($query, $name): void
+    {
+        $name = trim((string) $name);
+        if ($name === '') {
+            return;
+        }
+
+        $like = '%' . $name . '%';
+        $query->where(function ($nameQuery) use ($like) {
+            $nameQuery->where('sm_students.first_name', 'like', $like)
+                ->orWhere('sm_students.last_name', 'like', $like)
+                ->orWhere('sm_students.full_name', 'like', $like)
+                ->orWhereRaw($this->studentDisplayNameSql() . ' LIKE ?', [$like])
+                ->orWhereRaw("TRIM(CONCAT_WS(' ', NULLIF(TRIM(sm_students.first_name), ''), NULLIF(TRIM(sm_students.last_name), ''))) LIKE ?", [$like]);
+
+            if (\Schema::hasColumn('sm_students', 'middle_name')) {
+                $nameQuery->orWhere('sm_students.middle_name', 'like', $like);
+            }
+        });
     }
 
     /**

@@ -250,6 +250,22 @@
                                 id="studentProfile">
                                 <div>
                                     <h4 class="stu-sub-head">@lang('student.personal_info')</h4>
+                                    @if (is_show('middle_name'))
+                                        <div class="single-info">
+                                            <div class="row">
+                                                <div class="col-lg-5 col-md-5">
+                                                    <div class="">
+                                                        @lang('student.middle_name')
+                                                    </div>
+                                                </div>
+                                                <div class="col-lg-7 col-md-6">
+                                                    <div class="">
+                                                        {{ @$student_detail->middle_name }}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    @endif
                                     @if (is_show('admission_date'))
                                         <div class="single-info">
                                             <div class="row">

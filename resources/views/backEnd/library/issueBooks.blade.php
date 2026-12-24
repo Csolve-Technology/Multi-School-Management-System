@@ -62,7 +62,7 @@
                                             @if ($memberDetails->member_type == 3)
                                                 {{ $getMemberDetails->guardians_name }}
                                             @elseif($memberDetails->member_type == 2)
-                                                {{ $getMemberDetails->first_name . ' ' . $getMemberDetails->last_name }}
+                                                {{ $getMemberDetails->full_name }}
                                                 @else 
                                                 {{ $getMemberDetails->full_name}}
                                             @endif

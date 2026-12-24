@@ -79,7 +79,7 @@ class TabulationSheetBuilder
             ->when($studentId, fn ($q) => $q->where('student_id', $studentId))
             ->with(['studentDetail' => function ($q) {
                 $q->withoutGlobalScopes()
-                    ->select('id', 'full_name', 'first_name', 'last_name', 'admission_no', 'roll_no', 'active_status', 'session_id');
+                    ->select('id', 'full_name', 'first_name', 'middle_name', 'last_name', 'admission_no', 'roll_no', 'active_status', 'session_id');
             }])
             ->get()
             ->filter(fn ($r) => $r->studentDetail && (int) $r->studentDetail->active_status === 1)

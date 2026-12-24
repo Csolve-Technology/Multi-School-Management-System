@@ -18,14 +18,18 @@
         </div>
     </div>
 @endif
-@if ($showEthiopia('middle_name'))
-    <div class="single-info">
-        <div class="row">
-            <div class="col-lg-5 col-md-6"><div class="">@lang('student.middle_name')</div></div>
-            <div class="col-lg-7 col-md-7"><div class="">{{ @$student_detail->middle_name }}</div></div>
-        </div>
+@php
+    $viewMiddleName = trim((string) (@$student_detail->middle_name ?? ''));
+    if ($viewMiddleName === '') {
+        $viewMiddleName = trim((string) optional(@$student_detail->parents)->fathers_name);
+    }
+@endphp
+<div class="single-info">
+    <div class="row">
+        <div class="col-lg-5 col-md-6"><div class="">@lang('student.middle_name')</div></div>
+        <div class="col-lg-7 col-md-7"><div class="">{{ $viewMiddleName }}</div></div>
     </div>
-@endif
+</div>
 @if ($showEthiopia('disability'))
     <div class="single-info">
         <div class="row">

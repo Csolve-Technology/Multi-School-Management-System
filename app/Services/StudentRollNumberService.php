@@ -46,7 +46,11 @@ class StudentRollNumberService
                     $q->where('active_status', 1);
                 })
                 ->with(['studentDetail' => function ($q) {
-                    $q->select('id', 'full_name', 'first_name', 'last_name', 'active_status');
+                    $columns = ['id', 'full_name', 'first_name', 'last_name', 'active_status'];
+                    if (\Schema::hasColumn('sm_students', 'middle_name')) {
+                        $columns[] = 'middle_name';
+                    }
+                    $q->select($columns);
                 }])
                 ->get()
                 ->sortBy(function (StudentRecord $record) {

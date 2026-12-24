@@ -275,7 +275,7 @@ $breadCrumbs = [
                                                     @endif
     
                                                 </td>
-                                                <td>{{$student->studentDetail->first_name.' '.$student->studentDetail->last_name}}
+                                                <td>{{$student->studentDetail->full_name}}
                                                 </td>
                                                 <td>{{$student->roll_no}}</td>
                                                 <td>

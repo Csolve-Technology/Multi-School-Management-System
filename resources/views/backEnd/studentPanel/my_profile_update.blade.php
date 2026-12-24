@@ -148,6 +148,34 @@
                                         </div>
                                     </div>
                                 @endif
+                                @php
+                                    $profileMiddleName = old('middle_name');
+                                    if ($profileMiddleName === null) {
+                                        $profileMiddleName = trim((string) ($student->middle_name ?? ''));
+                                        if ($profileMiddleName === '') {
+                                            $profileMiddleName = trim((string) optional($student->parents)->fathers_name);
+                                        }
+                                    }
+                                @endphp
+                                <div class="col-lg-3">
+                                    <div class="primary_input">
+                                        <label class="primary_input_label" for="middle_name">@lang('student.middle_name')
+                                            @if (is_required('middle_name') == true)
+                                                <span class="text-danger"> *</span>
+                                            @endif
+                                        </label>
+                                        <input
+                                            class="primary_input_field form-control{{ $errors->has('middle_name') ? ' is-invalid' : '' }}"
+                                            type="text" name="middle_name" id="middle_name"
+                                            value="{{ $profileMiddleName }}" maxlength="100">
+
+                                        @if ($errors->has('middle_name'))
+                                            <span class="text-danger">
+                                                {{ $errors->first('middle_name') }}
+                                            </span>
+                                        @endif
+                                    </div>
+                                </div>
                                 @if (in_array('last_name', $fields))
                                     <div class="col-lg-3">
                                         <div class="primary_input">
