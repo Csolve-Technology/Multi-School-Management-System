@@ -225,6 +225,9 @@ class DatatableQueryController extends Controller
                     $full_name_link = '<a target="_blank" href="'. route('student_view', [$row->id]) . '">' . e($displayName) . '</a>';
                     return $full_name_link;
                 })
+                ->editColumn('email', function ($row) {
+                    return trim((string) ($row->email ?? ''));
+                })
                 
                 ->addColumn('mobile', function ($row) use ($exportAll) {
                     if ($exportAll) {

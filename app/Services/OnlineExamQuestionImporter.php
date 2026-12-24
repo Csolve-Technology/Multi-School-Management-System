@@ -3,9 +3,6 @@
 namespace App\Services;
 
 use App\SmOnlineExam;
-use App\SmOnlineExamQuestionAssign;
-use App\SmQuestionBank;
-use App\SmQuestionBankMuOption;
 use App\SmQuestionGroup;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
@@ -28,7 +25,7 @@ class OnlineExamQuestionImporter
         'ESSAY' => 'F',
     ];
 
-    public function import(SmOnlineExam $exam, UploadedFile $file): array
+    public function import(SmOnlineExam $exam, UploadedFile $file, int $groupId): array
     {
         $rows = $this->rows($file);
         if ($rows === []) {
@@ -56,43 +53,69 @@ class OnlineExamQuestionImporter
             return ['imported' => 0, 'errors' => $errors];
         }
 
-        $groupId = $this->groupId();
+        $group = SmQuestionGroup::where('id', $groupId)
+            ->where('school_id', $exam->school_id)
+            ->first();
+        if (!$group) {
+            return ['imported' => 0, 'errors' => ['Select an existing exam group.']];
+        }
+
         $sectionId = $exam->sectionIds()[0] ?? $exam->section_id;
         $imported = 0;
 
         DB::transaction(function () use ($exam, $prepared, $groupId, $sectionId, &$imported) {
+            $now = now();
+            $schoolId = Auth::user()->school_id;
+            $academicId = getAcademicId();
+            $optionRows = [];
+            $assignRows = [];
+
             foreach ($prepared as $question) {
-                $bank = new SmQuestionBank();
-                $bank->type = $question['type'];
-                $bank->q_group_id = $groupId;
-                $bank->class_id = $exam->class_id;
-                $bank->section_id = $sectionId;
-                $bank->marks = $question['marks'];
-                $bank->question = $question['question'];
-                $bank->trueFalse = $question['trueFalse'];
-                $bank->suitable_words = $question['suitable_words'];
-                $bank->number_of_option = $question['number_of_option'];
-                $bank->school_id = Auth::user()->school_id;
-                $bank->academic_id = getAcademicId();
-                $bank->save();
+                $bankId = DB::table('sm_question_banks')->insertGetId([
+                    'type' => $question['type'],
+                    'q_group_id' => $groupId,
+                    'class_id' => $exam->class_id,
+                    'section_id' => $sectionId,
+                    'marks' => $question['marks'],
+                    'question' => $question['question'],
+                    'trueFalse' => $question['trueFalse'],
+                    'suitable_words' => $question['suitable_words'],
+                    'number_of_option' => $question['number_of_option'],
+                    'active_status' => 1,
+                    'school_id' => $schoolId,
+                    'academic_id' => $academicId,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
 
                 foreach ($question['options'] as $option) {
-                    $mu = new SmQuestionBankMuOption();
-                    $mu->question_bank_id = $bank->id;
-                    $mu->title = $option['title'];
-                    $mu->status = $option['correct'] ? 1 : 0;
-                    $mu->school_id = Auth::user()->school_id;
-                    $mu->academic_id = getAcademicId();
-                    $mu->save();
+                    $optionRows[] = [
+                        'question_bank_id' => $bankId,
+                        'title' => $option['title'],
+                        'status' => $option['correct'] ? 1 : 0,
+                        'school_id' => $schoolId,
+                        'academic_id' => $academicId,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
                 }
 
-                $assign = new SmOnlineExamQuestionAssign();
-                $assign->online_exam_id = $exam->id;
-                $assign->question_bank_id = $bank->id;
-                $assign->school_id = Auth::user()->school_id;
-                $assign->academic_id = getAcademicId();
-                $assign->save();
+                $assignRows[] = [
+                    'online_exam_id' => $exam->id,
+                    'question_bank_id' => $bankId,
+                    'school_id' => $schoolId,
+                    'academic_id' => $academicId,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
                 $imported++;
+            }
+
+            foreach (array_chunk($optionRows, 250) as $chunk) {
+                DB::table('sm_question_bank_mu_options')->insert($chunk);
+            }
+            foreach (array_chunk($assignRows, 250) as $chunk) {
+                DB::table('sm_online_exam_question_assigns')->insert($chunk);
             }
         });
 
@@ -246,17 +269,4 @@ class OnlineExamQuestionImporter
         throw new \InvalidArgumentException("Row {$label}: Correct_Answer must be True, False, A, or B.");
     }
 
-    private function groupId(): int
-    {
-        $group = SmQuestionGroup::where('school_id', Auth::user()->school_id)->orderBy('id')->first();
-        if ($group) {
-            return (int) $group->id;
-        }
-        $group = new SmQuestionGroup();
-        $group->title = 'Imported Questions';
-        $group->school_id = Auth::user()->school_id;
-        $group->academic_id = getAcademicId();
-        $group->save();
-        return (int) $group->id;
-    }
 }

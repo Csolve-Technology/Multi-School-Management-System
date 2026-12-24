@@ -55,29 +55,48 @@ class SmNotificationSetting extends Model
             $body = str_replace('[attendance_type]', "Half Day", $body);
         }
 
-        if (@$data['class']) {
-            $class = SmClass::find($data['class']);
-            $body = str_replace('[class]', @$class->class_name, $body);
+        static $classes = [];
+        static $sections = [];
+        static $subjects = [];
+
+        if (@$data['class'] && strpos($body, '[class]') !== false) {
+            $classId = $data['class'];
+            if (!array_key_exists($classId, $classes)) {
+                $classes[$classId] = SmClass::find($classId);
+            }
+            $body = str_replace('[class]', optional($classes[$classId])->class_name, $body);
         }
 
-        if (@$data['section']) {
-            $section = SmSection::find($data['section']);
-            $body = str_replace('[section]', @$section->section_name, $body);
+        if (@$data['section'] && strpos($body, '[section]') !== false) {
+            $sectionId = $data['section'];
+            if (!array_key_exists($sectionId, $sections)) {
+                $sections[$sectionId] = SmSection::find($sectionId);
+            }
+            $body = str_replace('[section]', optional($sections[$sectionId])->section_name, $body);
         }
 
-        if (@$data['class_id']) {
-            $class = SmClass::find($data['class_id'], ['class_name']);
-            $body = str_replace('[class]', @$class->class_name, $body);
+        if (@$data['class_id'] && strpos($body, '[class]') !== false) {
+            $classId = $data['class_id'];
+            if (!array_key_exists($classId, $classes)) {
+                $classes[$classId] = SmClass::find($classId, ['id', 'class_name']);
+            }
+            $body = str_replace('[class]', optional($classes[$classId])->class_name, $body);
         }
 
-        if (@$data['section_id']) {
-            $section = SmSection::find($data['section_id'], ['section_name']);
-            $body = str_replace('[section]', @$section->section_name, $body);
+        if (@$data['section_id'] && strpos($body, '[section]') !== false) {
+            $sectionId = $data['section_id'];
+            if (!array_key_exists($sectionId, $sections)) {
+                $sections[$sectionId] = SmSection::find($sectionId, ['id', 'section_name']);
+            }
+            $body = str_replace('[section]', optional($sections[$sectionId])->section_name, $body);
         }
 
-        if (@$data['subject_id']) {
-            $subject = SmSubject::find($data['subject_id'], ['subject_name']);
-            $body = str_replace('[subject]', @$subject->subject_name, $body);
+        if (@$data['subject_id'] && strpos($body, '[subject]') !== false) {
+            $subjectId = $data['subject_id'];
+            if (!array_key_exists($subjectId, $subjects)) {
+                $subjects[$subjectId] = SmSubject::find($subjectId, ['id', 'subject_name']);
+            }
+            $body = str_replace('[subject]', optional($subjects[$subjectId])->subject_name, $body);
         }
         return $body;
     }

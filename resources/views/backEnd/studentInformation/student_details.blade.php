@@ -140,7 +140,7 @@
                                                 @endif
     
                                                 <th>@lang('common.gender')</th>
-                                                <th>@lang('common.type')</th>
+                                                <th>@lang('common.email')</th>
                                                 <th>@lang('common.phone')</th>
                                                 <th>@lang('common.actions')</th>
                                             </tr>
@@ -250,8 +250,8 @@
                         name: 'gender.base_setup_name'
                     },
                     {
-                        data: 'category.category_name',
-                        name: 'category.category_name'
+                        data: 'email',
+                        name: 'email'
                     },
                     {
                         data: 'mobile',

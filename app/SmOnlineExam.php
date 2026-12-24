@@ -102,8 +102,11 @@ class SmOnlineExam extends Model
     public function sectionIds(): array
     {
         $ids = [];
-        if (\Illuminate\Support\Facades\Schema::hasTable('sm_online_exam_sections')) {
-            $ids = $this->examSections()->pluck('sm_sections.id')->map(fn ($id) => (int) $id)->all();
+        if ($this->examSectionsTableExists()) {
+            $sections = $this->relationLoaded('examSections')
+                ? $this->examSections
+                : $this->examSections()->get(['sm_sections.id']);
+            $ids = $sections->pluck('id')->map(fn ($id) => (int) $id)->all();
         }
         if ($this->section_id) {
             $ids[] = (int) $this->section_id;
@@ -114,8 +117,11 @@ class SmOnlineExam extends Model
     public function sectionNames(): string
     {
         $names = [];
-        if (\Illuminate\Support\Facades\Schema::hasTable('sm_online_exam_sections')) {
-            $names = $this->examSections()->orderBy('sm_sections.section_name')->pluck('section_name')->all();
+        if ($this->examSectionsTableExists()) {
+            $sections = $this->relationLoaded('examSections')
+                ? $this->examSections
+                : $this->examSections()->orderBy('sm_sections.section_name')->get(['sm_sections.id', 'section_name']);
+            $names = $sections->sortBy('section_name')->pluck('section_name')->filter()->values()->all();
         }
         if ($names === [] && $this->section) {
             $names[] = $this->section->section_name;
@@ -131,9 +137,19 @@ class SmOnlineExam extends Model
         }
         $this->section_id = $sectionIds[0];
         $this->save();
-        if (\Illuminate\Support\Facades\Schema::hasTable('sm_online_exam_sections')) {
+        if ($this->examSectionsTableExists()) {
             $this->examSections()->sync($sectionIds);
+            $this->unsetRelation('examSections');
         }
+    }
+
+    public static function examSectionsTableExists(): bool
+    {
+        static $exists = null;
+        if ($exists === null) {
+            $exists = \Illuminate\Support\Facades\Schema::hasTable('sm_online_exam_sections');
+        }
+        return $exists;
     }
 
     public function scopeForSections($query, array $sectionIds)
@@ -145,7 +161,7 @@ class SmOnlineExam extends Model
         $table = $query->getModel()->getTable();
         return $query->where(function ($inner) use ($sectionIds, $table) {
             $inner->whereIn($table . '.section_id', $sectionIds);
-            if (\Illuminate\Support\Facades\Schema::hasTable('sm_online_exam_sections')) {
+            if (static::examSectionsTableExists()) {
                 $inner->orWhereHas('examSections', function ($section) use ($sectionIds) {
                     $section->whereIn('sm_online_exam_sections.section_id', $sectionIds);
                 });
@@ -175,6 +191,11 @@ class SmOnlineExam extends Model
     public function assignQuestions()
     {
         return $this->hasMany('App\SmOnlineExamQuestionAssign', 'online_exam_id', 'id')->orderByDesc('id');
+    }
+
+    public function questionAssignments()
+    {
+        return $this->hasMany('App\SmOnlineExamQuestionAssign', 'online_exam_id', 'id');
     }
 
     public static function obtainedMarks($exam_id, $student_id, $record_id = null)

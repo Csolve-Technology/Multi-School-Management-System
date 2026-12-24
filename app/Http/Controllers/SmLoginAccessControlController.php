@@ -74,7 +74,7 @@ class SmLoginAccessControlController extends Controller
                 if (moduleStatusCheck('University')) {
                     $records = universityFilter($records, $request)->where('is_promote', 0);
                     $student_ids = $records->get('student_id')->toArray();
-                    $students->whereIn('id', $student_ids);
+                    $students->with(['parents', 'user'])->whereIn('id', $student_ids);
                 }else{
                     
                     $students->with(['parents', 'user','parents.parent_user', 'studentRecords' => function($q) use($request){

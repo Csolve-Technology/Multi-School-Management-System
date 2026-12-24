@@ -463,6 +463,11 @@ if (!function_exists('userPermission')) {
 if (!function_exists('moduleStatusCheck')) {
     function moduleStatusCheck($module)
     {
+        static $resolved = [];
+        if (array_key_exists($module, $resolved)) {
+            return $resolved[$module];
+        }
+
         try {
             $all_module = session()->get('all_module');
             $moduleStatus = true;
@@ -483,7 +488,7 @@ if (!function_exists('moduleStatusCheck')) {
             }
 
             if (!in_array($module, $all_module) || $moduleStatus) {
-                return false;
+                return $resolved[$module] = false;
             }
 
             $is_verify = Cache::rememberForever('module_' . $module, function () use ($module) {
@@ -491,16 +496,16 @@ if (!function_exists('moduleStatusCheck')) {
             });
 
             if (!$is_verify || !$is_verify->purchase_code) {
-                return false;
+                return $resolved[$module] = false;
             }
 
             if ($module != 'Saas' && isSubscriptionEnabled() && in_array($module, planPermissions('modules') ?? [])) {
-                return isModuleForSchool($module);
+                return $resolved[$module] = isModuleForSchool($module);
             }
 
-            return true;
+            return $resolved[$module] = true;
         } catch (\Throwable $th) {
-            return false;
+            return $resolved[$module] = false;
         }
     }
 }
@@ -3555,7 +3560,12 @@ if (!function_exists('send_custom_sms')) {
             return;
         }
 
-        $sms_settings = CustomSmsSetting::where('gateway_id', $active_gateway->id)->first();
+        static $smsSettings = [];
+        $gatewayId = (int) $active_gateway->id;
+        if (!array_key_exists($gatewayId, $smsSettings)) {
+            $smsSettings[$gatewayId] = CustomSmsSetting::where('gateway_id', $active_gateway->id)->first();
+        }
+        $sms_settings = $smsSettings[$gatewayId];
 
         $response = false;
         if (!$sms_settings || empty($sms_settings->gateway_url)) {

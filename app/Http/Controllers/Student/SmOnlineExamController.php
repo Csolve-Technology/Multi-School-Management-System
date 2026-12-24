@@ -127,7 +127,7 @@ class SmOnlineExamController extends Controller
     {
         try {
 
-            $online_exam = SmOnlineExam::find($id);
+            $online_exam = SmOnlineExam::with(['class', 'section', 'subject', 'examSections', 'assignQuestions.questionBank'])->find($id);
             if (!$online_exam) {
                 Toastr::error('Exam not found', 'Failed');
                 return redirect()->route('student_online_exam');
@@ -139,7 +139,8 @@ class SmOnlineExamController extends Controller
                 return redirect()->route('student_online_exam');
             }
 
-            $assigned_questions = SmOnlineExamQuestionAssign::where('online_exam_id', $online_exam->id)
+            $assigned_questions = SmOnlineExamQuestionAssign::with('questionBank.questionMu')
+            ->where('online_exam_id', $online_exam->id)
             ->where('academic_id', getAcademicId())->where('school_id', Auth::user()->school_id)
             ->orderByDesc('id')
             ->get();
@@ -731,8 +732,9 @@ class SmOnlineExamController extends Controller
     public function viewOnlineExam($id)
     {
         try {
-            $online_exam = SmOnlineExam::find($id);
-            $assigned_questions = SmOnlineExamQuestionAssign::where('online_exam_id', $online_exam->id)
+            $online_exam = SmOnlineExam::with(['class', 'section', 'subject', 'examSections', 'assignQuestions.questionBank'])->find($id);
+            $assigned_questions = SmOnlineExamQuestionAssign::with('questionBank.questionMu')
+            ->where('online_exam_id', $online_exam->id)
             ->where('academic_id', getAcademicId())->where('school_id', Auth::user()->school_id)
             ->orderByDesc('id')
             ->get();

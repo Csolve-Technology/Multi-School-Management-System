@@ -19,7 +19,7 @@
 <section class="admin-visitor-area up_admin_visitor">
     <div class="container-fluid p-0">
         <div class="row">
-            <div class="col-lg-4">
+            <div class="col-lg-6 mb-30">
                 <div class="row">
                     <div class="col-lg-12">
                         <div class="main-title m-0">
@@ -134,82 +134,111 @@
                                                 </div>
                                             </div>
                                         </div>
-                                        
                                     </div>
                                 </div>
+                                @php
+                                $is_set_online_exam_questions = DB::table('sm_online_exam_question_assigns')
+                                    ->where('online_exam_id', $online_exam->id)
+                                    ->first();
+                                @endphp
+                                @if (!empty($is_set_online_exam_questions) && (int) $online_exam->status === 0)
+                                    @if (userPermission('manage_online_exam_question'))
+                                        <div class="row mt-30">
+                                            <div class="col-lg-12 text-right">
+                                                <a href="javascript:void(0)"
+                                                   class="primary-btn small fix-gr-bg publish-online-exam-btn"
+                                                   data-id="{{ $online_exam->id }}"
+                                                   data-url="{{ route('online_exam_publish', $online_exam->id) }}">
+                                                    @lang('exam.published_now')
+                                                </a>
+                                            </div>
+                                        </div>
+                                    @endif
+                                @elseif ((int) $online_exam->status === 1)
+                                    <div class="row mt-30">
+                                        <div class="col-lg-12 text-right">
+                                            <a href="javascript:void(0)"
+                                               class="primary-btn small fix-gr-bg view-online-exam-code-btn"
+                                               data-id="{{ $online_exam->id }}"
+                                               data-url="{{ route('online_exam_code', $online_exam->id) }}">
+                                                @lang('exam.view_exam_code')
+                                            </a>
+                                        </div>
+                                    </div>
+                                @endif
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-            <div class="col-lg-8 mb-30">
+            <div class="col-lg-6 mb-30">
                 <div class="row">
                     <div class="col-lg-12">
-                        <div class="main-title m-0 text-right">
-                            @php
-                            $is_set_online_exam_questions = DB::table('sm_online_exam_question_assigns')
-                                ->where('online_exam_id', $online_exam->id)
-                                ->first();
-                            @endphp
-                            @if (!empty($is_set_online_exam_questions) && (int) $online_exam->status === 0)
-                                @if (userPermission('manage_online_exam_question'))
-                                    <a href="javascript:void(0)"
-                                       class="primary-btn small fix-gr-bg publish-online-exam-btn"
-                                       data-id="{{ $online_exam->id }}"
-                                       data-url="{{ route('online_exam_publish', $online_exam->id) }}">
-                                        @lang('exam.published_now')
-                                    </a>
-                                @endif
-                            @elseif ((int) $online_exam->status === 1)
-                                <a href="javascript:void(0)"
-                                   class="primary-btn small fix-gr-bg view-online-exam-code-btn"
-                                   data-id="{{ $online_exam->id }}"
-                                   data-url="{{ route('online_exam_code', $online_exam->id) }}">
-                                    @lang('exam.view_exam_code')
-                                </a>
-                            @endif
+                        <div class="main-title m-0">
+                            <h3 class="mb-30">Upload questions (CSV or Excel)</h3>
                         </div>
                     </div>
                 </div>
-
-                <div class="white-box @if(empty($is_set_online_exam_questions)) mt-20 @else mt-60 @endif">
+                <div class="white-box">
                     <div class="row align-items-center mb-20">
-                    <div class="col-lg-4 no-gutters">
-                        <div class="main-title">
-                            <h3 class="mb-0">@lang('exam.question_list')</h3>
+                        <div class="col-lg-12 text-right">
+                            <a href="{{ route('online_exam_question_template') }}" class="primary-btn small tr-bg">Download template</a>
                         </div>
                     </div>
-                    <div class="col-lg-8 text-right">
-                        <a href="{{ route('online_exam_question_template') }}" class="primary-btn small tr-bg mr-2">Download template</a>
-                    </div>
-                </div>
-                @if ((int) $online_exam->status !== 1)
-                    <form action="{{ route('manage_online_exam_question_import', $online_exam->id) }}" method="POST" enctype="multipart/form-data" class="mb-20">
-                        @csrf
-                        <div class="row align-items-end">
-                            <div class="col-lg-8">
+                    @if ((int) $online_exam->status !== 1)
+                        @if ($groups->isEmpty())
+                            <p class="text-danger mb-0">No exam groups found. Add a question group before importing questions.</p>
+                        @else
+                        <form action="{{ route('manage_online_exam_question_import', $online_exam->id) }}" method="POST" enctype="multipart/form-data">
+                            @csrf
+                            <div class="primary_input mb-25">
+                                <label class="primary_input_label" for="group">Exam Group <span class="text-danger">*</span></label>
+                                <select class="primary_select form-control{{ $errors->has('group') ? ' is-invalid' : '' }}" name="group" id="group" required>
+                                    <option data-display="@lang('exam.select_group')" value="">@lang('exam.select_group')</option>
+                                    @foreach ($groups as $group)
+                                        <option value="{{ $group->id }}" {{ (string) old('group') === (string) $group->id ? 'selected' : '' }}>{{ $group->title }}</option>
+                                    @endforeach
+                                </select>
+                                @if ($errors->has('group'))
+                                    <span class="text-danger d-block">{{ $errors->first('group') }}</span>
+                                @endif
+                            </div>
+                            <div class="primary_input mb-20">
                                 <label class="primary_input_label" for="question_file">Upload questions (CSV or Excel)</label>
                                 <input class="primary_input_field form-control" type="file" name="question_file" id="question_file" accept=".csv,.xls,.xlsx" required>
-                                <small class="text-muted">Use Question_Type, Question_Text, Option_A to Option_D, Correct_Answer, and Marks. Types: MCQ, TRUE_FALSE, SHORT_ANSWER, ESSAY.</small>
+                                <small class="text-muted d-block mt-10">Use Question_Type, Question_Text, Option_A to Option_D, Correct_Answer, and Marks. Types: MCQ, TRUE_FALSE, SHORT_ANSWER, ESSAY.</small>
                                 @if ($errors->has('question_file'))
                                     <span class="text-danger d-block">{{ $errors->first('question_file') }}</span>
                                 @endif
                             </div>
-                            <div class="col-lg-4 text-right">
+                            <div class="text-right">
                                 <button class="primary-btn fix-gr-bg" type="submit">Import questions</button>
                             </div>
+                        </form>
+                        @endif
+                    @endif
+                    @if (session('import_errors'))
+                        <div class="alert alert-danger mt-20 mb-0">
+                            <ul class="mb-0">
+                                @foreach (session('import_errors') as $importError)
+                                    <li>{{ $importError }}</li>
+                                @endforeach
+                            </ul>
                         </div>
-                    </form>
-                @endif
-                @if (session('import_errors'))
-                    <div class="alert alert-danger">
-                        <ul class="mb-0">
-                            @foreach (session('import_errors') as $importError)
-                                <li>{{ $importError }}</li>
-                            @endforeach
-                        </ul>
+                    @endif
+                </div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-lg-12 mb-30">
+                <div class="white-box">
+                    <div class="row align-items-center mb-20">
+                    <div class="col-lg-12 no-gutters">
+                        <div class="main-title">
+                            <h3 class="mb-0">@lang('exam.question_list')</h3>
+                        </div>
                     </div>
-                @endif
+                </div>
                 <input type="hidden" name="url" id="url" value="{{URL::to('/')}}">
                 <input type="hidden" id="online_exam_id_ajax" name="online_exam_id" value="{{ @$online_exam->id}}">
 

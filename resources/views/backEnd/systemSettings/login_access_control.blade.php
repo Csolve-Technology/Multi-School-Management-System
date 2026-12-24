@@ -177,7 +177,8 @@
                                             <tr>
                                                 <th>@lang('student.admission') </th>
                                                 <th>@lang('student.roll')</th>
-                                                <th>@lang('common.name')</th>
+                                                <th>@lang('student.full_name')</th>
+                                                <th>@lang('common.email')</th>
                                                 <th>@lang('common.class')</th>
                                                 <th>@lang('rolepermission::role.student_permission')</th>
                                                 <th style="width: 200px;">@lang('rolepermission::role.student_password')</th>
@@ -197,7 +198,10 @@
                                                     </td>
                                                     <td class="pl-3"> {{ @$student->roll_no }}</td>
                                                     <td class="pl-1">
-                                                        {{ @$student->full_name }}
+                                                        {{ $student->displayFullName() }}
+                                                    </td>
+                                                    <td class="pl-1">
+                                                        {{ $student->email ?: optional($student->user)->email }}
                                                     </td>
                                                     <td class="pl-1">
                                                         @foreach ($student->studentRecords as $record)
@@ -539,172 +543,3 @@
 
 @endsection
 @include('backEnd.partials.data_table_js')
-
-@push('script')
-    <script>
-        $(document).ready(function() {
-            $('.data-table').DataTable({
-                processing: true,
-                serverSide: true,
-                "ajax": $.fn.dataTable.pipeline({
-                    url: "{{ url('student-list-datatable') }}",
-                    data: {
-                        academic_year: $('#academic_id').val(),
-                        class: $('#class').val(),
-                        section: $('#section').val(),
-                        roll_no: $('#roll').val(),
-                        name: $('#name').val(),
-                        un_session_id: $('#un_session').val(),
-                        un_academic_id: $('#un_academic').val(),
-                        un_faculty_id: $('#un_faculty').val(),
-                        un_department_id: $('#un_department').val(),
-                        un_semester_label_id: $('#un_semester_label').val(),
-                        un_section_id: $('#un_section').val(),
-                    },
-                    pages: "{{ generalSetting()->ss_page_load }}" // number of pages to cache
-                }),
-                columns: [{
-                        data: 'admission_no',
-                        name: 'admission_no'
-                    },
-                    {
-                        data: 'full_name',
-                        name: 'full_name'
-                    },
-                    @if (!moduleStatusCheck('University') && generalSetting()->with_guardian)
-                        {
-                            data: 'parents.fathers_name',
-                            name: 'parents.fathers_name'
-                        },
-                    @endif {
-                        data: 'dob',
-                        name: 'dob'
-                    },
-                    @if (moduleStatusCheck('University'))
-                        {
-                            data: 'semester_label',
-                            name: 'semester_label'
-                        }, {
-                            data: 'class_sec',
-                            name: 'class_sec'
-                        },
-                    @else
-                        {
-                            data: 'class_sec',
-                            name: 'class_sec'
-                        },
-                    @endif {
-                        data: 'gender.base_setup_name',
-                        name: 'gender.base_setup_name'
-                    },
-                    {
-                        data: 'category.category_name',
-                        name: 'category.category_name'
-                    },
-                    {
-                        data: 'mobile',
-                        name: 'sm_students.mobile'
-                    },
-                    {
-                        data: 'action',
-                        name: 'action',
-                        orderable: false,
-                        searchable: false
-                    },
-                    {
-                        data: 'first_name',
-                        name: 'first_name',
-                        visible: false
-                    },
-                    {
-                        data: 'last_name',
-                        name: 'last_name',
-                        visible: false
-                    },
-                ],
-                bLengthChange: false,
-                bDestroy: true,
-                language: {
-                    search: "<i class='ti-search'></i>",
-                    searchPlaceholder: window.jsLang('quick_search'),
-                    paginate: {
-                        next: "<i class='ti-arrow-right'></i>",
-                        previous: "<i class='ti-arrow-left'></i>",
-                    },
-                },
-                dom: "Bfrtip",
-                buttons: [{
-                        extend: "copyHtml5",
-                        text: '<i class="fa fa-files-o"></i>',
-                        title: $("#logo_title").val(),
-                        titleAttr: window.jsLang('copy_table'),
-                        exportOptions: {
-                            columns: ':visible:not(.not-export-col)'
-                        },
-                    },
-                    {
-                        extend: "excelHtml5",
-                        text: '<i class="fa fa-file-excel-o"></i>',
-                        titleAttr: window.jsLang('export_to_excel'),
-                        title: $("#logo_title").val(),
-                        margin: [10, 10, 10, 0],
-                        exportOptions: {
-                            columns: ':visible:not(.not-export-col)'
-                        },
-                    },
-                    {
-                        extend: "csvHtml5",
-                        text: '<i class="fa fa-file-text-o"></i>',
-                        titleAttr: window.jsLang('export_to_csv'),
-                        exportOptions: {
-                            columns: ':visible:not(.not-export-col)'
-                        },
-                    },
-                    {
-                        extend: "pdfHtml5",
-                        text: '<i class="fa fa-file-pdf-o"></i>',
-                        title: $("#logo_title").val(),
-                        titleAttr: window.jsLang('export_to_pdf'),
-                        exportOptions: {
-                            columns: ':visible:not(.not-export-col)'
-                        },
-                        orientation: "landscape",
-                        pageSize: "A4",
-                        margin: [0, 0, 0, 12],
-                        alignment: "center",
-                        header: true,
-                        customize: function(doc) {
-                            doc.content[1].margin = [100, 0, 100, 0]; //left, top, right, bottom
-                            doc.content.splice(1, 0, {
-                                margin: [0, 0, 0, 12],
-                                alignment: "center",
-                                image: "data:image/png;base64," + $("#logo_img").val(),
-                            });
-                            doc.defaultStyle = {
-                                font: 'DejaVuSans'
-                            }
-                        },
-                    },
-                    {
-                        extend: "print",
-                        text: '<i class="fa fa-print"></i>',
-                        titleAttr: window.jsLang('print'),
-                        title: $("#logo_title").val(),
-                        exportOptions: {
-                            columns: ':visible:not(.not-export-col)'
-                        },
-                    },
-                    {
-                        extend: "colvis",
-                        text: '<i class="fa fa-columns"></i>',
-                        postfixButtons: ["colvisRestore"],
-                    },
-                ],
-                columnDefs: [{
-                    visible: false,
-                }, ],
-                responsive: true, 
-            });
-        });
-    </script>
-@endpush
