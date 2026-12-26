@@ -28,12 +28,28 @@ class MeritListReportRequest extends FormRequest
             ];
         } else {
             $rules +=[
-                'exam' => 'required',
+                'exams' => 'required|array|min:1',
+                'exams.*' => 'integer',
                 'class' => 'required',
                 'section' => 'required',
             ];
         }
         return $rules;
+    }
+
+    protected function prepareForValidation()
+    {
+        if (!$this->filled('exams') && $this->filled('exam')) {
+            $this->merge(['exams' => [$this->exam]]);
+        }
+    }
+
+    public function messages()
+    {
+        return [
+            'exams.required' => __('reports.roster_select_exam'),
+            'exams.min' => __('reports.roster_select_exam'),
+        ];
     }
 
     public function attributes()

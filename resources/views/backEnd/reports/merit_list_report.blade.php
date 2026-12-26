@@ -97,6 +97,251 @@
         border: 1px solid black;
     }
 
+    .roster-exam-hint {
+        color: #6b7280;
+        font-size: 13px;
+        margin-bottom: 8px;
+    }
+
+    .roster-exam-checks {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .roster-exam-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        padding: 8px 12px;
+        border: 1px solid #d7deea;
+        border-radius: 6px;
+        background: #fff;
+        cursor: pointer;
+        font-weight: 500;
+        color: #1f2a44;
+    }
+
+    .roster-exam-check input {
+        margin: 0;
+    }
+
+    .roster-exam-all {
+        background: #f4f7fb;
+    }
+
+    .roster-sheet-wrap {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .roster-sheet {
+        width: 100%;
+        min-width: 980px;
+        border-collapse: collapse;
+        background: #fff;
+    }
+
+    .roster-sheet th,
+    .roster-sheet td {
+        border: 1px solid #c5d0de !important;
+        padding: 6px 7px !important;
+        text-align: center !important;
+        vertical-align: middle !important;
+        font-size: 12px !important;
+        color: #1f2937 !important;
+        white-space: nowrap;
+    }
+
+    .roster-sheet thead th {
+        background: #1f4e79 !important;
+        color: #fff !important;
+        font-weight: 600;
+        border-color: #1a4268 !important;
+    }
+
+    .roster-sheet .roster-name {
+        text-align: left !important;
+        font-weight: 600;
+        min-width: 180px;
+        white-space: normal;
+    }
+
+    .roster-group td {
+        background: #fff;
+    }
+
+    .roster-group-alt td {
+        background: #e7f0fa;
+    }
+
+    .roster-sheet td.roster-low {
+        background: #f4c7c3 !important;
+    }
+
+    .roster-sheet td.roster-mid {
+        background: #f8e7a0 !important;
+    }
+
+    .roster-sheet td.roster-high {
+        background: #b7e1c0 !important;
+    }
+
+    .roster-average-row td {
+        background: #cfead6 !important;
+        font-weight: 600;
+    }
+
+    .roster-rank {
+        background: #f6c6d0 !important;
+        font-weight: 700;
+    }
+
+    .roster-report-header {
+        border: 1px solid #d7deea;
+        border-radius: 8px;
+        overflow: hidden;
+        margin-bottom: 18px;
+        background: #fff;
+    }
+
+    .roster-report-brand {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding: 18px 22px;
+        background: #1f4e79;
+        color: #fff;
+    }
+
+    .roster-report-logo {
+        width: 78px;
+        height: 78px;
+        object-fit: contain;
+        background: #fff;
+        border-radius: 8px;
+        padding: 6px;
+    }
+
+    .roster-report-school h3 {
+        margin: 0 0 4px;
+        color: #fff;
+        font-size: 24px;
+    }
+
+    .roster-report-school p {
+        margin: 0;
+        color: #fff;
+        font-size: 13px;
+    }
+
+    .roster-report-meta {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        padding: 16px 22px 8px;
+    }
+
+    .roster-report-meta h4 {
+        margin: 0 0 8px;
+        color: #1f4e79;
+        font-size: 18px;
+    }
+
+    .roster-report-meta p {
+        margin: 0 0 4px;
+        color: #334155;
+    }
+
+    .roster-report-subjects {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px 16px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        color: #1f4e79;
+        font-weight: 600;
+    }
+
+    @media (max-width: 767px) {
+        .roster-report-brand {
+            align-items: flex-start;
+        }
+
+        .roster-report-meta,
+        .roster-report-subjects {
+            grid-template-columns: 1fr;
+        }
+        .roster-exam-check {
+            width: calc(50% - 6px);
+        }
+
+        .roster-sheet th,
+        .roster-sheet td {
+            font-size: 11px !important;
+            padding: 5px 4px !important;
+        }
+    }
+
+    @media print {
+        @page {
+            size: A4 landscape;
+            margin: 6mm;
+        }
+
+        .sms-breadcrumb,
+        .admin-visitor-area,
+        .student-details > .container-fluid > .row,
+        #sidebar,
+        .header_iner,
+        .footer-area {
+            display: none !important;
+        }
+
+        .white-box,
+        .student-details,
+        #main-content,
+        .main-wrapper {
+            margin: 0 !important;
+            padding: 0 !important;
+            box-shadow: none !important;
+            background: #fff !important;
+        }
+
+        .roster-sheet-wrap {
+            overflow: visible !important;
+        }
+
+        .roster-sheet {
+            min-width: 0 !important;
+            width: 100% !important;
+            table-layout: fixed;
+        }
+
+        .roster-sheet th,
+        .roster-sheet td {
+            white-space: normal !important;
+            font-size: 8px !important;
+            padding: 2px !important;
+            min-width: 0 !important;
+        }
+
+        .roster-sheet .roster-name {
+            min-width: 0 !important;
+        }
+
+        .roster-col-index { width: 3.5%; }
+        .roster-col-name { width: 14%; }
+        .roster-col-sex { width: 4%; }
+        .roster-col-quarter { width: 6%; }
+        .roster-col-total,
+        .roster-col-average { width: 6.5%; }
+        .roster-col-rank { width: 4.5%; }
+    }
+
 </style>
 <section class="sms-breadcrumb mb-20">
     <div class="container-fluid">
@@ -111,6 +356,9 @@
     </div>
 </section>
 <section class="admin-visitor-area">
+    @if (session('merit_list_error'))
+        <div class="alert alert-danger">{{ session('merit_list_error') }}</div>
+    @endif
     <div class="container-fluid p-0">
     </div>
     <div class="row">
@@ -151,34 +399,21 @@
                         </div>
                     </div>
                     @else
-                    <div class="col-lg-4 mt-30-md md_mb_20">
-                        <label class="primary_input_label" for="">{{ __('exam.exam') }}<span class="text-danger">
-                                *</span></label>
-                        <select class="primary_select form-control{{ $errors->has('exam') ? ' is-invalid' : '' }}"
-                            name="exam">
-                            <option data-display="@lang('reports.select_exam')*" value="">@lang('reports.select_exam') *
-                            </option>
-                            @foreach($exams as $exam)
-                            <option value="{{$exam->id}}"
-                                {{isset($exam_id)? ($exam_id == $exam->id? 'selected':''):''}}>{{$exam->title}}</option>
-                            @endforeach
-                        </select>
-                        @if ($errors->has('exam'))
-                        <span class="text-danger invalid-select" role="alert">
-                            {{ $errors->first('exam') }}
-                        </span>
-                        @endif
-                    </div>
-                    <div class="col-lg-4 mt-30-md md_mb_20">
+                    @include('backEnd.reports.partials.merit_list_exam_checkboxes')
+                    @php
+                        $selectedClassId = old('class', $InputClassId ?? ($class_id ?? null));
+                        $selectedSectionId = old('section', $InputSectionId ?? ($section_id ?? null));
+                    @endphp
+                    <div class="col-lg-6 mt-30-md md_mb_20">
                         <label class="primary_input_label" for="">{{ __('common.class') }}<span class="text-danger">
                                 *</span></label>
                         <select class="primary_select form-control {{ $errors->has('class') ? ' is-invalid' : '' }}"
                             id="select_class" name="class">
                             <option data-display="@lang('common.select_class') *" value="">@lang('common.select_class')
                                 *</option>
-                            @foreach($classes as $class)
-                            <option value="{{$class->id}}"
-                                {{isset($class_id)? ($class_id == $class->id? 'selected':''):''}}>{{$class->class_name}}
+                            @foreach($classes as $classOption)
+                            <option value="{{$classOption->id}}"
+                                {{ (string) $selectedClassId === (string) $classOption->id ? 'selected' : '' }}>{{$classOption->class_name}}
                             </option>
                             @endforeach
                         </select>
@@ -188,7 +423,7 @@
                         </span>
                         @endif
                     </div>
-                    <div class="col-lg-4 mt-30-md md_mb_20" id="select_section_div">
+                    <div class="col-lg-6 mt-30-md md_mb_20" id="select_section_div">
                         <label class="primary_input_label" for="">{{ __('common.section') }}<span class="text-danger">
                                 *</span></label>
                         <select
@@ -220,214 +455,84 @@
         </div>
     </div>
 </section>
-@if(isset($allresult_data))
+@if(isset($rosterRows))
 <section class="student-details">
     <div class="container-fluid p-0">
         <div class="row justify-content-end">
             <div class="col-lg-8 pull-right mt-2 pt-2">
-                <a href="{{route('merit-list/print', [$InputExamId, $InputClassId, $InputSectionId])}}"
+                <a href="{{ route('merit-list/print', [$InputExamId, $InputClassId, $InputSectionId]) }}?exams={{ implode(',', $InputExamIds) }}"
                     class="primary-btn small fix-gr-bg pull-right" target="_blank"><i class="ti-printer"> </i>
                     @lang('reports.print')</a>
             </div>
         </div>
         <div class="white-box mt-20">
-            <div class="row">
-                <div class="col-lg-4 no-gutters">
-                    <div class="main-title">
-                        <h3 class="mb-15 mt-0">@lang('reports.merit_list_report')</h3>
-                    </div>
-                </div>
-            </div>
-            <div class="row">
-                <div class="col-lg-12">
-                    <div class="white-box">
-                        <div class="row justify-content-center">
-                            <div class="col-lg-12">
-                                <div class="single-report-admit">
-                                    <div class="card">
-                                        <div class="card-header">
-                                            <div class="d-flex">
-                                                <div class="offset-2">
-                                                </div>
-                                                <div class="col-lg-2">
-                                                    <img class="logo-img" src="{{ generalSetting()->logo }}"
-                                                        alt="{{generalSetting()->school_name}}">
-                                                </div>
-                                                <div class="col-lg-6 ml-30">
-                                                    <h3 class="text-white">
-                                                        {{isset(generalSetting()->school_name)?generalSetting()->school_name:'Infix School Management ERP'}}
-                                                    </h3>
-                                                    <p class="text-white mb-0">
-                                                        {{isset(generalSetting()->address)?generalSetting()->address:'Infix School Address'}}
-                                                    </p>
-                                                    <p class="text-white mb-0">@lang('common.email'):
-                                                        {{isset(generalSetting()->email)?generalSetting()->email:'hello@aorasoft.com'}},
-                                                        @lang('common.phone'):
-                                                        {{isset(generalSetting()->phone)?generalSetting()->phone:'+96897002784'}}
-                                                    </p>
-                                                </div>
-                                                <div class="offset-2"></div>
-                                            </div>
-                                        </div>
-                                        <div class="card-body">
-                                            <div class="col-md-12">
-                                                <div class="row">
-                                                    {{-- start col-lg-8 --}}
-                                                    <div class="col-lg-8">
-                                                        <div class="row">
-                                                            <div class="col-md-6">
-                                                                <h3>@lang('reports.order_of_merit_list')</h3>
-                                                                <p class="mb-0">
-                                                                    @lang('reports.academic_year') : <span
-                                                                        class="primary-color fw-500">{{@generalSetting()->academic_Year->year}}</span>
-                                                                </p>
-                                                                <p class="mb-0">
-                                                                    @lang('reports.exam') : <span
-                                                                        class="primary-color fw-500">{{$exam_name}}</span>
-                                                                </p>
-                                                                <p class="mb-0">
-                                                                    @lang('common.class') : <span
-                                                                        class="primary-color fw-500">{{$class_name}}</span>
-                                                                </p>
-                                                                <p class="mb-0">
-                                                                    @lang('common.section') : <span
-                                                                        class="primary-color fw-500">{{$section->section_name}}</span>
-                                                                </p>
-                                                            </div>
-                                                            <div class="col-md-6">
-                                                                <h3>@lang('common.subjects')</h3>
-                                                                @foreach($assign_subjects as $subject)
-                                                                <p class="mb-0">
-                                                                    <span
-                                                                        class="primary-color fw-500">{{$subject->subject->subject_name}}</span>
-                                                                </p>
-                                                                @endforeach
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    {{-- end col-lg-8 --}}
-                                                    {{-- sm_marks_grades --}}
-                                                    <div class="col-lg-4 text-black">
-    
-                                                    </div>
-                                                    {{--end sm_marks_grades --}}
-                                                </div>
-                                            </div>
-                                            <h3 class="primary-color fw-500 text-center">
-                                                @lang('reports.order_of_merit_list')</h3>
-                                            {{-- Mark Distributation Table Start --}}
-                                            <div class="table-responsive">
-                                                <table class="w-100 mt-30 mb-20 table table-bordered meritList">
-                                                    <thead>
-                                                        <tr>
-                                                            <th>@lang('common.name')</th>
-                                                            <th>@lang('student.admission_no')</th>
-                                                            <th>@lang('student.roll_no')</th>
-                                                            <th>@lang('reports.position')</th>
-                                                            <th>@lang('exam.total_mark')</th>
-                                                            <th>@lang('reports.gpa_without_additional')</th>
-                                                            <th>@lang('exam.gpa')</th>
-                                                            @foreach($subjectlist as $subject)
-                                                            <th>{{$subject}}</th>
-                                                            @endforeach
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        @php 
-                                                            $i = 1; 
-                                                        @endphp
-                                                    
-                                                        @foreach($allresult_data as $key => $row)
-                                                            @php
-                                                                $student_detail = App\SmStudent::where('id', $row->student_id)->first();
-                                                                $optional_subject = App\SmOptionalSubjectAssign::where('student_id', $student_detail->id)
-                                                                    ->where('session_id', $student_detail->session_id)
-                                                                    ->where('academic_id', getAcademicId())
-                                                                    ->first();
-                                                                $optional_subject_id = $optional_subject ? $optional_subject->subject_id : null;
-                                                    
-                                                                $markslist = explode(',', $row->marks_string);
-                                                                $get_subject_id = explode(',', $row->subjects_id_string);
-                                                                $count = 0;
-                                                                $additioncheck = [];
-                                                                $subject_mark = [];
-                                                                $total_grade_point = 0;
-                                                                $total_grade_point_without_optional = 0;
-                                                                $number_of_subjects = count($markslist);
-                                                                $number_of_subjects_without_optional = 0;
-                                                                $current_total_marks = 0;  // NEW variable to store current student's total marks
-                                                            @endphp
-                                                    
-                                                            @foreach($markslist as $mark)
-                                                                @php
-                                                                    $is_optional = App\SmOptionalSubjectAssign::is_optional_subject($row->student_id, $get_subject_id[$count]);
-                                                                    $grade_gpa = DB::table('sm_marks_grades')
-                                                                        ->where('percent_from', '<=', $mark)
-                                                                        ->where('percent_upto', '>=', $mark)
-                                                                        ->where('academic_id', getAcademicId())
-                                                                        ->first();
-                                                    
-                                                                    $total_grade_point += @$grade_gpa->gpa;
-                                                    
-                                                                    if (!$is_optional) {
-                                                                        $total_grade_point_without_optional += @$grade_gpa->gpa;
-                                                                        $number_of_subjects_without_optional++;
-                                                                    } else {
-                                                                        $additioncheck[] = $mark;
-                                                                    }
-                                                    
-                                                                    $current_total_marks += $mark;
-                                                    
-                                                                    $count++;
-                                                                    $subject_mark[] = $mark;
-                                                                @endphp
-                                                            @endforeach
-                                                    
-                                                            @php
-                                                                $gpa = number_format((float)$total_grade_point / $number_of_subjects_without_optional, 2, '.', '');
-                                                                if ($gpa > 5) {
-                                                                    $gpa = 5.00;
-                                                                }
-                                                                $gpa_without_optional = $number_of_subjects_without_optional ? number_format((float)$total_grade_point_without_optional / $number_of_subjects_without_optional, 2, '.', '') : $failgpa;
-                                                            @endphp
-                                                    
-                                                            <tr>
-                                                                <td>{{ $row->student_name }}</td>
-                                                                <td>{{ $row->admission_no }}</td>
-                                                                <td>{{ $row->studentinfo->roll_no }}</td>
-                                                                <td>{{ $key + 1 }}</td>
-                                                                <td>{{ $current_total_marks }}</td> <!-- Use current student's total marks -->
-                                                                
-                                                                <!-- GPA Without Optional -->
-                                                                <td>{{ $gpa_without_optional }}</td>
-                                                                
-                                                                <!-- GPA With All Subjects -->
-                                                                <td>{{ number_format($gpa, 2) }}</td>
-                                                    
-                                                                @foreach($markslist as $mark)
-                                                                    <td>{{ !empty($mark) ? $mark : 0 }}</td>
-                                                                @endforeach
-                                                            </tr>
-                                                        @endforeach
-                                                    </tbody>
-                                                    
-                                                </table>
-                                            </div>
-                                            {{-- Mark Distributation Table End --}}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            @include('backEnd.reports.partials.merit_list_roster_header')
+            @include('backEnd.reports.partials.merit_list_roster_table')
+            @if($exam_content)
+                <p class="result-date mt-20">
+                    @lang('reports.date_of_publication_of_result') :
+                    <strong>{{ dateConvert(@$exam_content->publish_date) }}</strong>
+                </p>
+            @endif
         </div>
     </div>
 </section>
-
 @endif
 @endsection
+@push('script')
+<script>
+    $(function () {
+        var classId = @json(old('class', $InputClassId ?? null));
+        var sectionId = @json(old('section', $InputSectionId ?? null));
+        var $examChecks = $('.roster-exam-checkbox');
+        var $selectAll = $('#roster_select_all_exams');
+
+        function syncSelectAll() {
+            $selectAll.prop('checked', $examChecks.length > 0 && $examChecks.filter(':checked').length === $examChecks.length);
+        }
+
+        $selectAll.on('change', function () {
+            $examChecks.prop('checked', this.checked);
+        });
+        $examChecks.on('change', syncSelectAll);
+        syncSelectAll();
+
+        $('#search_student').on('submit', function (event) {
+            if ($examChecks.length && $examChecks.filter(':checked').length === 0) {
+                event.preventDefault();
+                toastr.error(@json(__('reports.roster_select_exam')), 'Failed');
+            }
+        });
+
+        if (!classId || !$('#select_class').length) {
+            return;
+        }
+        $('#select_class').val(String(classId));
+        if ($.fn.niceSelect) {
+            $('#select_class').niceSelect('update');
+        }
+        $('#select_class').trigger('change');
+        if (sectionId) {
+            var tries = 0;
+            var timer = setInterval(function () {
+                var $section = $('#select_section');
+                if ($section.find('option[value="' + sectionId + '"]').length) {
+                    $section.val(String(sectionId));
+                    if ($.fn.niceSelect) {
+                        $section.niceSelect('update');
+                    }
+                    clearInterval(timer);
+                } else if (++tries > 40) {
+                    clearInterval(timer);
+                }
+            }, 150);
+        }
+        if ($('table.roster-sheet').length) {
+            $('html, body').animate({ scrollTop: $('table.roster-sheet').offset().top - 90 }, 300);
+        }
+    });
+</script>
+@endpush
 @if(moduleStatusCheck('University'))
 @push('script')
 <script>

@@ -171,7 +171,7 @@
                                     <tfoot>
                                         <tr>
                                             <th></th>
-                                            <th>@lang('exam.position'):
+                                            <th>@lang('reports.roster_rank'):
                                                 {{ getStudentMeritPosition($record->class_id, $record->section_id, $exam->id, $record->id) }}
                                             </th>
                                             <th>

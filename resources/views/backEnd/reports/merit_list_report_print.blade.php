@@ -303,6 +303,137 @@
         .meritTableBodyCustomReport{
             padding: 30px;
         }
+        .roster-report-header {
+            border: 1px solid #d7deea;
+            margin: 0 0 10px;
+            background: #fff;
+        }
+        .roster-report-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            background: #1f4e79;
+            color: #fff;
+        }
+        .roster-report-logo {
+            width: 58px;
+            height: 58px;
+            object-fit: contain;
+            background: #fff;
+            border-radius: 6px;
+            padding: 4px;
+        }
+        .roster-report-school h3 {
+            margin: 0 0 2px;
+            color: #fff;
+            font-size: 18px;
+        }
+        .roster-report-school p {
+            margin: 0;
+            color: #fff;
+            font-size: 11px;
+        }
+        .roster-report-meta {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 8px 16px;
+            padding: 8px 14px 4px;
+        }
+        .roster-report-meta h4 {
+            margin: 0 0 4px;
+            color: #1f4e79;
+            font-size: 14px;
+        }
+        .roster-report-meta p {
+            margin: 0 0 2px;
+            color: #334155;
+            font-size: 11px;
+        }
+        .roster-report-subjects {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 2px 10px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+            color: #1f4e79;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        @page {
+            size: A4 landscape;
+            margin: 6mm;
+        }
+        @media print {
+            html, body {
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #fff !important;
+                overflow: visible !important;
+            }
+            .invoice_wrapper,
+            .invoice_print,
+            .container,
+            .meritTableBody,
+            .meritTableBodyCustomReport {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #fff !important;
+                box-shadow: none !important;
+            }
+            .roster-sheet-wrap {
+                width: 100% !important;
+                max-width: 100% !important;
+                overflow: visible !important;
+            }
+            .roster-sheet {
+                width: 100% !important;
+                min-width: 0 !important;
+                max-width: 100% !important;
+                table-layout: fixed !important;
+                border-collapse: collapse !important;
+            }
+            .roster-sheet thead {
+                display: table-header-group;
+            }
+            .roster-sheet tr,
+            .roster-report-header {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            .roster-sheet th,
+            .roster-sheet td {
+                white-space: normal !important;
+                word-wrap: break-word;
+                overflow-wrap: anywhere;
+                font-size: 8px !important;
+                line-height: 1.15 !important;
+                padding: 2px 2px !important;
+                min-width: 0 !important;
+            }
+            .roster-sheet .roster-name {
+                min-width: 0 !important;
+                text-align: left !important;
+            }
+            .roster-col-index { width: 3.5%; }
+            .roster-col-name { width: 14%; }
+            .roster-col-sex { width: 4%; }
+            .roster-col-quarter { width: 6%; }
+            .roster-col-subject { width: auto; }
+            .roster-col-total,
+            .roster-col-average { width: 6.5%; }
+            .roster-col-rank { width: 4.5%; }
+            .roster-report-logo {
+                width: 46px;
+                height: 46px;
+            }
+            .roster-report-school h3 { font-size: 15px; }
+            .roster-report-meta { padding: 6px 8px 2px; }
+        }
         /* @if(resultPrintStatus('vertical_boarder'))
         .border_table td, .border_table th{
             border: 1px solid #000 !important;
@@ -329,6 +460,7 @@
 </script> --}}
 <body onload="window.print()">
     <div class="invoice_wrapper">
+        @unless(isset($rosterRows))
         <div class="invoice_print">
             <div class="container">
                 <div class="invoice_part_iner">
@@ -337,7 +469,7 @@
                             <td>
                                 <div class="logo_img">
                                     <div class="thumb_logo">
-                                        <img  src="{{asset('/')}}{{generalSetting()->logo}}" alt="{{generalSetting()->school_name}}"></div>
+                                        <img  src="{{ function_exists('get_logo') ? get_logo() : asset(generalSetting()->logo) }}" alt="{{generalSetting()->school_name}}"></div>
                                     <div class="company_info">
                                         <h3>{{isset(generalSetting()->school_name)?generalSetting()->school_name:'Infix School Management ERP'}} </h3>
                                         <p>{{isset(generalSetting()->address)?generalSetting()->address:'Infix School Address'}}</p>
@@ -350,53 +482,26 @@
                 </div>
             </div>
         </div>
+        @endunless
         <div class="{{(resultPrintStatus('body'))? "meritTableBody": "meritTableBodyCustomReport"}}">
-            <table class="table">
-                <tbody>
-                    <tr>
-                        <td>
-                           <table class="mb_30 mr_auto">
-                               <tbody>
-                                    <tr>
-                                        <td><h4 class="table_title">@lang('exam.order_of_merit_list')</h4></td>
-                                    </tr>
-                                    <tr>
-                                        <td><p class="line_grid" ><span><span>@lang('common.academic_year')</span><span>:</span></span>{{ @$class->academic->year }}</p></td>
-                                    </tr>
-                                    <tr>
-                                        <td><p class="line_grid" ><span><span>@lang('exam.exam')</span><span>:</span></span>{{$exam_name}}</p></td>
-                                    </tr>
-                                    <tr>
-                                        <td><p class="line_grid" ><span><span>@lang('common.class')</span><span>:</span></span>{{$class_name}}</p></td>
-                                    </tr>
-                                    <tr>
-                                        <td><p class="line_grid" ><span><span>@lang('common.section')</span><span>:</span></span>{{$section->section_name}}</p></td>
-                                    </tr>
-                               </tbody>
-                           </table>
-                        </td>
-                        <td>
-                            <table class="mb_30 max-width-500 mr_auto">
-                                <tbody>
-                                    <tr>
-                                        <td><h4 class="table_title">@lang('common.subjects')</h4></td>
-                                    </tr>
-                                    <tr>
-                                        <td>
-                                            <ul class="subjectList">
-                                                @foreach($assign_subjects as $subject)
-                                                    <li>{{$subject->subject->subject_name}}</li>
-                                                @endforeach 
-                                            </ul>
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-
+            @if(isset($rosterRows))
+                @include('backEnd.reports.partials.merit_list_roster_header')
+                <style>
+                    .roster-sheet-wrap { width: 100%; overflow: visible; }
+                    .roster-sheet { width: 100%; border-collapse: collapse; table-layout: fixed; }
+                    .roster-sheet th, .roster-sheet td { border: 1px solid #333; padding: 4px 5px; text-align: center; font-size: 11px; color: #111; white-space: normal; word-wrap: break-word; }
+                    .roster-sheet thead th { background: #1f4e79; color: #fff; }
+                    .roster-sheet .roster-name { text-align: left; font-weight: 600; }
+                    .roster-group td { background: #fff; }
+                    .roster-group-alt td { background: #e7f0fa; }
+                    .roster-sheet td.roster-low { background: #f4c7c3; }
+                    .roster-sheet td.roster-mid { background: #f8e7a0; }
+                    .roster-sheet td.roster-high { background: #b7e1c0; }
+                    .roster-average-row td { background: #cfead6; font-weight: 600; }
+                    .roster-rank { background: #f6c6d0; font-weight: 700; }
+                </style>
+                @include('backEnd.reports.partials.merit_list_roster_table')
+            @else
             @php
                 $subject_mark= null;
             @endphp
@@ -496,6 +601,7 @@
                 </tbody>
                 
           </table>
+            @endif
 
         </div>
     </div>

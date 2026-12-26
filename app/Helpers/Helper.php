@@ -3739,10 +3739,192 @@ if (!function_exists('resultPrintStatus')) {
     }
 }
 
+if (!function_exists('sectionMeritPerformance')) {
+    function sectionMeritPerformance($classId, $sectionId, array $examIds, $schoolId = null, $academicId = null, array $subjectIds = [])
+    {
+        static $cache = [];
+
+        $examIds = array_values(array_unique(array_filter(array_map('intval', $examIds))));
+        sort($examIds);
+        $subjectIds = array_values(array_unique(array_filter(array_map('intval', $subjectIds))));
+        sort($subjectIds);
+        $schoolId = $schoolId ?: (Auth::check() ? Auth::user()->school_id : null);
+        $academicId = $academicId ?: (function_exists('getAcademicId') ? getAcademicId() : null);
+        $cacheKey = implode('|', [$schoolId, $academicId, $classId, $sectionId, implode(',', $examIds), implode(',', $subjectIds)]);
+        if (isset($cache[$cacheKey])) {
+            return $cache[$cacheKey];
+        }
+
+        $records = StudentRecord::withoutGlobalScopes()
+            ->where('class_id', $classId)
+            ->where('section_id', $sectionId)
+            ->where('is_promote', 0)
+            ->when($schoolId, function ($query) use ($schoolId) {
+                $query->where('school_id', $schoolId);
+            })
+            ->when($academicId, function ($query) use ($academicId) {
+                $query->where('academic_id', $academicId);
+            })
+            ->get(['id', 'student_id', 'roll_no']);
+
+        $studentIds = $records->pluck('student_id')->unique()->filter()->values();
+        $students = SmStudent::withoutGlobalScopes()
+            ->whereIn('id', $studentIds->all() ?: [0])
+            ->where('active_status', 1)
+            ->when($schoolId, function ($query) use ($schoolId) {
+                $query->where('school_id', $schoolId);
+            })
+            ->get(['id', 'first_name', 'middle_name', 'last_name', 'full_name'])
+            ->keyBy('id');
+
+        $results = SmResultStore::withoutGlobalScopes()
+            ->where('class_id', $classId)
+            ->where('section_id', $sectionId)
+            ->whereIn('exam_type_id', $examIds ?: [0])
+            ->whereIn('student_id', $students->keys()->all() ?: [0])
+            ->when($schoolId, function ($query) use ($schoolId) {
+                $query->where('school_id', $schoolId);
+            })
+            ->when($academicId, function ($query) use ($academicId) {
+                $query->where('academic_id', $academicId);
+            })
+            ->when($subjectIds, function ($query) use ($subjectIds) {
+                $query->whereIn('subject_id', $subjectIds);
+            })
+            ->get(['student_id', 'exam_type_id', 'subject_id', 'total_marks']);
+
+        $marksByStudent = [];
+        foreach ($results as $result) {
+            $studentId = (int) $result->student_id;
+            $examId = (int) $result->exam_type_id;
+            $subjectId = (int) $result->subject_id;
+            if (!isset($marksByStudent[$studentId][$examId][$subjectId])) {
+                $marksByStudent[$studentId][$examId][$subjectId] = (float) $result->total_marks;
+            }
+        }
+
+        $rows = [];
+        foreach ($students as $student) {
+            $examSummaries = [];
+            $subjectBuckets = [];
+            foreach ($examIds as $examId) {
+                $subjectMarks = $marksByStudent[$student->id][$examId] ?? [];
+                foreach ($subjectMarks as $subjectId => $mark) {
+                    $subjectBuckets[$subjectId][] = $mark;
+                }
+                $examSummaries[$examId] = [
+                    'total' => count($subjectMarks) ? array_sum($subjectMarks) : null,
+                    'average' => count($subjectMarks) ? array_sum($subjectMarks) / count($subjectMarks) : null,
+                    'rank' => null,
+                ];
+            }
+
+            $subjectAverages = [];
+            foreach ($subjectBuckets as $bucket) {
+                if (count($bucket)) {
+                    $subjectAverages[] = array_sum($bucket) / count($bucket);
+                }
+            }
+
+            $rows[$student->id] = [
+                'student_id' => $student->id,
+                'name' => $student->full_name,
+                'total' => count($subjectAverages) ? array_sum($subjectAverages) : null,
+                'average' => count($subjectAverages) ? array_sum($subjectAverages) / count($subjectAverages) : null,
+                'rank' => null,
+                'exams' => $examSummaries,
+            ];
+        }
+
+        $assignRanks = function (array &$items, $averageKey, $totalKey, $rankKey) {
+            $ordered = $items;
+            usort($ordered, function ($left, $right) use ($averageKey, $totalKey) {
+                $leftAverage = $left[$averageKey];
+                $rightAverage = $right[$averageKey];
+                if ($leftAverage === null && $rightAverage === null) {
+                    return strcasecmp($left['name'], $right['name']);
+                }
+                if ($leftAverage === null) {
+                    return 1;
+                }
+                if ($rightAverage === null) {
+                    return -1;
+                }
+                if ((float) $leftAverage == (float) $rightAverage) {
+                    $totalCompare = ($right[$totalKey] ?? 0) <=> ($left[$totalKey] ?? 0);
+                    return $totalCompare !== 0 ? $totalCompare : strcasecmp($left['name'], $right['name']);
+                }
+                return $rightAverage <=> $leftAverage;
+            });
+
+            $rank = 0;
+            $position = 0;
+            $previousAverage = null;
+            $previousTotal = null;
+            foreach ($ordered as $orderedRow) {
+                $position++;
+                if ($orderedRow[$averageKey] === null) {
+                    continue;
+                }
+                if ($previousAverage === null || (float) $orderedRow[$averageKey] != (float) $previousAverage || (float) ($orderedRow[$totalKey] ?? 0) != (float) ($previousTotal ?? 0)) {
+                    $rank = $position;
+                    $previousAverage = $orderedRow[$averageKey];
+                    $previousTotal = $orderedRow[$totalKey];
+                }
+                $items[$orderedRow['student_id']][$rankKey] = $rank;
+            }
+        };
+
+        $assignRanks($rows, 'average', 'total', 'rank');
+
+        foreach ($examIds as $examId) {
+            $examRows = [];
+            foreach ($rows as $studentId => $row) {
+                $examRows[$studentId] = [
+                    'student_id' => $studentId,
+                    'name' => $row['name'],
+                    'average' => $row['exams'][$examId]['average'],
+                    'total' => $row['exams'][$examId]['total'],
+                    'rank' => null,
+                ];
+            }
+            $assignRanks($examRows, 'average', 'total', 'rank');
+            foreach ($examRows as $studentId => $examRow) {
+                $rows[$studentId]['exams'][$examId]['rank'] = $examRow['rank'];
+            }
+        }
+
+        $cache[$cacheKey] = $rows;
+        return $rows;
+    }
+}
+
 if (!function_exists('getStudentMeritPosition')) {
     function getStudentMeritPosition($class_id, $section_id, $exam_term_id, $record_id)
     {
         try {
+            $record = StudentRecord::withoutGlobalScopes()->find($record_id);
+            $studentId = $record->student_id ?? null;
+            if (!$studentId) {
+                $studentId = SmStudent::withoutGlobalScopes()->where('id', $record_id)->value('id');
+            }
+
+            if ($studentId && $class_id && $section_id && $exam_term_id) {
+                $performance = sectionMeritPerformance(
+                    $class_id,
+                    $section_id,
+                    [(int) $exam_term_id],
+                    $record->school_id ?? (Auth::check() ? Auth::user()->school_id : null),
+                    $record->academic_id ?? (function_exists('getAcademicId') ? getAcademicId() : null)
+                );
+                if (isset($performance[$studentId]) && $performance[$studentId]['exams'][(int) $exam_term_id]['rank'] !== null) {
+                    return $performance[$studentId]['exams'][(int) $exam_term_id]['rank'];
+                }
+                if (isset($performance[$studentId])) {
+                    return '';
+                }
+            }
+
             $position = ExamMeritPosition::withOutGlobalScopes()->where('class_id', $class_id)
                 ->where('section_id', $section_id)
                 ->where('exam_term_id', $exam_term_id)
@@ -3750,9 +3932,9 @@ if (!function_exists('getStudentMeritPosition')) {
                 ->first();
             if ($position) {
                 return $position->position;
-            } else {
-                return '';
             }
+
+            return '';
         } catch (\Throwable $th) {
             return false;
         }

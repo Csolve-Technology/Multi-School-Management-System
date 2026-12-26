@@ -168,8 +168,13 @@
                             <div class="col-lg-4 mt-30-md">
                                 <select class="primary_select form-control{{ $errors->has('exam') ? ' is-invalid' : '' }}" name="exam">
                                     <option data-display="@lang('common.select_exam')*" value="">@lang('common.select_exam') *</option>
-                                    @foreach($exams as $exam)
-                                        <option value="{{$exam->id}}" {{isset($exam_id)? ($exam_id == $exam->id? 'selected':''):''}}>{{$exam->title}}</option>
+                                    @php
+                                        $selectedExamId = old('exam', $InputExamId ?? ($exam_id ?? null));
+                                        $selectedClassId = old('class', $InputClassId ?? ($class_id ?? null));
+                                        $selectedSectionId = old('section', $InputSectionId ?? ($section_id ?? null));
+                                    @endphp
+                                    @foreach($exams as $examOption)
+                                        <option value="{{$examOption->id}}" {{ (string) $selectedExamId === (string) $examOption->id ? 'selected' : '' }}>{{$examOption->title}}</option>
                                     @endforeach
                                 </select>
                                 @if ($errors->has('exam'))
@@ -181,8 +186,8 @@
                             <div class="col-lg-4 mt-30-md">
                                 <select class="primary_select form-control {{ $errors->has('class') ? ' is-invalid' : '' }}" id="select_class" name="class">
                                     <option data-display="@lang('common.select_class') *" value="">@lang('common.select_class') *</option>
-                                    @foreach($classes as $class)
-                                        <option value="{{$class->id}}" {{isset($class_id)? ($class_id == $class->id? 'selected':''):''}}>{{$class->class_name}}</option>
+                                    @foreach($classes as $classOption)
+                                        <option value="{{$classOption->id}}" {{ (string) $selectedClassId === (string) $classOption->id ? 'selected' : '' }}>{{$classOption->class_name}}</option>
                                     @endforeach
                                 </select>
                                 @if ($errors->has('class'))
@@ -381,3 +386,44 @@
         @endif
     @endif
 @endsection
+@push('script')
+<script>
+    $(function () {
+        var examId = @json(old('exam', $InputExamId ?? null));
+        var classId = @json(old('class', $InputClassId ?? null));
+        var sectionId = @json(old('section', $InputSectionId ?? null));
+        if (examId) {
+            $('select[name="exam"]').val(String(examId));
+            if ($.fn.niceSelect) {
+                $('select[name="exam"]').niceSelect('update');
+            }
+        }
+        if (!classId || !$('#select_class').length) {
+            return;
+        }
+        $('#select_class').val(String(classId));
+        if ($.fn.niceSelect) {
+            $('#select_class').niceSelect('update');
+        }
+        $('#select_class').trigger('change');
+        if (sectionId) {
+            var tries = 0;
+            var timer = setInterval(function () {
+                var $section = $('#select_section');
+                if ($section.find('option[value="' + sectionId + '"]').length) {
+                    $section.val(String(sectionId));
+                    if ($.fn.niceSelect) {
+                        $section.niceSelect('update');
+                    }
+                    clearInterval(timer);
+                } else if (++tries > 40) {
+                    clearInterval(timer);
+                }
+            }, 150);
+        }
+        if ($('table.meritList').length) {
+            $('html, body').animate({ scrollTop: $('table.meritList').offset().top - 90 }, 300);
+        }
+    });
+</script>
+@endpush

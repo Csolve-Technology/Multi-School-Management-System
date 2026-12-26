@@ -1981,12 +1981,225 @@ class SmExaminationController extends Controller
       }
     }
 
+    private function selectedMeritExamIds(Request $request, $fallbackExamId = null)
+    {
+        $examIds = $request->input('exams', $request->query('exams', []));
+        if (!is_array($examIds)) {
+            $examIds = explode(',', (string) $examIds);
+        }
+
+        $examIds = array_values(array_unique(array_filter(array_map('intval', $examIds))));
+        if (!$examIds && $request->filled('exam')) {
+            $examIds = [(int) $request->exam];
+        }
+        if (!$examIds && $fallbackExamId) {
+            $examIds = [(int) $fallbackExamId];
+        }
+
+        return $examIds;
+    }
+
+    private function meritExamLabel($title)
+    {
+        if (preg_match('/quarter\s*(\d+)/i', (string) $title, $matches)) {
+            return 'Q' . $matches[1];
+        }
+
+        return $title;
+    }
+
+    private function meritSexLabel($student)
+    {
+        $name = strtolower(trim((string) optional($student->gender)->base_setup_name));
+        if ($name === 'male') {
+            return 'M';
+        }
+        if ($name === 'female') {
+            return 'F';
+        }
+        if ($name !== '') {
+            return strtoupper(substr($name, 0, 1));
+        }
+
+        return '';
+    }
+
+    private function buildMeritRoster($classId, $sectionId, array $examIds)
+    {
+        $schoolId = Auth::user()->school_id;
+        $academicId = getAcademicId();
+
+        $selectedExams = SmExamType::whereIn('id', $examIds)
+            ->where('school_id', $schoolId)
+            ->where('academic_id', $academicId)
+            ->orderBy('id')
+            ->get();
+        $examIds = $selectedExams->pluck('id')->all();
+
+        $examSubjectIds = SmExam::where('class_id', $classId)
+            ->where('section_id', $sectionId)
+            ->whereIn('exam_type_id', $examIds ?: [0])
+            ->where('school_id', $schoolId)
+            ->where('academic_id', $academicId)
+            ->pluck('subject_id')
+            ->unique()
+            ->values();
+
+        $subjectsQuery = SmAssignSubject::with('subject')
+            ->where('class_id', $classId)
+            ->where('section_id', $sectionId)
+            ->where('academic_id', $academicId)
+            ->where('school_id', $schoolId);
+        if ($examSubjectIds->count()) {
+            $subjectsQuery->whereIn('subject_id', $examSubjectIds);
+        }
+        $subjects = $subjectsQuery->orderBy('id')->get()->unique('subject_id')->values();
+
+        $studentRecords = StudentRecord::where('class_id', $classId)
+            ->where('section_id', $sectionId)
+            ->where('academic_id', $academicId)
+            ->where('school_id', $schoolId)
+            ->where('is_promote', 0)
+            ->get(['student_id', 'roll_no']);
+        $studentIds = $studentRecords->pluck('student_id')->unique();
+        $sectionRolls = $studentRecords->pluck('roll_no', 'student_id');
+
+        $students = SmStudent::with('gender')
+            ->whereIn('id', $studentIds)
+            ->where('school_id', $schoolId)
+            ->where('active_status', 1)
+            ->get();
+
+        $resultRows = SmResultStore::where('class_id', $classId)
+            ->where('section_id', $sectionId)
+            ->whereIn('exam_type_id', $examIds ?: [0])
+            ->where('academic_id', $academicId)
+            ->where('school_id', $schoolId)
+            ->get()
+            ->groupBy(function ($row) {
+                return $row->student_id . '-' . $row->exam_type_id . '-' . $row->subject_id;
+            });
+
+        $rows = [];
+        foreach ($students as $student) {
+            $examRows = [];
+            $subjectBuckets = [];
+            foreach ($subjects as $subject) {
+                $subjectBuckets[$subject->subject_id] = [];
+            }
+
+            foreach ($selectedExams as $exam) {
+                $marks = [];
+                $recorded = [];
+                foreach ($subjects as $subject) {
+                    $key = $student->id . '-' . $exam->id . '-' . $subject->subject_id;
+                    $result = optional($resultRows->get($key))->first();
+                    if ($result) {
+                        $mark = (float) $result->total_marks;
+                        $marks[$subject->subject_id] = $mark;
+                        $recorded[] = $mark;
+                        $subjectBuckets[$subject->subject_id][] = $mark;
+                    } else {
+                        $marks[$subject->subject_id] = null;
+                    }
+                }
+
+                $examRows[] = [
+                    'id' => $exam->id,
+                    'label' => $this->meritExamLabel($exam->title),
+                    'title' => $exam->title,
+                    'marks' => $marks,
+                    'total' => count($recorded) ? array_sum($recorded) : null,
+                    'average' => count($recorded) ? array_sum($recorded) / count($recorded) : null,
+                ];
+            }
+
+            $averageMarks = [];
+            $averageValues = [];
+            foreach ($subjects as $subject) {
+                $bucket = $subjectBuckets[$subject->subject_id];
+                if (count($bucket)) {
+                    $average = array_sum($bucket) / count($bucket);
+                    $averageMarks[$subject->subject_id] = $average;
+                    $averageValues[] = $average;
+                } else {
+                    $averageMarks[$subject->subject_id] = null;
+                }
+            }
+
+            $sectionRoll = $sectionRolls[$student->id] ?? null;
+            $rows[] = [
+                'student_id' => $student->id,
+                'name' => $student->full_name,
+                'sex' => $this->meritSexLabel($student),
+                'roll_no' => ($sectionRoll !== null && $sectionRoll !== '') ? $sectionRoll : $student->roll_no,
+                'exams' => $examRows,
+                'average_marks' => $averageMarks,
+                'total' => count($averageValues) ? array_sum($averageValues) : null,
+                'average' => count($averageValues) ? array_sum($averageValues) / count($averageValues) : null,
+                'rank' => null,
+            ];
+        }
+
+        $performance = sectionMeritPerformance(
+            $classId,
+            $sectionId,
+            $examIds,
+            $schoolId,
+            $academicId,
+            $subjects->pluck('subject_id')->all()
+        );
+
+        foreach ($rows as $index => $row) {
+            $studentPerformance = $performance[$row['student_id']] ?? null;
+            $rows[$index]['total'] = $studentPerformance['total'] ?? $row['total'];
+            $rows[$index]['average'] = $studentPerformance['average'] ?? $row['average'];
+            $rows[$index]['rank'] = $studentPerformance['rank'] ?? null;
+            foreach ($rows[$index]['exams'] as $examIndex => $examRow) {
+                $examPerformance = $studentPerformance['exams'][$examRow['id']] ?? null;
+                $rows[$index]['exams'][$examIndex]['total'] = $examPerformance['total'] ?? $examRow['total'];
+                $rows[$index]['exams'][$examIndex]['average'] = $examPerformance['average'] ?? $examRow['average'];
+                $rows[$index]['exams'][$examIndex]['rank'] = $examPerformance['rank'] ?? null;
+            }
+        }
+
+        usort($rows, function ($left, $right) {
+            $leftRoll = is_numeric($left['roll_no']) ? (float) $left['roll_no'] : null;
+            $rightRoll = is_numeric($right['roll_no']) ? (float) $right['roll_no'] : null;
+            if ($leftRoll === null && $rightRoll === null) {
+                return strcasecmp($left['name'], $right['name']);
+            }
+            if ($leftRoll === null) {
+                return 1;
+            }
+            if ($rightRoll === null) {
+                return -1;
+            }
+            if ($leftRoll == $rightRoll) {
+                return strcasecmp($left['name'], $right['name']);
+            }
+
+            return $leftRoll <=> $rightRoll;
+        });
+
+        foreach ($rows as $index => $row) {
+            $rows[$index]['index'] = $index + 1;
+        }
+
+        return [
+            'exams' => $selectedExams,
+            'subjects' => $subjects,
+            'rows' => $rows,
+        ];
+    }
+
     public function meritListReport(Request $request)
     {
         try {
             $exams = SmExamType::where('active_status', 1)
                 ->where('academic_id', getAcademicId())
                 ->where('school_id', Auth::user()->school_id)
+                ->orderBy('id')
                 ->get();
 
             if (teacherAccess()) {
@@ -2209,448 +2422,132 @@ class SmExaminationController extends Controller
                 DB::statement('SET FOREIGN_KEY_CHECKS=0;');
                 if ($request->method() == 'POST') {
                     $InputClassId = $request->class;
-                    $InputExamId = $request->exam;
+                    $InputExamIds = $this->selectedMeritExamIds($request);
+                    $InputExamId = $InputExamIds[0] ?? null;
                     $InputSectionId = $request->section;
 
                     $class = SmClass::with('academic')->find($InputClassId);
                     $section = SmSection::find($InputSectionId);
                     $exam = SmExamType::find($InputExamId);
 
-                    $optional_subject_setup = SmClassOptionalSubject::where('class_id', '=', $request->class)->first();
                     $is_data = DB::table('sm_mark_stores')
-                        ->where([
-                            ['class_id', $InputClassId],
-                            ['section_id', $InputSectionId],
-                            ['exam_term_id', $InputExamId]])
+                        ->where('class_id', $InputClassId)
+                        ->where('section_id', $InputSectionId)
+                        ->whereIn('exam_term_id', $InputExamIds ?: [0])
                         ->first();
                     if (empty($is_data)) {
                         Toastr::error('Your result is not found!', 'Failed');
-                        return redirect()->back();
-                    }
-
-                    $examSubjects = SmExam::where([['exam_type_id', $InputExamId], ['section_id', $InputSectionId], ['class_id', $InputClassId]])
-                        ->where('school_id', Auth::user()->school_id)
-                        ->where('academic_id', getAcademicId())
-                        ->get();
-
-                    $examSubjectIds = [];
-                    foreach ($examSubjects as $examSubject) {
-                        $examSubjectIds[] = $examSubject->subject_id;
+                        return redirect()->back()->withInput()->with('merit_list_error', 'Your result is not found!');
                     }
 
                     $exams = SmExamType::where('active_status', 1)
                         ->where('academic_id', getAcademicId())
                         ->where('school_id', Auth::user()->school_id)
+                        ->orderBy('id')
                         ->get();
 
-                    $classes = SmClass::where('active_status', 1)
-                        ->where('academic_id', getAcademicId())
-                        ->where('school_id', Auth::user()->school_id)
-                        ->get();
-
-                    $subjects = SmSubject::where('active_status', 1)
-                        ->where('academic_id', getAcademicId())
-                        ->where('school_id', Auth::user()->school_id)
-                        ->get();
-
-                    $assign_subjects = SmAssignSubject::where('class_id', $class->id)
-                        ->where('section_id', $section->id)
-                        ->where('academic_id', getAcademicId())
-                        ->where('school_id', Auth::user()->school_id)
-                        ->whereIn('subject_id', $examSubjectIds)
-                        ->get();
-
-                    $class_name = $class->class_name;
-
-                    $exam_name = $exam->title;
-
-                    $eligible_subjects = SmAssignSubject::where('class_id', $InputClassId)
-                        ->where('section_id', $InputSectionId)
-                        ->where('academic_id', getAcademicId())
-                        ->where('school_id', Auth::user()->school_id)
-                        ->whereIn('subject_id', $examSubjectIds)
-                        ->get();
-                    $student_ids = SmStudentReportController::classSectionStudent($request);
-                    $eligible_students = SmStudent::whereIn('id', $student_ids)->where('school_id', Auth::user()->school_id)
-                        ->where('active_status', 1)->get();
-                    $subject_total_mark = 0;
-                    $failgpa = SmMarksGrade::where('active_status', 1)
-                        ->where('academic_id', getAcademicId())
-                        ->where('school_id', Auth::user()->school_id)
-                        ->min('gpa');
-
-                    $failgpaname = SmMarksGrade::where('active_status', 1)
-                        ->where('academic_id', getAcademicId())
-                        ->where('school_id', Auth::user()->school_id)
-                        ->where('gpa', $failgpa)
-                        ->first();
-
-                    $maxGpa = SmMarksGrade::where('active_status', 1)
-                        ->where('academic_id', getAcademicId())
-                        ->where('school_id', Auth::user()->school_id)
-                        ->max('gpa');
-                    //all subject list in a specific class/section
-                    $subject_ids = [];
-                    $subject_strings = '';
-                    $subject_id_strings = '';
-                    $marks_string = '';
-                    foreach ($eligible_students as $SingleStudent) {
-                        foreach ($eligible_subjects as $subject) {
-                            $subject_ids[] = $subject->subject_id;
-                            $subject_strings = (empty($subject_strings)) ? $subject->subject->subject_name : $subject_strings . ',' . $subject->subject->subject_name;
-                            $subject_id_strings = (empty($subject_id_strings)) ? $subject->subject_id : $subject_id_strings . ',' . $subject->subject_id;
-                            $getMark = SmResultStore::where([
-                                ['exam_type_id', $InputExamId],
-                                ['class_id', $InputClassId],
-                                ['section_id', $InputSectionId],
-                                ['student_id', $SingleStudent->id],
-                                ['subject_id', $subject->subject_id],
-                            ])->first();
-                            if ($getMark == "") {
-                                Toastr::error('Please register marks for all students & all subjects.!', 'Failed');
-                                return redirect()->back();
-                            }
-
-                            $subject_total_mark += subjectFullMark($InputExamId, $subject->subject_id, $InputClassId, $InputSectionId);
-                            $subject_total_mark = SmExam::where('class_id', $InputClassId)->where('section_id', $InputSectionId)->where('exam_type_id', $InputExamId)->where('subject_id', $subject->subject_id)->first('exam_mark')->exam_mark;
-                            $obtain_mark = $getMark->total_marks;
-
-                            if (generalSetting()->result_type == 'mark') {
-                                if ($obtain_mark != 0) {
-                                    $obtain_mark = (($obtain_mark * 100) / $subject_total_mark);
-                                }
-                            }
-
-                            if ($marks_string == "") {
-                                if ($getMark->total_marks == 0) {
-                                    $marks_string = '0';
-                                } else {
-                                    $marks_string = $obtain_mark;
-                                }
-                            } else {
-                                $marks_string = $marks_string . ',' . $obtain_mark;
-                            }
-                        }
-
-
-                        //end subject list for specific section/class
-
-                        $results = SmResultStore::where([
-                            ['exam_type_id', $InputExamId],
-                            ['class_id', $InputClassId],
-                            ['section_id', $InputSectionId],
-                            ['student_id', $SingleStudent->id],
-                        ])->where('academic_id', getAcademicId())->where('school_id', Auth::user()->school_id)->get();
-
-                        $is_absent = SmResultStore::where([
-                            ['exam_type_id', $InputExamId],
-                            ['class_id', $InputClassId],
-                            ['section_id', $InputSectionId],
-                            ['is_absent', 1],
-                            ['student_id', $SingleStudent->id],
-                        ])->where('academic_id', getAcademicId())->where('school_id', Auth::user()->school_id)->get();
-
-                        $total_gpa_point = SmResultStore::where([
-                            ['exam_type_id', $InputExamId],
-                            ['class_id', $InputClassId],
-                            ['section_id', $InputSectionId],
-                            ['student_id', $SingleStudent->id],
-                        ])->sum('total_gpa_point');
-
-                        $total_marks = SmResultStore::where([
-                            ['exam_type_id', $InputExamId],
-                            ['class_id', $InputClassId],
-                            ['section_id', $InputSectionId],
-                            ['student_id', $SingleStudent->id],
-                        ])->sum('total_marks');
-
-                        $dat = array();
-                        $sum_of_mark = ($total_marks == 0) ? 0 : $total_marks;
-
-                        $average_mark = ($total_marks == 0) ? 0 : floor($total_marks / $results->count()); //get average number
-                        $is_absent = (count($is_absent) > 0) ? 1 : 0; //get is absent ? 1=Absent, 0=Present
-
-                        foreach ($results as $key => $gpa_result) {
-                            $da = DB::table('sm_optional_subject_assigns')->where(['student_id' => $gpa_result->student_id, 'subject_id' => $gpa_result->subject_id])->count();
-                            if ($da < 1) {
-                                $grade_gpa = markGpa($subject_total_mark);
-
-                                if ($grade_gpa->grade_name == $failgpaname) {
-                                    array_push($dat, $grade_gpa->gpa);
-                                }
-                            }
-                        }
-                        $total_GPA = ($total_gpa_point == 0) ? 0 : $total_gpa_point / $results->count();
-                        if (!empty($dat)) {
-                            $exart_gp_point = $dat['0'];
-                        } else {
-
-                            $exart_gp_point = number_format($total_GPA, 2, '.', ''); //get gpa results
-                        }
-                        $student_gpa_point = number_format($total_GPA, 2, '.', '');
-
-                        $full_name = $SingleStudent->full_name; //get name
-                        $admission_no = $SingleStudent->admission_no; //get admission no
-                        $roll_no = $SingleStudent->roll_no; //get admission no
-                        $student_id = $SingleStudent->id; //get admission no
-
-                        $is_existing_data = SmTemporaryMeritlist::where([
-                            ['admission_no', $admission_no],
-                            ['class_id', $InputClassId],
-                            ['section_id', $InputSectionId],
-                            ['exam_id', $InputExamId]])
-                            ->first();
-
-                        // return $is_existing_data;
-                        if (empty($is_existing_data)) {
-                            $insert_results = new SmTemporaryMeritlist();
-                        } else {
-                            $insert_results = SmTemporaryMeritlist::find($is_existing_data->id);
-                        }
-                        // $insert_results                     = new SmTemporaryMeritlist();
-                        $insert_results->merit_order = $student_gpa_point;
-                        $insert_results->student_name = $full_name;
-                        $insert_results->admission_no = $admission_no;
-                        $insert_results->roll_no = $roll_no;
-                        $insert_results->subjects_id_string = implode(',', array_unique($subject_ids));
-                        $insert_results->subjects_string = $subject_strings;
-                        $insert_results->marks_string = $marks_string;
-                        $insert_results->total_marks = $sum_of_mark;
-                        $insert_results->average_mark = $average_mark;
-                        $insert_results->gpa_point = $exart_gp_point;
-                        $insert_results->iid = $iid;
-                        $insert_results->student_id = $SingleStudent->id;
-                        $markGrades = getGrade($exart_gp_point);
-
-                        $insert_results->result = (is_null($is_absent)) ? "F" : @$markGrades->grade_name;
-
-                        $insert_results->section_id = $InputSectionId;
-                        $insert_results->class_id = $InputClassId;
-                        $insert_results->exam_id = $InputExamId;
-                        $insert_results->created_at = YearCheck::getYear() . '-' . date('m-d h:i:s');
-                        $insert_results->school_id = Auth::user()->school_id;
-                        $insert_results->academic_id = getAcademicId();
-                        $insert_results->save();
-
-                        $subject_strings = "";
-                        $marks_string = "";
-                        $total_marks = 0;
-                        $average = 0;
-                        $exart_gp_point = 0;
-                        $admission_no = 0;
-                        $full_name = "";
-                    } //end loop eligible_students
-
-                    $first_data = SmTemporaryMeritlist::where('iid', $iid)->first();
-
-                    $subjectlist = explode(',', @$first_data->subjects_string);
-
-                    $meritListSettings = CustomResultSetting::first('merit_list_setting')->merit_list_setting;
-
-                    if ($meritListSettings == "total_grade") {
-                        $allresult_data = SmTemporaryMeritlist::where('exam_id', '=', $InputExamId)
-                            ->where('academic_id', getAcademicId())
-                            ->where('school_id', Auth::user()->school_id)
-                            ->where('class_id', $class->id)
-                            ->where('section_id', $section->id)
-                            ->orderBy('merit_order', 'desc')
+                    if (teacherAccess()) {
+                        $teacher_info = SmStaff::where('user_id', Auth::user()->id)->first();
+                        $classes = SmAssignSubject::where('teacher_id', $teacher_info->id)->join('sm_classes', 'sm_classes.id', 'sm_assign_subjects.class_id')
+                            ->where('sm_assign_subjects.academic_id', getAcademicId())
+                            ->where('sm_assign_subjects.active_status', 1)
+                            ->where('sm_assign_subjects.school_id', Auth::user()->school_id)
+                            ->select('sm_classes.id', 'class_name')
+                            ->distinct('sm_classes.id')
                             ->get();
-
-                    } elseif($meritListSettings == "total_mark") {
-                        $allresult_data = SmTemporaryMeritlist::where('exam_id', '=', $InputExamId)
+                    } else {
+                        $classes = SmClass::where('active_status', 1)
                             ->where('academic_id', getAcademicId())
                             ->where('school_id', Auth::user()->school_id)
-                            ->where('class_id', $class->id)
-                            ->where('section_id', $section->id)
-                            ->orderBy('total_marks', 'desc')
-                            ->get();
-
-                    }else{
-                        $allresult_data = SmTemporaryMeritlist::where('exam_id', '=', $InputExamId)
-                            ->where('academic_id', getAcademicId())
-                            ->where('school_id', Auth::user()->school_id)
-                            ->where('class_id', $class->id)
-                            ->where('section_id', $section->id)
-                            ->orderBy('roll_no', 'asc')
                             ->get();
                     }
 
+                    $roster = $this->buildMeritRoster($InputClassId, $InputSectionId, $InputExamIds);
+                    $rosterExams = $roster['exams'];
+                    $rosterSubjects = $roster['subjects'];
+                    $rosterRows = $roster['rows'];
+                    $allresult_data = $rosterRows;
+                    $class_name = optional($class)->class_name;
+                    $exam_name = $rosterExams->pluck('title')->implode(', ');
+                    $assign_subjects = $rosterSubjects;
                     $exam_content = SmExamSetting::where('exam_type', $InputExamId)
                         ->where('active_status', 1)
                         ->where('academic_id', getAcademicId())
                         ->where('school_id', Auth::user()->school_id)
                         ->first();
-                    if ($optional_subject_setup == '') {
-                        return view('backEnd.reports.merit_list_report_normal', compact('iid', 'exams', 'classes', 'subjects', 'class', 'section', 'exam', 'subjectlist', 'allresult_data', 'class_name', 'assign_subjects', 'exam_name', 'InputClassId', 'InputExamId', 'InputSectionId', 'optional_subject_setup', 'failgpaname', 'subject_total_mark', 'exam_content'));
-                    } else {
-                        return view('backEnd.reports.merit_list_report', compact('iid', 'exams', 'classes', 'subjects', 'class', 'section', 'exam', 'subjectlist', 'allresult_data', 'class_name', 'assign_subjects', 'exam_name', 'InputClassId', 'InputExamId', 'InputSectionId', 'optional_subject_setup', 'failgpaname', 'failgpa', 'maxGpa', 'exam_content'));
-                    }
+
+                    return view('backEnd.reports.merit_list_report', compact(
+                        'exams',
+                        'classes',
+                        'class',
+                        'section',
+                        'exam',
+                        'class_name',
+                        'assign_subjects',
+                        'exam_name',
+                        'InputClassId',
+                        'InputExamId',
+                        'InputExamIds',
+                        'InputSectionId',
+                        'exam_content',
+                        'rosterExams',
+                        'rosterSubjects',
+                        'rosterRows',
+                        'allresult_data'
+                    ));
                 }
             }
         } catch (\Exception $e) {
             $msg = str_replace("'", " ", $e->getMessage());
             Toastr::error($msg, 'Failed');
-            return redirect()->back();
+            return redirect()->back()->withInput()->with('merit_list_error', $msg);
         }
     }
 
-    public function meritListPrint($exam_id, $class_id, $section_id)
+
+    public function meritListPrint(Request $request, $exam_id, $class_id, $section_id)
     {
         set_time_limit(2700);
         try {
-            // $iid = time();
-            // DB::statement('SET FOREIGN_KEY_CHECKS=0;');
-
-            // $emptyResult = SmTemporaryMeritlist::truncate();
-
             $InputClassId = $class_id;
-            $InputExamId = $exam_id;
             $InputSectionId = $section_id;
+            $InputExamIds = $this->selectedMeritExamIds($request, $exam_id);
+            $InputExamId = $InputExamIds[0] ?? $exam_id;
+
+            $class = SmClass::with('academic')->find($InputClassId);
+            $section = SmSection::find($InputSectionId);
+            $roster = $this->buildMeritRoster($InputClassId, $InputSectionId, $InputExamIds);
+            $rosterExams = $roster['exams'];
+            $rosterSubjects = $roster['subjects'];
+            $rosterRows = $roster['rows'];
+            $assign_subjects = $rosterSubjects;
+            $class_name = optional($class)->class_name;
+            $exam_name = $rosterExams->pluck('title')->implode(', ');
             $exam_content = SmExamSetting::where('exam_type', $InputExamId)
                 ->where('active_status', 1)
                 ->where('academic_id', getAcademicId())
                 ->where('school_id', Auth::user()->school_id)
                 ->first();
 
-            $class = SmClass::with('academic')->find($InputClassId);
-            $section = SmSection::find($InputSectionId);
-            $exam = SmExamType::find($InputExamId);
-
-            // $is_data = DB::table('sm_mark_stores')->where([['class_id', $InputClassId], ['section_id', $InputSectionId], ['exam_term_id', $InputExamId]])->first();
-
-            $exams = SmExamType::where('active_status', 1)
-                ->where('academic_id', getAcademicId())
-                ->where('school_id', Auth::user()->school_id)
-                ->get();
-
-            $classes = SmClass::where('active_status', 1)
-                ->where('academic_id', getAcademicId())
-                ->where('school_id', Auth::user()->school_id)
-                ->get();
-
-            $subjects = SmSubject::where('active_status', 1)
-                ->where('academic_id', getAcademicId())
-                ->where('school_id', Auth::user()->school_id)
-                ->get();
-
-            $examSubjects = SmExam::where([['section_id', $InputSectionId], ['class_id', $InputClassId]])
-                ->where('school_id', Auth::user()->school_id)
-                ->where('academic_id', getAcademicId())
-                ->get();
-
-            $examSubjectIds = [];
-            foreach ($examSubjects as $examSubject) {
-                $examSubjectIds[] = $examSubject->subject_id;
-            }
-
-            $assign_subjects = SmAssignSubject::where('class_id', $class->id)
-                ->where('section_id', $section->id)
-                ->where('academic_id', getAcademicId())
-                ->where('school_id', Auth::user()->school_id)
-                ->whereIn('subject_id', $examSubjectIds)
-                ->get();
-            foreach ($assign_subjects as $subjects) {
-                $subject = $subjects->subject_id;
-
-            }
-
-            $subject_total_mark = subjectFullMark($InputExamId, $subject, $class->id, $section->id);
-
-            $class_name = $class->class_name;
-            $exam_name = $exam->title;
-
-            $optional_subject_setup = SmClassOptionalSubject::where('class_id', '=', $class_id)->first();
-
-            $allresult_dat = SmTemporaryMeritlist::orderBy('merit_order', 'asc')
-                ->where(['exam_id' => $exam_id,
-                    'class_id' => $class_id,
-                    'section_id' => $section_id])
-                ->where('academic_id', getAcademicId())
-                ->first();
-
-            $meritListSettings = CustomResultSetting::first('merit_list_setting')->merit_list_setting;
-
-            if ($meritListSettings == "total_grade") {
-                $allresult_data = SmTemporaryMeritlist::where(
-                    ['exam_id' => $exam_id,
-                        'class_id' => $class_id,
-                        'section_id' => $section_id])
-                    ->where('academic_id', getAcademicId())
-                    ->where('school_id', Auth::user()->school_id)
-                    ->orderBy('merit_order', 'desc')
-                    ->get();
-            } elseif($meritListSettings == "total_mark") {
-                $allresult_data = SmTemporaryMeritlist::where(
-                    ['exam_id' => $exam_id,
-                        'class_id' => $class_id,
-                        'section_id' => $section_id])
-                    ->where('academic_id', getAcademicId())
-                    ->where('school_id', Auth::user()->school_id)
-                    ->orderBy('total_marks', 'desc')
-                    ->get();
-            }else{
-                $allresult_data = SmTemporaryMeritlist::where(
-                    ['exam_id' => $exam_id,
-                        'class_id' => $class_id,
-                        'section_id' => $section_id])
-                    ->where('academic_id', getAcademicId())
-                    ->where('school_id', Auth::user()->school_id)
-                    ->orderBy('roll_no', 'asc')
-                    ->get();
-            }
-
-            $grades = SmMarksGrade::where('active_status', 1)
-                ->where('academic_id', getAcademicId())
-                ->where('school_id', Auth::user()->school_id)
-                ->get();
-
-            $failgpa = SmMarksGrade::where('active_status', 1)
-                ->where('academic_id', getAcademicId())
-                ->where('school_id', Auth::user()->school_id)
-                ->min('gpa');
-
-            $failgpaname = SmMarksGrade::where('active_status', 1)
-                ->where('academic_id', getAcademicId())
-                ->where('school_id', Auth::user()->school_id)
-                ->where('gpa', $failgpa)
-                ->first();
-
-            $maxGpa = SmMarksGrade::where('active_status', 1)
-                ->where('academic_id', getAcademicId())
-                ->where('school_id', Auth::user()->school_id)
-                ->max('gpa');
-
-            // $allresult_data = SmTemporaryMeritlist::orderBy('merit_order', 'asc')->where('academic_id', getAcademicId())->where('school_id',Auth::user()->school_id)->get();
-            $subjectlist = explode(',', $allresult_dat->subjects_string);
-
-            return view('backEnd.reports.merit_list_report_print', compact('exams', 'classes', 'subjects', 'class', 'section', 'exam', 'subjectlist', 'allresult_data', 'class_name', 'assign_subjects', 'exam_name', 'optional_subject_setup', 'subject_total_mark', 'failgpa', 'maxGpa', 'failgpaname', 'InputClassId', 'InputExamId', 'InputSectionId', 'exam_content'));
-
-            $pdf = Pdf::loadView(
-                'backEnd.reports.merit_list_report_print',
-                [
-                    'exams' => $exams,
-                    'classes' => $classes,
-                    'subjects' => $subjects,
-                    'class' => $class,
-                    'section' => $section,
-                    'exam' => $exam,
-                    'subjectlist' => $subjectlist,
-                    'allresult_data' => $allresult_data,
-                    'class_name' => $class_name,
-                    'assign_subjects' => $assign_subjects,
-                    'exam_name' => $exam_name,
-                    'grades' => $grades,
-                    'optional_subject_setup' => $optional_subject_setup,
-                    'exam_content' => $exam_content
-                ]
-            )->setPaper('A4', 'landscape');
-
-            return $pdf->stream('student_merit_list.pdf');
+            return view('backEnd.reports.merit_list_report_print', compact(
+                'class',
+                'section',
+                'class_name',
+                'exam_name',
+                'assign_subjects',
+                'exam_content',
+                'rosterExams',
+                'rosterSubjects',
+                'rosterRows',
+                'InputClassId',
+                'InputExamId',
+                'InputExamIds',
+                'InputSectionId'
+            ));
         } catch (\Exception $e) {
             Toastr::error('Operation Failed', 'Failed');
             return redirect()->back();
         }
-
     }
 
     public function markSheetReport()

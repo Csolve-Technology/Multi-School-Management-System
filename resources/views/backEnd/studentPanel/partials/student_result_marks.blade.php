@@ -51,7 +51,7 @@
                                         <h3>{{ @$exam->title }}</h3>
                                     </div>
                                     <div class="sr-rank-badge">
-                                        <span>@lang('exam.position')</span>
+                                        <span>@lang('reports.roster_rank')</span>
                                         <strong>{{ $meritPosition !== '' && $meritPosition !== false ? $meritPosition : '—' }}</strong>
                                     </div>
                                 </div>
