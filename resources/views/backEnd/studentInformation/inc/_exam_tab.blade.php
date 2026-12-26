@@ -15,6 +15,7 @@
         {{-- @includeIf('university::exam.partials._exam_report') --}}
         @includeIf('university::exam.admin_student_exam_tab')
     @else
+        @include('backEnd.studentInformation.inc._continuous_assessment')
         @php
             $exam_count = count($exam_terms);
         @endphp

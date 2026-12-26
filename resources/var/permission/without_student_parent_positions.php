@@ -13367,8 +13367,8 @@
             'merit_list_report' => array(
                 'module' => null,
                 'sidebar_menu' => 'exam_report',
-                'name' => 'Merit List Report',
-                'lang_name' => 'reports.merit_list_report',
+                'name' => 'Merit List (Roaster)',
+                'lang_name' => 'reports.merit_list_roster',
                 'icon' => null,
                 'svg' => null,
                 'route' => 'merit_list_report',

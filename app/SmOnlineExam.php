@@ -15,9 +15,19 @@ class SmOnlineExam extends Model
     /** Unambiguous alphabet (no 0/O, 1/I/L) for classroom exam codes. */
     public const EXAM_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
+    public const SECURITY_ACTION_SUBMIT = 'submit';
+    public const SECURITY_ACTION_LOCK = 'lock';
+    public const SECURITY_FOCUS_GRACE_SECONDS = 10;
+
     protected static function boot(){
         parent::boot();
         static::addGlobalScope(new StatusAcademicSchoolScope);
+
+        static::creating(function (self $exam) {
+            if (\Illuminate\Support\Facades\Schema::hasColumn('sm_online_exams', 'share_token') && empty($exam->share_token)) {
+                $exam->share_token = static::generateUniqueShareToken();
+            }
+        });
     }
 
     /**
@@ -70,6 +80,36 @@ class SmOnlineExam extends Model
             strtoupper($this->exam_code),
             strtoupper(trim($input))
         );
+    }
+
+    public static function generateUniqueShareToken(): string
+    {
+        for ($attempt = 0; $attempt < 20; $attempt++) {
+            $token = bin2hex(random_bytes(20));
+            $exists = static::withoutGlobalScopes()->where('share_token', $token)->exists();
+            if (!$exists) {
+                return $token;
+            }
+        }
+
+        throw new \RuntimeException('Unable to generate a unique exam link.');
+    }
+
+    public function ensureShareToken(): string
+    {
+        if (!empty($this->share_token)) {
+            return $this->share_token;
+        }
+
+        $this->share_token = static::generateUniqueShareToken();
+        $this->save();
+
+        return $this->share_token;
+    }
+
+    public function shareUrl(): string
+    {
+        return route('online_exam_share', $this->ensureShareToken());
     }
 
 
@@ -230,6 +270,105 @@ class SmOnlineExam extends Model
         return $this->hasMany('App\SmStudentTakeOnlineExam', 'online_exam_id', 'id');
     }
 
+    public function violations()
+    {
+        return $this->hasMany(SmOnlineExamViolation::class, 'online_exam_id', 'id');
+    }
+
+    public static function securityColumnsReady(): bool
+    {
+        static $ready = null;
+        if ($ready === null) {
+            $ready = \Illuminate\Support\Facades\Schema::hasColumn('sm_online_exams', 'security_enabled');
+        }
+
+        return $ready;
+    }
+
+    public function securityEnabled(): bool
+    {
+        return !static::securityColumnsReady() || (int) ($this->security_enabled ?? 1) === 1;
+    }
+
+    public function securityMaxViolations(): int
+    {
+        $limit = (int) ($this->security_max_violations ?? 3);
+
+        return $limit > 0 ? $limit : 3;
+    }
+
+    public function securityViolationAction(): string
+    {
+        $action = (string) ($this->security_violation_action ?? self::SECURITY_ACTION_SUBMIT);
+
+        return in_array($action, [self::SECURITY_ACTION_SUBMIT, self::SECURITY_ACTION_LOCK], true)
+            ? $action
+            : self::SECURITY_ACTION_SUBMIT;
+    }
+
+    public function securityFocusGraceSeconds(): int
+    {
+        $seconds = (int) ($this->security_focus_grace_seconds ?? self::SECURITY_FOCUS_GRACE_SECONDS);
+
+        return max(0, min(30, $seconds));
+    }
+
+    public function applySecuritySettings($request): void
+    {
+        if (!static::securityColumnsReady() || !$request->boolean('security_settings_present')) {
+            return;
+        }
+
+        $this->security_enabled = $request->boolean('security_enabled') ? 1 : 0;
+        $this->security_max_violations = max(1, min(20, (int) $request->input('security_max_violations', 3)));
+        $action = (string) $request->input('security_violation_action', self::SECURITY_ACTION_SUBMIT);
+        $this->security_violation_action = in_array($action, [self::SECURITY_ACTION_SUBMIT, self::SECURITY_ACTION_LOCK], true)
+            ? $action
+            : self::SECURITY_ACTION_SUBMIT;
+        $this->security_count_tab_hidden = $request->boolean('security_count_tab_hidden') ? 1 : 0;
+        $this->security_count_focus_lost = $request->boolean('security_count_focus_lost') ? 1 : 0;
+        $this->security_count_copy_paste = $request->boolean('security_count_copy_paste') ? 1 : 0;
+        $this->security_focus_grace_seconds = max(0, min(30, (int) $request->input('security_focus_grace_seconds', self::SECURITY_FOCUS_GRACE_SECONDS)));
+        $this->security_block_clipboard = $request->boolean('security_block_clipboard') ? 1 : 0;
+        $this->security_block_selection = $request->boolean('security_block_selection') ? 1 : 0;
+        $this->applyShuffleSettings($request);
+    }
+
+    public static function shuffleColumnsReady(): bool
+    {
+        static $ready = null;
+        if ($ready === null) {
+            $ready = \Illuminate\Support\Facades\Schema::hasColumn('sm_online_exams', 'shuffle_enabled');
+        }
+
+        return $ready;
+    }
+
+    public function shuffleEnabled(): bool
+    {
+        return !static::shuffleColumnsReady() || (int) ($this->shuffle_enabled ?? 1) === 1;
+    }
+
+    public function shuffleTimes(): int
+    {
+        $times = (int) ($this->shuffle_times ?? 4);
+
+        return $times > 0 ? min(10, $times) : 4;
+    }
+
+    public function applyShuffleSettings($request): void
+    {
+        if (!static::shuffleColumnsReady() || !$request->boolean('security_settings_present')) {
+            return;
+        }
+
+        $this->shuffle_enabled = $request->boolean('shuffle_enabled') ? 1 : 0;
+        $this->shuffle_times = max(1, min(10, (int) $request->input('shuffle_times', 4)));
+        if (\Illuminate\Support\Facades\Schema::hasColumn('sm_online_exams', 'exam_scope') && empty($this->exam_scope)) {
+            $this->exam_scope = 'school';
+        }
+    }
+
     public function questionCount(): int
     {
         return (int) $this->assignQuestions()->count();
@@ -255,6 +394,7 @@ class SmOnlineExam extends Model
             'percentage' => $this->percentage,
             'question_count' => $this->questionCount(),
             'exam_code' => $this->exam_code,
+            'share_link' => $this->shareUrl(),
             'status' => (int) $this->status,
         ];
     }

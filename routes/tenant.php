@@ -26,6 +26,10 @@ Route::group(['middleware' => []], function () {
 
     Route::get('login', 'Auth\LoginController@loginFormTwo')->name('login');
 
+    Route::get('exam-link/{token}', 'Student\OnlineExamShareController@open')
+        ->name('online_exam_share')
+        ->where('token', '[A-Fa-f0-9]{40}');
+
     // Edulia otherwise sends /home to the page-builder fallback, which 404s when
     // the bound tenant has no "home" page. Keep this route for every theme.
     Route::get('home', 'SmFrontendController@index')->name('home');

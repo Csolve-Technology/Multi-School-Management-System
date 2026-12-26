@@ -1,0 +1,75 @@
+body.online-exam-secure #sidebar,
+body.online-exam-secure .header_iner,
+body.online-exam-secure #main-nav-for-chat,
+body.online-exam-secure .sms-breadcrumb,
+body.online-exam-secure .footer-area {
+    display: none !important;
+}
+
+body.online-exam-secure,
+body.online-exam-secure .main-wrapper {
+    min-height: 100vh;
+    background: #f5f7fb;
+}
+
+body.online-exam-secure #main-content {
+    margin-left: 0 !important;
+    width: 100% !important;
+    min-height: 100vh;
+    padding: 16px 24px 32px;
+}
+
+body.online-exam-secure .admin-visitor-area,
+body.online-exam-secure .white-box {
+    width: 100%;
+}
+
+body.online-exam-no-select .online-exam-question-text,
+body.online-exam-no-select .online-exam-question-text * {
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+body.online-exam-secure textarea,
+body.online-exam-secure input[type="text"] {
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+.online-exam-warning-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 23, 42, 0.55);
+    padding: 20px;
+}
+
+.online-exam-warning-modal[hidden] {
+    display: none !important;
+}
+
+.online-exam-warning-card {
+    width: min(460px, 100%);
+    background: #fff;
+    border-radius: 8px;
+    padding: 24px;
+    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.2);
+}
+
+.online-exam-warning-card h3 {
+    margin-bottom: 12px;
+}
+
+.online-exam-monitor-bar {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    background: #fff8e8;
+    border: 1px solid #f0d9a6;
+}

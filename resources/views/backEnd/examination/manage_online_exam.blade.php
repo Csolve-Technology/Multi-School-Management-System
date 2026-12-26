@@ -134,6 +134,66 @@
                                                 </div>
                                             </div>
                                         </div>
+                                        <div class="single-meta">
+                                            <div class="row">
+                                                <div class="col-lg-6 col-md-6">
+                                                    <div class="value text-left">
+                                                        @lang('exam.exam_security')
+                                                    </div>
+                                                </div>
+                                                <div class="col-lg-6 col-md-6">
+                                                    <div class="name">
+                                                        @if ($online_exam->securityEnabled())
+                                                            @lang('exam.security_monitoring_on')
+                                                            —
+                                                            {{ __('exam.security_warnings_limit', [
+                                                                'count' => $online_exam->securityMaxViolations(),
+                                                                'action' => $online_exam->securityViolationAction() === 'lock'
+                                                                    ? __('exam.security_action_lock_short')
+                                                                    : __('exam.security_action_submit_short'),
+                                                            ]) }}
+                                                        @else
+                                                            @lang('exam.security_monitoring_off')
+                                                        @endif
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="single-meta">
+                                            <div class="row">
+                                                <div class="col-lg-6 col-md-6">
+                                                    <div class="value text-left">
+                                                        @lang('exam.exam_share_link')
+                                                    </div>
+                                                </div>
+                                                <div class="col-lg-6 col-md-6">
+                                                    <div class="name">
+                                                        <button type="button" class="primary-btn small fix-gr-bg copy-online-exam-link-btn"
+                                                                data-link="{{ $online_exam->shareUrl() }}">
+                                                            @lang('exam.exam_share_link_copy')
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="single-meta">
+                                            <div class="row">
+                                                <div class="col-lg-6 col-md-6">
+                                                    <div class="value text-left">
+                                                        @lang('exam.shuffle_enabled')
+                                                    </div>
+                                                </div>
+                                                <div class="col-lg-6 col-md-6">
+                                                    <div class="name">
+                                                        @if ($online_exam->shuffleEnabled())
+                                                            {{ __('exam.shuffle_times_value', ['count' => $online_exam->shuffleTimes()]) }}
+                                                        @else
+                                                            @lang('exam.shuffle_off')
+                                                        @endif
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                                 @php

@@ -53,7 +53,8 @@ class OnlineExamQuestionImporter
             return ['imported' => 0, 'errors' => $errors];
         }
 
-        $group = SmQuestionGroup::where('id', $groupId)
+        $group = SmQuestionGroup::withoutGlobalScopes()
+            ->where('id', $groupId)
             ->where('school_id', $exam->school_id)
             ->first();
         if (!$group) {
@@ -65,8 +66,8 @@ class OnlineExamQuestionImporter
 
         DB::transaction(function () use ($exam, $prepared, $groupId, $sectionId, &$imported) {
             $now = now();
-            $schoolId = Auth::user()->school_id;
-            $academicId = getAcademicId();
+            $schoolId = (int) ($exam->school_id ?: Auth::user()->school_id);
+            $academicId = (int) ($exam->academic_id ?: getAcademicId());
             $optionRows = [];
             $assignRows = [];
 
@@ -139,12 +140,21 @@ class OnlineExamQuestionImporter
             $row = [];
             foreach ($header as $index => $key) {
                 if ($key !== '') {
-                    $row[$key] = isset($raw[$index]) ? trim((string) $raw[$index]) : '';
+                    $row[$key] = array_key_exists($index, $raw) ? $this->cell($raw[$index]) : '';
                 }
             }
             $rows[] = $row;
         }
         return $rows;
+    }
+
+    private function cell($value): string
+    {
+        if (is_bool($value)) {
+            return $value ? 'TRUE' : 'FALSE';
+        }
+
+        return trim((string) $value);
     }
 
     private function header(string $value): string

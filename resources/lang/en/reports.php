@@ -43,6 +43,7 @@ return [
     'relation_with_guardian'=>'Relation With Guardian',
     'class_report'=> 'Class Report',
     'merit_list_report'=> 'Merit List Report',
+    'merit_list_roster'=> 'Merit List (Roaster)',
     'online_exam_report'=> 'Online Exam Report',
     'mark_sheet_report'=> 'Mark Sheet Report',
     'subjects_list'=>'Student List',

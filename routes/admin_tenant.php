@@ -138,6 +138,16 @@ Route::group(['middleware' => ['XSS', 'subscriptionAccessUrl']], function  (){
             Route::get('audit', 'Admin\City\CityDashboardController@auditLog')->name('city.audit')->middleware('userRolePermission:city.audit');
             Route::post('enter-school/{schoolId}', 'Admin\City\CityDashboardController@enterSchool')->name('city.enter-school')->middleware('userRolePermission:city.enter-school');
             Route::get('exit-school', 'Admin\City\CityDashboardController@exitSchool')->name('city.exit-school');
+            Route::get('online-exam', 'Admin\City\CityOnlineExamController@index')->name('city.online-exam');
+            Route::get('online-exam/create', 'Admin\City\CityOnlineExamController@create')->name('city.online-exam.create');
+            Route::post('online-exam', 'Admin\City\CityOnlineExamController@store')->name('city.online-exam.store');
+            Route::get('online-exam/template', 'Admin\City\CityOnlineExamController@template')->name('city.online-exam.template');
+            Route::get('online-exam/schools/{schoolId}/classes', 'Admin\City\CityOnlineExamController@classes')->name('city.online-exam.classes')->where('schoolId', '[0-9]+');
+            Route::get('online-exam/schools/{schoolId}/classes/{classId}/subjects', 'Admin\City\CityOnlineExamController@subjects')->name('city.online-exam.subjects')->where(['schoolId' => '[0-9]+', 'classId' => '[0-9]+']);
+            Route::get('online-exam/schools/{schoolId}/classes/{classId}/sections', 'Admin\City\CityOnlineExamController@sections')->name('city.online-exam.sections')->where(['schoolId' => '[0-9]+', 'classId' => '[0-9]+']);
+            Route::get('online-exam/{id}', 'Admin\City\CityOnlineExamController@show')->name('city.online-exam.show')->where('id', '[0-9]+');
+            Route::post('online-exam/{id}/import', 'Admin\City\CityOnlineExamController@import')->name('city.online-exam.import')->where('id', '[0-9]+');
+            Route::post('online-exam/{id}/publish', 'Admin\City\CityOnlineExamController@publish')->name('city.online-exam.publish')->where('id', '[0-9]+');
         });
 
 
@@ -898,6 +908,8 @@ Route::group(['middleware' => ['XSS', 'subscriptionAccessUrl']], function  (){
         Route::get('online-exam-result/{id}', ['as' => 'online_exam_result', 'uses' => 'Admin\OnlineExam\SmOnlineExamController@onlineExamResult'])->middleware('userRolePermission:online_exam_result');
 
         Route::get('online-exam-marking/{exam_id}/{s_id}', ['as' => 'online_exam_marking', 'uses' => 'Admin\OnlineExam\SmOnlineExamController@onlineExamMarking']);
+        Route::post('online-exam-attempt-unlock', ['as' => 'online_exam_attempt_unlock', 'uses' => 'Admin\OnlineExam\SmOnlineExamController@unlockOnlineExamAttempt']);
+        Route::post('online-exam-attempt-submit-locked', ['as' => 'online_exam_attempt_submit_locked', 'uses' => 'Admin\OnlineExam\SmOnlineExamController@submitLockedOnlineExamAttempt']);
         Route::post('online-exam-marks-store', ['as' => 'online_exam_marks_store', 'uses' => 'Admin\OnlineExam\SmOnlineExamController@onlineExamMarkingStore']);
 
         Route::get('online-exam-datatable', ['as' => 'online_exam_datatable', 'uses' => 'Admin\OnlineExam\SmOnlineExamController@onlineExamDatatable']);

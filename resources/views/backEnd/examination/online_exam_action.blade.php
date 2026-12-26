@@ -81,4 +81,8 @@
             </a>
         @endif
     @endif
+    <a href="javascript:void(0)" class="dropdown-item copy-online-exam-link-btn"
+       data-link="{{ $row->shareUrl() }}">
+        @lang('exam.exam_share_link_copy')
+    </a>
 </x-drop-down>

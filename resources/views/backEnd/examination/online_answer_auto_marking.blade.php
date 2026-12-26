@@ -28,6 +28,7 @@
                         </div>
                     </div>
                 </div>
+                @include('backEnd.examination.partials.online_exam_violation_log')
                 {{ Form::open(['class' => 'form-horizontal', 'files' => true, 'route' => 'online_exam_marks_store', 'method' => 'POST', 'enctype' => 'multipart/form-data']) }}
                 <input type="hidden" name="online_exam_id" value="{{@$take_online_exam->online_exam_id}}">
                 <input type="hidden" name="student_id" value="{{@$take_online_exam->student_id}}">

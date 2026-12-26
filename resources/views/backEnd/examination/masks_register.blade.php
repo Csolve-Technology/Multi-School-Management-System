@@ -3,6 +3,9 @@
 @section('title')
 @lang('exam.marks_register')
 @endsection
+@push('css')
+    @include('backEnd.examination.partials.marks_register_styles')
+@endpush
 @section('mainContent')
 <section class="sms-breadcrumb mb-20">
     <div class="container-fluid">
@@ -119,7 +122,7 @@
                                 </div>
                                 <div class="col-lg-3 mt-30-md" id="m_select_subject_section_div">
                                     <select class="primary_select form-control{{ $errors->has('section') ? ' is-invalid' : '' }} m_select_subject_section" id="m_select_subject_section" name="section">
-                                        <option data-display="@lang('common.select_section') " value=" ">@lang('common.select_section') </option>
+                                        <option data-display="@lang('common.select_section')" value="">@lang('common.select_section')</option>
                                     </select>
                                     <div class="pull-right loader loader_style" id="select_section_loader">
                                         <img class="loader_img_style" src="{{asset('public/backEnd/img/demo_wait.gif')}}" alt="loader">
@@ -157,7 +160,6 @@
                         <table class="table school-table-style" cellspacing="0" width="100%" >
                             <thead>
                                 <tr>
-                                    <th rowspan="2" >@lang('student.admission_no').</th>
                                     <th rowspan="2" >@lang('student.roll_no').</th>
                                     <th rowspan="2" >@lang('common.student')</th>
                                     <th colspan="{{@$number_of_exam_parts}}"> {{@$subjectName->subject_name}}</th>
@@ -173,9 +175,8 @@
                                 @php $colspan = 3; $counter = 0;  @endphp
                                 @foreach($students as $student)
                                 <tr>
-                                    <td>{{$student->student->admission_no}}</td>
                                     <td>{{@$student->roll_no}}</td>
-                                    <td>{{@$student->student->full_name}}</td>
+                                    <td>{{ optional($student->student)->displayFullName() }}</td>
                                     @php $entry_form_count=0; @endphp
                                     @foreach($marks_entry_form as $part)
                                     @php

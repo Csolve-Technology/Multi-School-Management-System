@@ -1268,6 +1268,7 @@
                                 {{-- @includeIf('university::exam.partials._exam_report') --}}
                                 @includeIf('university::exam.student_exam_tab')
                             @else
+                                @include('backEnd.studentInformation.inc._continuous_assessment')
                                 @foreach ($student_detail->studentRecords as $record)
                                     @php
                                         $today = date('Y-m-d H:i:s');

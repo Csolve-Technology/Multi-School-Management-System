@@ -30,6 +30,11 @@ Route::group(['middleware' => ['XSS', 'subdomain']], function () {
         Route::get('student-online-exam', ['as' => 'student_online_exam', 'uses' => 'Student\SmOnlineExamController@studentOnlineExam'])->middleware('userRolePermission:student_online_exam');
         Route::get('take-online-exam/{id}', ['as' => 'take_online_exam', 'uses' => 'Student\SmOnlineExamController@takeOnlineExam']);
         Route::post('student-online-exam-verify-code', ['as' => 'student_online_exam_verify_code', 'uses' => 'Student\SmOnlineExamController@verifyOnlineExamCode']);
+        Route::post('student-online-exam-heartbeat', ['as' => 'student_online_exam_heartbeat', 'uses' => 'Student\SmOnlineExamController@onlineExamHeartbeat']);
+        Route::post('student-online-exam-leave', ['as' => 'student_online_exam_leave', 'uses' => 'Student\SmOnlineExamController@onlineExamLeave']);
+        Route::post('student-online-exam-violation', ['as' => 'student_online_exam_violation', 'uses' => 'Student\SmOnlineExamController@onlineExamViolation']);
+        Route::post('student-online-exam-monitor-ready', ['as' => 'student_online_exam_monitor_ready', 'uses' => 'Student\SmOnlineExamController@onlineExamMonitorReady']);
+        Route::post('student-online-exam-expire', ['as' => 'student_online_exam_expire', 'uses' => 'Student\SmOnlineExamController@onlineExamExpire']);
         Route::post('student-online-exam-submit', ['as' => 'student_online_exam_submit', 'uses' => 'Student\SmOnlineExamController@studentOnlineExamSubmit']);
         Route::post('student_done_online_exam', ['as' => 'student_done_online_exam', 'uses' => 'Student\SmOnlineExamController@student_online_exam']);
         Route::GET('ajax-student-online-exam-submit', ['as' => 'ajax_student_online_exam_submit', 'uses' => 'Student\SmOnlineExamController@AjaxStudentOnlineExamSubmit']);

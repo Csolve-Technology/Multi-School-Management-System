@@ -4,11 +4,7 @@
 @endsection
 
 @push('css')
-    <style>
-        input.primary_input_field.marks_input {
-            min-width: 101px;
-        }
-    </style>
+    @include('backEnd.examination.partials.marks_register_styles')
 @endpush
 @section('mainContent')
     <section class="sms-breadcrumb mb-20">
@@ -142,8 +138,7 @@
                                     <select
                                         class="primary_select form-control{{ $errors->has('section') ? ' is-invalid' : '' }} m_select_subject_section"
                                         id="m_select_subject_section" name="section">
-                                        <option data-display="@lang('common.select_section') " value=" ">@lang('common.select_section')
-                                        </option>
+                                        <option data-display="@lang('common.select_section')" value="">@lang('common.select_section')</option>
                                     </select>
                                     <div class="pull-right loader loader_style" id="select_section_loader">
                                         <img class="loader_img_style" src="{{ asset('public/backEnd/img/demo_wait.gif') }}"
@@ -203,12 +198,10 @@
                                 <table class="table school-table-style" cellspacing="0" width="100%">
                                     <thead class="text-nowrap">
                                         <tr>
-                                            <th rowspan="2">@lang('student.admission_no').</th>
                                             <th rowspan="2">@lang('student.roll_no').</th>
                                             <th rowspan="2">@lang('common.student')</th>
                                             <th class="text-center" colspan="{{ $number_of_exam_parts + 1 }}">
                                                 {{ $subjectName->subject_name }}</th>
-                                            <th rowspan="2">@lang('exam.is_present')</th>
                                         </tr>
                                         <tr>
                                             @foreach ($marks_entry_form as $part)
@@ -254,10 +247,9 @@
                                                             name="markStore[{{ $record->student_record_id }}][absent_students]"
                                                             value="{{ $record->student_record_id }}">
                                                     @endif
-                                                    {{ $record->studentDetail->admission_no }}
+                                                    {{ $record->roll_no }}
                                                 </td>
-                                                <td>{{ $record->roll_no }}</td>
-                                                <td>{{ $record->studentDetail->full_name }}</td>
+                                                <td>{{ optional($record->studentDetail)->displayFullName() }}</td>
                                                 @php $entry_form_count=0; @endphp
                                                 @foreach ($marks_entry_form as $part)
                                                     @php $d = 5 + rand()%5;   @endphp
@@ -296,23 +288,11 @@
                                                             for="">@lang('teacher') @lang('remarks')</label>
                                                     </div>
                                                 </td>
-                                                <?php $is_absent_check = App\SmMarkStore::un_is_absent_check($record->student_id, $part->exam_term_id, $request, $part->subject_id, $record->student_record_id); ?>
-                                                <td>
-                                                    <div class="primary_input">
-                                                        @if (@$absent_check->attendance_type == 'P')
-                                                            <button class="primary-btn small fix-gr-bg"
-                                                                type="button">@lang('exam.present')</button>
-                                                        @else
-                                                            <button class="primary-btn small bg-danger text-white border-0"
-                                                                type="button">@lang('exam.absent')</button>
-                                                        @endif
-                                                    </div>
-                                                </td>
                                             </tr>
                                         @endforeach
                                         @if (userPermission('marks_register_create'))
                                             <tr>
-                                                <td colspan="{{ count($marks_entry_form) + 5 }}" class="text-center">
+                                                <td colspan="{{ count($marks_entry_form) + 3 }}" class="text-center">
                                                     <button type="submit" class="primary-btn fix-gr-bg mt-20 submit">
                                                         <span class="ti-check"></span>
                                                         @lang('exam.save_marks')
@@ -330,12 +310,13 @@
                     <div class="container-fluid p-0">
                         <div class="white-box mt-40">
                         <div class="row">
-                            <div class="col-lg-6 col-md-6">
+                            <div class="col-lg-12">
                                 <div class="main-title">
                                     <h3 class="mb-15">@lang('exam.add_marks') |
                                         <small>@lang('exam.exam'): {{ $search_info['exam_name'] }}, @lang('common.class'):
                                             {{ $search_info['class_name'] }}, @lang('common.section'):
-                                            {{ $search_info['section_name'] }}
+                                            {{ $search_info['section_name'] }}, @lang('exam.subject'):
+                                            {{ $search_info['subject_name'] ?? optional($subjectNames)->subject_name }}</small>
                                     </h3>
                                 </div>
                             </div>
@@ -349,133 +330,7 @@
 
                         <div class="row">
                             <div class="col-lg-12">
-                                <div class="table-responsive">
-                                    <table class="table school-table-style add-marks-register-table" cellspacing="0"
-                                        width="100%">
-                                        <thead class="text-nowrap">
-                                            <tr>
-                                                <th rowspan="2">@lang('student.admission_no').</th>
-                                                <th rowspan="2">@lang('student.roll_no').</th>
-                                                <th rowspan="2">@lang('common.class_Sec')</th>
-                                                <th rowspan="2">@lang('common.student')</th>
-                                                <th class="text-center" colspan="{{ $number_of_exam_parts + 1 }}">
-                                                    {{ $subjectNames->subject_name }}</th>
-                                                <th rowspan="2">@lang('exam.is_present')</th>
-                                            </tr>
-                                            <tr>
-                                                @foreach ($marks_entry_form as $part)
-                                                    <th>{{ $part->exam_title }} ( {{ $part->exam_mark }} ) </th>
-                                                @endforeach
-                                                <th>@lang('common.teacher') @lang('reports.remarks')</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            @php
-                                                $colspan = 3;
-                                                $counter = 0;
-                                            @endphp
-                                            @foreach ($students as $record)
-                                                @php
-                                                    $absent_check = App\SmMarksRegister::is_absent_check($exam_type->id, $class_id, $record->section_id, $subject_id, $record->student_id, $record->id);
-                                                @endphp
-                                                <tr>
-                                                    <td>
-                                                        <input type="hidden" name="markStore[{{ $record->id }}]"
-                                                            value="{{ $record->id }}">
-                                                        <input type="hidden"
-                                                            name="markStore[{{ $record->id }}][student]"
-                                                            value="{{ $record->student_id }}">
-                                                        <input type="hidden"
-                                                            name="markStore[{{ $record->id }}][class]"
-                                                            value="{{ $record->class_id }}">
-                                                        <input type="hidden"
-                                                            name="markStore[{{ $record->id }}][section]"
-                                                            value="{{ $record->section_id }}">
-                                                        <input type="hidden"
-                                                            name="markStore[{{ $record->id }}][roll_no]"
-                                                            value="{{ $record->roll_no }}">
-                                                        <input type="hidden"
-                                                            name="markStore[{{ $record->id }}][adimission_no]"
-                                                            value="{{ $record->studentDetail->admission_no }}">
-                                                        @if (@$absent_check->attendance_type != 'P' && !isSkip('exam_attendance'))
-                                                            <input type="hidden"
-                                                                name="markStore[{{ $record->id }}][absent_students]"
-                                                                value="{{ $record->id }}">
-                                                        @endif
-                                                        {{ $record->studentDetail->admission_no }}
-                                                    </td>
-                                                    <td>{{ $record->roll_no }}</td>
-                                                    <td>{{ $record->class->class_name . '(' . $record->section->section_name . ')' }}
-                                                    </td>
-                                                    <td>{{ $record->studentDetail->full_name }}</td>
-                                                    @php $entry_form_count=0; @endphp
-                                                    @foreach ($marks_entry_form as $part)
-                                                        @php $d = 5 + rand()%5;   @endphp
-                                                        <td>
-                                                            <div class="primary_input">
-                                                                <input type="hidden" name="exam_setup_ids[]"
-                                                                    value="{{ $part->id }}">
-                                                                <?php
-                                                                $search_mark = App\SmMarkStore::get_mark_by_part($record->student_id, $part->exam_term_id, $part->class_id, $part->section_id, $part->subject_id, $part->id, $record->id);
-                                                                ?>
-                                                                <input oninput="numberCheckWithDot(this); preventNegative(this)"
-                                                                    class="primary_input_field marks_input" type="number"
-                                                                    step="any" min="0"  max="{{ @$part->exam_mark }}"
-                                                                    name="markStore[{{ $record->id }}][marks][{{ $part->id }}]"
-                                                                    value="{{ !empty($search_mark) ? $search_mark : 0 }}"
-                                                                    {{ @($absent_check->attendance_type == 'A' || @$absent_check->attendance_type == '') && !isSkip('exam_attendance') ? 'readonly' : '' }}>
-
-                                                                <input class="primary_input_field" type="hidden"
-                                                                    name="markStore[{{ $record->id }}][exam_Sids][{{ $entry_form_count++ }}]"
-                                                                    value="{{ $part->id }}">
-
-                                                                <input type="hidden"
-                                                                    id="markStore[{{ $record->id }}][part_marks][{{ $part->id }}]"
-                                                                    name="part_marks" value="{{ $part->exam_mark }}">
-                                                            </div>
-                                                        </td>
-                                                    @endforeach
-                                                    <?php
-                                                    $teacher_remarks = App\SmMarkStore::teacher_remarks($record->student_id, $exam_type->id, $record->class_id, $record->section_id, $subject_id, $record->id);
-                                                    ?>
-                                                    <td>
-                                                        <div class="primary_input">
-                                                            <input class="primary_input_field" type="text"
-                                                                name="markStore[{{ $record->id }}][teacher_remarks]"
-                                                                value="{{ $teacher_remarks }}"
-                                                                {{ @($absent_check->attendance_type == 'A' || @$absent_check->attendance_type == '') && !isSkip('exam_attendance') ? 'readonly' : '' }}>
-                                                        </div>
-                                                    </td>
-                                                    <?php $is_absent_check = App\SmMarkStore::is_absent_check($record->student_id, $part->exam_term_id, $part->class_id, $part->section_id, $part->subject_id, $record->id); ?>
-                                                    <td>
-                                                        <div class="primary_input">
-                                                            @if (@$absent_check->attendance_type == 'P')
-                                                                <button class="primary-btn small fix-gr-bg"
-                                                                    type="button">@lang('exam.present')</button>
-                                                            @else
-                                                                <button
-                                                                    class="primary-btn small bg-danger text-white border-0"
-                                                                    type="button">@lang('exam.absent')</button>
-                                                            @endif
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            @endforeach
-                                            </tr>
-                                            @if (userPermission('marks_register_create'))
-                                                <tr>
-                                                    <td colspan="{{ count($marks_entry_form) + 5 }}"
-                                                        class="text-center">
-                                                        <button type="submit" class="primary-btn fix-gr-bg mt-20 submit">
-                                                            <span class="ti-check"></span>
-                                                            @lang('exam.save_marks')
-                                                        </button>
-                                                    </td>
-                                                </tr>
-                                            @endif
-                                        </tbody>
-                                    </table>
-                                </div>
+                                @include('backEnd.examination.partials.marks_register_entry')
                             </div>
                         </div>
                         </div>
@@ -488,6 +343,25 @@
             function preventNegative(input) {
                 if (input.value < 0) {
                     input.value = Math.abs(input.value);
+                }
+            }
+            function updateMarksRowTotal(input) {
+                preventNegative(input);
+                var row = input.closest('tr');
+                if (!row) {
+                    return;
+                }
+                var total = 0;
+                var entered = false;
+                row.querySelectorAll('.marks_input').forEach(function (field) {
+                    if (field.value !== '') {
+                        entered = true;
+                        total += parseFloat(field.value) || 0;
+                    }
+                });
+                var cell = row.querySelector('.marks-row-total');
+                if (cell) {
+                    cell.textContent = entered ? total : '-';
                 }
             }
         </script>

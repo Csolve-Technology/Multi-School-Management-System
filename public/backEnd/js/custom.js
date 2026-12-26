@@ -3075,30 +3075,20 @@
             // $("#marks_register_store").validate();
 
             $("form#marks_register_store").on("submit", function(event) {
-                var i = 0;
-                var j = 0;
-                $(".marks_input").each(function() {
-                    if (
-                        parseInt($(this).siblings("#part_marks").val()) <
-                        parseInt($(this).val())
-                    ) {
-                        i++;
+                var form = this;
+                var tooHigh = 0;
+                $(form).find(".marks_input").each(function() {
+                    var field = this;
+                    if (field.value === "") {
+                        field.value = "0";
                     }
-                    if ($(this).val() == "") {
-                        j++;
+                    var max = field.getAttribute("max");
+                    if (max !== null && max !== "" && parseFloat(field.value) > parseFloat(max)) {
+                        tooHigh++;
                     }
                 });
 
-                if (j > 0) {
-                    setTimeout(function() {
-                        toastr.error("Mark fields are required.!", "Error Alert", {
-                            timeOut: 5000,
-                        });
-                    }, 500);
-                    return false;
-                }
-
-                if (i > 0) {
+                if (tooHigh > 0) {
                     setTimeout(function() {
                         toastr.error(
                             "Obtained mark can not be higher than distributed mark.!",
@@ -3775,10 +3765,18 @@
         // If the count down is over, write some text
         if (distance < 0) {
             clearInterval(currentTime);
-            document.getElementById("countDownTimer").innerHTML =
-                "<span class='text-danger'>Exam submittion time expired</span>";
+            var timerNode = document.getElementById("countDownTimer");
+            if (timerNode) {
+                timerNode.innerHTML =
+                    "<span class='text-danger'>Exam submittion time expired</span>";
+            }
             var element = document.getElementById("online_take_exam_button");
-            element.setAttribute("type", "button");
+            if (element) {
+                element.setAttribute("type", "button");
+            }
+            if (typeof window.askOnlineExamExpire === "function") {
+                window.askOnlineExamExpire();
+            }
         }
     }, 1000);
 

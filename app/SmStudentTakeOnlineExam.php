@@ -27,4 +27,9 @@ class SmStudentTakeOnlineExam extends Model
     {
         return $this->belongsTo('App\SmOnlineExam', 'online_exam_id', 'id');
     }
+
+    public function violations()
+    {
+        return $this->hasMany(SmOnlineExamViolation::class, 'take_online_exam_id', 'id');
+    }
 }

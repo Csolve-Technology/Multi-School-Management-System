@@ -2,7 +2,36 @@
 @section('title')
 @lang('exam.take_online_exam')
 @endsection
+@push('css')
+    <link rel="stylesheet" href="{{ asset('public/backEnd/css/online_exam_security.css') }}">
+@endpush
 @section('mainContent')
+@php
+    $securityOn = isset($online_exam) && $online_exam->securityEnabled();
+    $resumeWarning = $securityOn ? session('online_exam_resume_warning_' . $online_exam->id) : null;
+    if ($securityOn) {
+        session()->forget('online_exam_resume_warning_' . $online_exam->id);
+    }
+@endphp
+@if ($securityOn)
+    <div class="container-fluid">
+        <div class="online-exam-monitor-bar">
+            <span>@lang('exam.exam_monitor_active')</span>
+            <span>@lang('exam.security_max_violations'): <strong id="online-exam-violation-count">{{ (int) ($exam_attempt->violation_count ?? 0) }}</strong> / {{ $online_exam->securityMaxViolations() }}</span>
+        </div>
+        <noscript>
+            <p class="text-danger">@lang('exam.exam_monitor_noscript')</p>
+        </noscript>
+    </div>
+    <div id="online-exam-warning-modal" class="online-exam-warning-modal" hidden>
+        <div class="online-exam-warning-card" role="dialog" aria-modal="true" aria-labelledby="online-exam-warning-title">
+            <h3 id="online-exam-warning-title">@lang('exam.exam_warning_title')</h3>
+            <p id="online-exam-warning-event"></p>
+            <p id="online-exam-warning-remaining"></p>
+            <button type="button" class="primary-btn fix-gr-bg" id="online-exam-warning-continue">@lang('exam.exam_warning_continue')</button>
+        </div>
+    </div>
+@endif
 <section class="sms-breadcrumb mb-20">
     <div class="container-fluid">
         <div class="row justify-content-between">
@@ -53,13 +82,13 @@
                                                     <p><strong>@lang('exam.instruction') : </strong>{{@$online_exam->instruction}}</p>
                                                 </div>
                                                 <div class="col-md-6">
-                                                    <p class="mb-2"><strong>@lang('exam.exam_has_to_be_submitted_within'): </strong>{{@$online_exam->date}} {{@$online_exam->end_time}}</p>
+                                                    <p class="mb-2"><strong>@lang('exam.exam_has_to_be_submitted_within'): </strong>{{ $exam_ends_at ?? ((@$online_exam->date).' '.@$online_exam->end_time) }}</p>
                                                 <p id="countDownTimer"></p>
                                                 </div>
                                             </div>
                                             <input type="hidden" id="count_date" value="{{@$online_exam->date}}">
                                             <input type="hidden" id="count_start_time" value="{{date('Y-m-d H:i:s', strtotime(@$online_exam->start_time))}}">
-                                            <input type="hidden" id="count_end_time" value="{{date('Y-m-d H:i:s', strtotime(@$online_exam->end_time))}}">
+                                            <input type="hidden" id="count_end_time" value="{{ $exam_ends_at ?? date('Y-m-d H:i:s', strtotime(@$online_exam->end_time)) }}">
                                         </td>
                                     </tr>
                                     @php $j=0; @endphp
@@ -77,7 +106,7 @@
 
                                     
                                     <tr>
-                                        <td width="80%" class="pt-5">
+                                        <td width="80%" class="pt-5 online-exam-question-text">
                                             {{++$j.'.'}} {{@$question->questionBank->question}}
                                             @if(@$question->questionBank->type == "MI")
                             
@@ -155,7 +184,7 @@
                                     @endforeach
                                     <tr>
                                         <td colspan="2" class="text-center pt-4">
-                                            <button class="primary-btn fix-gr-bg">
+                                            <button class="primary-btn fix-gr-bg" id="online_take_exam_button">
                                                 <span class="ti-check"></span>
                                                 @lang('exam.submit_exam')
                                             </button>
@@ -204,6 +233,9 @@
                         toastr.warning(result.message, result.title, {
                             timeOut: 5000
                         })
+                        if (result.redirect) {
+                            window.location.href = result.redirect;
+                        }
                     } else {
                         // toastr.success(result.message, result.title, {
                         //     timeOut: 5000
@@ -231,6 +263,9 @@
                         toastr.warning(result.message, result.title, {
                             timeOut: 5000
                         })
+                        if (result.redirect) {
+                            window.location.href = result.redirect;
+                        }
                     } else {
                         toastr.success(result.message, result.title, {
                             timeOut: 5000
@@ -241,6 +276,114 @@
     }
 
 </script>
+<script>
+    window.onlineExamExpiry = {
+        examId: {{ (int) $online_exam->id }},
+        expireUrl: @json(route('student_online_exam_expire'))
+    };
+    (function () {
+        var expiryPending = false;
+        var retryTimer = null;
 
+        function csrfToken() {
+            var meta = document.querySelector('meta[name="csrf-token"]');
+            return meta ? meta.getAttribute('content') : '';
+        }
 
+        function askExpire() {
+            if (expiryPending) {
+                return;
+            }
+            expiryPending = true;
+            var body = new URLSearchParams();
+            body.append('online_exam_id', window.onlineExamExpiry.examId);
+            body.append('_token', csrfToken());
+            fetch(window.onlineExamExpiry.expireUrl, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': csrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                },
+                body: body,
+                credentials: 'same-origin'
+            }).then(function (response) {
+                return response.json();
+            }).then(function (result) {
+                if (result && result.expired && result.redirect) {
+                    window.location.href = result.redirect;
+                    return;
+                }
+                window.clearTimeout(retryTimer);
+                retryTimer = window.setTimeout(function () {
+                    expiryPending = false;
+                    askExpire();
+                }, 5000);
+            }).catch(function () {
+                window.clearTimeout(retryTimer);
+                retryTimer = window.setTimeout(function () {
+                    expiryPending = false;
+                    askExpire();
+                }, 5000);
+            });
+        }
+
+        window.askOnlineExamExpire = askExpire;
+
+        var endInput = document.getElementById('count_end_time');
+        if (!endInput) {
+            return;
+        }
+        var endAt = new Date(endInput.value).getTime();
+        function watchDisplayTimer() {
+            if (!endAt || Date.now() < endAt) {
+                return;
+            }
+            askExpire();
+        }
+        window.setInterval(watchDisplayTimer, 1000);
+        watchDisplayTimer();
+    })();
+</script>
+@if (!empty($securityOn) && !empty($exam_attempt))
+<script>
+    window.onlineExamSecurity = {
+        enabled: true,
+        examId: {{ (int) $online_exam->id }},
+        attemptToken: @json($exam_attempt->attempt_token),
+        graceSeconds: {{ (int) $online_exam->securityFocusGraceSeconds() }},
+        countTab: {{ (int) ($online_exam->security_count_tab_hidden ?? 1) === 1 ? 'true' : 'false' }},
+        countFocus: {{ (int) ($online_exam->security_count_focus_lost ?? 1) === 1 ? 'true' : 'false' }},
+        countCopy: {{ (int) ($online_exam->security_count_copy_paste ?? 1) === 1 ? 'true' : 'false' }},
+        blockClipboard: {{ (int) ($online_exam->security_block_clipboard ?? 1) === 1 ? 'true' : 'false' }},
+        blockSelection: {{ (int) ($online_exam->security_block_selection ?? 1) === 1 ? 'true' : 'false' }},
+        heartbeatUrl: @json(route('student_online_exam_heartbeat')),
+        leaveUrl: @json(route('student_online_exam_leave')),
+        violationUrl: @json(route('student_online_exam_violation')),
+        readyUrl: @json(route('student_online_exam_monitor_ready')),
+        resumeWarning: @json($resumeWarning),
+        messages: {
+            leaveWarning: @json(__('exam.exam_leave_warning')),
+            violationRecorded: @json(__('exam.exam_violation_recorded')),
+            continueExam: @json(__('exam.exam_warning_continue')),
+            leaveExam: @json(__('exam.exam_warning_leave')),
+            submitted: @json(__('exam.exam_warning_submitted')),
+            locked: @json(__('exam.exam_warning_locked')),
+            remaining: @json(__('exam.exam_warning_remaining', ['count' => ':count'])),
+            monitorRequired: @json(__('exam.exam_monitor_required')),
+            events: {
+                tab_hidden: @json(__('exam.exam_event_tab_hidden')),
+                focus_lost: @json(__('exam.exam_event_focus_lost')),
+                copy: @json(__('exam.exam_event_copy')),
+                cut: @json(__('exam.exam_event_cut')),
+                paste: @json(__('exam.exam_event_paste')),
+                context_menu: @json(__('exam.exam_event_context_menu')),
+                page_leave: @json(__('exam.exam_event_page_leave')),
+                heartbeat_gap: @json(__('exam.exam_event_heartbeat_gap'))
+            }
+        }
+    };
+</script>
+<script src="{{ asset('public/backEnd/js/online_exam_security.js') }}"></script>
+@endif
     @endpush

@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Auth;
 use App\SmStudentTakeOnlnExQuesOption;
 use App\OnlineExamStudentAnswerMarking;
 use App\SmStudentTakeOnlineExamQuestion;
+use App\Services\OnlineExamAttemptService;
 use Modules\University\Entities\UnAssignSubject;
 
 class SmOnlineExamController extends Controller
@@ -139,12 +140,46 @@ class SmOnlineExamController extends Controller
                 return redirect()->route('student_online_exam');
             }
 
+            $student = Auth::user()->student;
+            if (!$student) {
+                Toastr::error(__('exam.exam_not_available'), 'Failed');
+                return redirect()->route('student_online_exam');
+            }
+
+            $attemptService = app(OnlineExamAttemptService::class);
+            $existingAttempt = $attemptService->findAttempt((int) $online_exam->id, (int) $student->id);
+            if ($attemptService->submitIfExpired($online_exam, $existingAttempt)) {
+                Toastr::warning(__('exam.exam_time_finished'), 'Failed');
+                $existingAttempt->refresh();
+                return redirect()->to($attemptService->closeRedirect($online_exam, $existingAttempt));
+            }
+
+            $blockReason = $attemptService->entryBlockReason($online_exam, $student);
+            if ($blockReason) {
+                Toastr::warning($blockReason, 'Failed');
+                $existingAttempt = $attemptService->findAttempt((int) $online_exam->id, (int) $student->id);
+                if ($existingAttempt && !$attemptService->attemptIsOpen($existingAttempt)) {
+                    return redirect()->to($attemptService->closeRedirect($online_exam, $existingAttempt));
+                }
+                return redirect()->route('student_online_exam');
+            }
+
+            $exam_attempt = $attemptService->startOrResume($online_exam, $student);
+            if (!$attemptService->attemptIsOpen($exam_attempt)) {
+                Toastr::warning(__('exam.exam_closed_for_violations'), 'Failed');
+                return redirect()->to($attemptService->closeRedirect($online_exam, $exam_attempt));
+            }
+
             $assigned_questions = SmOnlineExamQuestionAssign::with('questionBank.questionMu')
             ->where('online_exam_id', $online_exam->id)
             ->where('academic_id', getAcademicId())->where('school_id', Auth::user()->school_id)
             ->orderByDesc('id')
-            ->get();
-            return view('backEnd.studentPanel.take_online_exam', compact('online_exam', 'assigned_questions'));
+            ->get()
+            ->unique('question_bank_id')
+            ->values();
+            $assigned_questions = $attemptService->orderAssignedQuestions($online_exam, $exam_attempt, $assigned_questions);
+            $exam_ends_at = $attemptService->examEndsAt($online_exam)->format('Y-m-d H:i:s');
+            return view('backEnd.studentPanel.take_online_exam', compact('online_exam', 'assigned_questions', 'exam_attempt', 'exam_ends_at'));
 
         } catch (\Exception $e) {
             Toastr::error('Operation Failed', 'Failed');
@@ -385,9 +420,21 @@ class SmOnlineExamController extends Controller
 
     function universityStudentOnlineExamSubmit($request){
         $student = Auth::user()->student;
-        $exam_status = SmStudentTakeOnlineExam::where('student_id', $student->id)->where('online_exam_id', $request->online_exam_id)->where('school_id', Auth::user()->school_id)->first();
+        $attemptService = app(OnlineExamAttemptService::class);
+        $exam_status = $attemptService->findAttempt((int) $request->online_exam_id, (int) $student->id);
         if (!empty($exam_status) &&  $exam_status->student_done == 1) {
             Toastr::warning('You are already participated this exam', 'Failed');
+            return redirect()->back();
+        }
+        $online_exam = SmOnlineExam::findOrFail($request->online_exam_id);
+        if ($attemptService->submitIfExpired($online_exam, $exam_status)) {
+            $exam_status->refresh();
+            Toastr::warning(__('exam.exam_time_finished'), 'Failed');
+            return redirect()->to($attemptService->closeRedirect($online_exam, $exam_status));
+        }
+        $blockReason = $attemptService->answerBlockReason($online_exam, $student, $exam_status);
+        if ($blockReason) {
+            Toastr::warning($blockReason, 'Failed');
             return redirect()->back();
         }
         DB::beginTransaction();
@@ -396,7 +443,7 @@ class SmOnlineExamController extends Controller
             $online_exam = SmOnlineExam::findOrFail($request->online_exam_id);
             
             $record_id = $student->studentRecord->id;
-            $take_online_exam = new SmStudentTakeOnlineExam();
+            $take_online_exam = $exam_status ?: new SmStudentTakeOnlineExam();
             $take_online_exam->online_exam_id = $request->online_exam_id;
             $take_online_exam->student_id = $student->id;
             $take_online_exam->record_id = $record_id ?? null;
@@ -404,7 +451,7 @@ class SmOnlineExamController extends Controller
             $take_online_exam->student_done = 1;
             $take_online_exam->school_id = Auth::user()->school_id;
             $take_online_exam->un_academic_id =  getAcademicId();
-            $take_online_exam->save();
+            $attemptService->markSubmitted($take_online_exam);
             $take_online_exam->toArray();
             $question_types = [];
             foreach ($request->question_ids as $key => $question_id) {
@@ -485,7 +532,8 @@ class SmOnlineExamController extends Controller
             }
             DB::commit();
             Toastr::success('Operation successful', 'Success');
-            return redirect('student-online-exam');
+            $take_online_exam->refresh();
+            return redirect()->to($attemptService->closeRedirect($online_exam, $take_online_exam));
         } catch (\Exception $e) {
             DB::rollBack();
         }
@@ -498,9 +546,24 @@ class SmOnlineExamController extends Controller
            return  $this->universityStudentOnlineExamSubmit($request);
         } else {
             $student = Auth::user()->student;
-            $exam_status = SmStudentTakeOnlineExam::where('student_id', $student->id)->where('online_exam_id', $request->online_exam_id)->where('school_id', Auth::user()->school_id)->first();
+            $attemptService = app(OnlineExamAttemptService::class);
+            $exam_status = $attemptService->findAttempt((int) $request->online_exam_id, (int) $student->id);
             if (@$exam_status->student_done == 1) {
                 Toastr::warning('You are already participated this exam', 'Failed');
+                return redirect()->back();
+            }
+            $online_exam = SmOnlineExam::findOrFail($request->online_exam_id);
+            if ($attemptService->submitIfExpired($online_exam, $exam_status)) {
+                $exam_status->refresh();
+                Toastr::warning(__('exam.exam_time_finished'), 'Failed');
+                return redirect()->to($attemptService->closeRedirect($online_exam, $exam_status));
+            }
+            $blockReason = $attemptService->answerBlockReason($online_exam, $student, $exam_status);
+            if ($blockReason) {
+                Toastr::warning($blockReason, 'Failed');
+                if ($exam_status && !$attemptService->attemptIsOpen($exam_status)) {
+                    return redirect()->to($attemptService->closeRedirect($online_exam, $exam_status));
+                }
                 return redirect()->back();
             }
             DB::beginTransaction();
@@ -511,7 +574,7 @@ class SmOnlineExamController extends Controller
                     ->where('class_id', $online_exam->class_id)
                     ->whereIn('section_id', $online_exam->sectionIds() ?: [0])
                     ->value('id');
-                $take_online_exam = new SmStudentTakeOnlineExam();
+                $take_online_exam = $exam_status ?: new SmStudentTakeOnlineExam();
                 $take_online_exam->online_exam_id = $request->online_exam_id;
                 $take_online_exam->student_id = $student->id;
                 $take_online_exam->record_id = $record_id ?? null;
@@ -519,7 +582,7 @@ class SmOnlineExamController extends Controller
                 $take_online_exam->school_id = Auth::user()->school_id;
                 $take_online_exam->academic_id =  getAcademicId();
                 $take_online_exam->student_done = 1;
-                $take_online_exam->save();
+                $attemptService->markSubmitted($take_online_exam);
                 $take_online_exam->toArray();
     
                 $question_types = [];
@@ -608,7 +671,12 @@ class SmOnlineExamController extends Controller
                 }
                 DB::commit();
                 Toastr::success('Operation successful', 'Success');
-                return redirect('student-online-exam');
+                $take_online_exam->refresh();
+                if ((int) $online_exam->auto_mark === 1 && (int) $take_online_exam->status !== 2) {
+                    $attemptService->submitFromSavedAnswers($online_exam, $take_online_exam);
+                    $take_online_exam->refresh();
+                }
+                return redirect()->to($attemptService->closeRedirect($online_exam, $take_online_exam));
             } catch (\Exception $e) {
                 DB::rollBack();
             }
@@ -626,15 +694,28 @@ class SmOnlineExamController extends Controller
         $online_exam = SmOnlineExam::find($request->online_exam_id);
         $question_info = SmQuestionBank::find($request->question_id);
         $student = Auth::user()->student;
-        $startTime = strtotime($online_exam->date . ' ' . $online_exam->start_time);
-        $endTime = strtotime($online_exam->date . ' ' . $online_exam->end_time);
-        $now = date('h:i:s');
-        $now =  strtotime("now");
+        $attemptService = app(OnlineExamAttemptService::class);
+        $take_exam = $student ? $attemptService->findAttempt((int) $request->online_exam_id, (int) $student->id) : null;
+        if ($online_exam && $student && $attemptService->submitIfExpired($online_exam, $take_exam)) {
+            $take_exam->refresh();
+            $msg['message'] = __('exam.exam_time_finished');
+            $msg['title'] = 'Warning';
+            $msg['type'] = 'warning';
+            $msg['redirect'] = $attemptService->closeRedirect($online_exam, $take_exam);
+            return response()->json($msg);
+        }
 
-        if ($now >= $endTime) {
-            $msg['message'] = "Exam Time Is Finish";
+        $blockReason = (!$online_exam || !$student)
+            ? __('exam.exam_not_available')
+            : $attemptService->answerBlockReason($online_exam, $student, $take_exam);
+
+        if ($blockReason) {
+            $msg['message'] = $blockReason;
             $msg['title'] = "Warning";
             $msg['type'] = "warning";
+            if ($take_exam && !$attemptService->attemptIsOpen($take_exam)) {
+                $msg['redirect'] = $attemptService->closeRedirect($online_exam, $take_exam);
+            }
         } else {
             $student = Auth::user()->student;
 
@@ -643,8 +724,6 @@ class SmOnlineExamController extends Controller
                 ->whereIn('section_id', $online_exam->sectionIds() ?: [0])
                 ->value('id');
           
-            $take_exam = SmStudentTakeOnlineExam::where('student_id', $student->id)
-                ->where('online_exam_id', $request->online_exam_id)->where('school_id', Auth::user()->school_id)->first();
             if (empty($take_exam)) {
                 $take_exam = new SmStudentTakeOnlineExam();
                 $take_exam->student_id = $student->id;
@@ -737,7 +816,9 @@ class SmOnlineExamController extends Controller
             ->where('online_exam_id', $online_exam->id)
             ->where('academic_id', getAcademicId())->where('school_id', Auth::user()->school_id)
             ->orderByDesc('id')
-            ->get();
+            ->get()
+            ->unique('question_bank_id')
+            ->values();
 
             return view('backEnd.studentPanel.view_online_question', compact('online_exam', 'assigned_questions'));
         } catch (\Exception $e) {
@@ -908,5 +989,141 @@ class SmOnlineExamController extends Controller
             Toastr::error('Operation Failed', 'Failed');
             return redirect()->back();
         }
+    }
+
+    public function onlineExamExpire(Request $request)
+    {
+        $request->validate([
+            'online_exam_id' => 'required|integer',
+        ]);
+
+        $student = Auth::user()->student;
+        $exam = SmOnlineExam::where('id', $request->online_exam_id)
+            ->where('school_id', Auth::user()->school_id)
+            ->first();
+        if (!$student || !$exam) {
+            return response()->json(['expired' => false], 403);
+        }
+
+        $service = app(OnlineExamAttemptService::class);
+        $attempt = $service->findAttempt((int) $exam->id, (int) $student->id);
+        if (!$service->examHasEnded($exam)) {
+            return response()->json(['expired' => false]);
+        }
+
+        if ($attempt && (int) $attempt->student_done !== 1) {
+            $service->submitIfExpired($exam, $attempt);
+            $attempt->refresh();
+        }
+
+        return response()->json([
+            'expired' => true,
+            'redirect' => $attempt ? $service->closeRedirect($exam, $attempt) : route('student_online_exam'),
+        ]);
+    }
+
+    public function onlineExamMonitorReady(Request $request)
+    {
+        return $this->onlineExamAttemptSignal($request, 'ready');
+    }
+
+    public function onlineExamHeartbeat(Request $request)
+    {
+        return $this->onlineExamAttemptSignal($request, 'heartbeat');
+    }
+
+    public function onlineExamLeave(Request $request)
+    {
+        return $this->onlineExamAttemptSignal($request, 'leave');
+    }
+
+    public function onlineExamViolation(Request $request)
+    {
+        $request->validate([
+            'online_exam_id' => 'required|integer',
+            'attempt_token' => 'required|string|max:64',
+            'event_type' => 'required|string|max:40',
+        ]);
+
+        $resolved = $this->resolveMonitoredAttempt($request);
+        if (!$resolved) {
+            return response()->json(['accepted' => false, 'counted' => false], 403);
+        }
+
+        [$exam, $attempt] = $resolved;
+        $service = app(OnlineExamAttemptService::class);
+        if ($service->submitIfExpired($exam, $attempt)) {
+            $attempt->refresh();
+            return response()->json([
+                'accepted' => false,
+                'counted' => false,
+                'expired' => true,
+                'redirect' => $service->closeRedirect($exam, $attempt),
+            ]);
+        }
+        $result = $service->recordViolation(
+            $exam,
+            $attempt,
+            (string) $request->attempt_token,
+            (string) $request->event_type,
+            $request->input('details')
+        );
+
+        return response()->json($result, !empty($result['accepted']) ? 200 : 403);
+    }
+
+    private function onlineExamAttemptSignal(Request $request, string $signal)
+    {
+        $request->validate([
+            'online_exam_id' => 'required|integer',
+            'attempt_token' => 'required|string|max:64',
+        ]);
+
+        $resolved = $this->resolveMonitoredAttempt($request);
+        if (!$resolved) {
+            return response()->json(['ok' => false], 403);
+        }
+
+        [$exam, $attempt] = $resolved;
+        $service = app(OnlineExamAttemptService::class);
+        if ($service->submitIfExpired($exam, $attempt)) {
+            $attempt->refresh();
+            return response()->json([
+                'ok' => false,
+                'expired' => true,
+                'redirect' => $service->closeRedirect($exam, $attempt),
+            ]);
+        }
+        if ($signal === 'leave') {
+            $ok = $service->markLeft($attempt, (string) $request->attempt_token);
+        } elseif ($signal === 'ready') {
+            $ok = $service->markMonitorReady($attempt, (string) $request->attempt_token);
+        } else {
+            $ok = $service->heartbeat($attempt, (string) $request->attempt_token);
+        }
+
+        return response()->json(['ok' => $ok], $ok ? 200 : 403);
+    }
+
+    private function resolveMonitoredAttempt(Request $request): ?array
+    {
+        $student = Auth::user()->student;
+        if (!$student) {
+            return null;
+        }
+
+        $exam = SmOnlineExam::where('id', $request->online_exam_id)
+            ->where('school_id', Auth::user()->school_id)
+            ->first();
+        if (!$exam) {
+            return null;
+        }
+
+        $attempt = app(OnlineExamAttemptService::class)->findAttempt((int) $exam->id, (int) $student->id);
+        if (!$attempt) {
+            return null;
+        }
+
+        return [$exam, $attempt];
     }
 }

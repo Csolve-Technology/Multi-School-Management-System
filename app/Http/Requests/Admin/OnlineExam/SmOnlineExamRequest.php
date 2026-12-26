@@ -54,7 +54,10 @@ class SmOnlineExamRequest extends FormRequest
             ];
             $rules['section.*'] = 'required|integer';
         }
-        
+
+        $rules['security_max_violations'] = 'nullable|integer|min:1|max:20';
+        $rules['security_violation_action'] = 'nullable|in:submit,lock';
+        $rules['security_focus_grace_seconds'] = 'nullable|integer|min:0|max:30';
 
         return $rules;
     }

@@ -1,0 +1,116 @@
+<?php
+
+namespace App\Http\Controllers\Admin\City;
+
+use App\CityOnlineExam;
+use App\Http\Controllers\Controller;
+use App\Services\CityOnlineExamService;
+use App\Services\OnlineExamQuestionImporter;
+use Brian2694\Toastr\Facades\Toastr;
+use Illuminate\Http\Request;
+
+class CityOnlineExamController extends Controller
+{
+    public function index()
+    {
+        $exams = CityOnlineExam::with('targets.school')->orderByDesc('id')->get();
+
+        return view('backEnd.city.online_exam.index', compact('exams'));
+    }
+
+    public function create(CityOnlineExamService $service)
+    {
+        $schools = $service->citySchools();
+
+        return view('backEnd.city.online_exam.create', compact('schools'));
+    }
+
+    public function store(Request $request, CityOnlineExamService $service)
+    {
+        $request->validate([
+            'title' => 'required|string|max:191',
+            'date' => 'required',
+            'start_time' => 'required',
+            'end_time' => 'required',
+            'percentage' => 'required',
+            'school_ids' => 'required|array|min:1',
+            'school_ids.*' => 'integer',
+        ]);
+
+        try {
+            $exam = $service->createFromRequest($request);
+            Toastr::success(__('exam.city_online_exam_created'), 'Success');
+
+            return redirect()->route('city.online-exam.show', $exam->id);
+        } catch (\InvalidArgumentException $e) {
+            Toastr::error($e->getMessage(), 'Failed');
+
+            return redirect()->back()->withInput();
+        } catch (\Exception $e) {
+            Toastr::error('Operation Failed', 'Failed');
+
+            return redirect()->back()->withInput();
+        }
+    }
+
+    public function show($id, CityOnlineExamService $service)
+    {
+        $exam = CityOnlineExam::with('targets.school')->findOrFail($id);
+        $targets = $exam->targets->map(function ($target) use ($service) {
+            $target->school_exam = $service->schoolExam($target);
+
+            return $target;
+        });
+
+        return view('backEnd.city.online_exam.show', compact('exam', 'targets'));
+    }
+
+    public function classes($schoolId, CityOnlineExamService $service)
+    {
+        return response()->json($service->classesForSchool((int) $schoolId));
+    }
+
+    public function subjects($schoolId, $classId, CityOnlineExamService $service)
+    {
+        return response()->json($service->subjectsForClass((int) $schoolId, (int) $classId));
+    }
+
+    public function sections($schoolId, $classId, CityOnlineExamService $service)
+    {
+        return response()->json($service->sectionsForClass((int) $schoolId, (int) $classId));
+    }
+
+    public function import(Request $request, $id, CityOnlineExamService $service, OnlineExamQuestionImporter $importer)
+    {
+        $request->validate([
+            'question_file' => 'required|file|max:4096',
+        ]);
+
+        $exam = CityOnlineExam::with('targets.school')->findOrFail($id);
+        $result = $service->importQuestions($exam, $request->file('question_file'), $importer);
+        if ($result['errors'] !== []) {
+            return redirect()->back()->with('import_errors', $result['errors']);
+        }
+
+        Toastr::success($result['imported'] . ' question(s) imported for each selected school.', 'Success');
+
+        return redirect()->back();
+    }
+
+    public function publish($id, CityOnlineExamService $service)
+    {
+        $exam = CityOnlineExam::with('targets')->findOrFail($id);
+        $service->publish($exam);
+        Toastr::success('Operation successful', 'Success');
+
+        return redirect()->route('city.online-exam.show', $exam->id);
+    }
+
+    public function template()
+    {
+        $path = base_path('online_exam_question_import_template.xlsx');
+        abort_unless(is_file($path), 404);
+
+        return response()->download($path, 'online_exam_question_import_template.xlsx');
+    }
+}

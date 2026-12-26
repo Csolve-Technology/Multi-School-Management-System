@@ -43,7 +43,7 @@
                 @endif
             @endif
             <div class="row">
-                <div class="col-lg-3">
+                <div class="col-lg-4">
                     <div class="row">
                         <div class="col-lg-12">
                             @if (isset($online_exam))
@@ -335,6 +335,7 @@
                                             </div>
                                         </div>
                                     </div>
+                                    @include('backEnd.examination.partials.online_exam_security_settings', ['online_exam' => $online_exam ?? null])
                                     @php
                                         $tooltip = '';
                                         if (userPermission('online-exam-store')) {
@@ -363,7 +364,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-lg-9">
+                <div class="col-lg-8">
                     <div class="white-box">
                         <div class="row">
                             <div class="col-lg-4 no-gutters">

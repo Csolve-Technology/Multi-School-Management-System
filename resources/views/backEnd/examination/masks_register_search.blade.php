@@ -4,12 +4,7 @@
 @endsection
 
 @push('css')
-
-<style>
-    table thead th{
-        white-space: nowrap;
-    }
-</style>
+    @include('backEnd.examination.partials.marks_register_styles')
 @endpush
 @section('mainContent')
     <section class="sms-breadcrumb mb-20">
@@ -113,99 +108,27 @@
         </div>
     </section>
 
-    @if(isset($students))
-
+    @if(isset($students) && isset($mark_rows))
         <section class="mt-20">
             <div class="container-fluid p-0">
-
-                {{ Form::open(['class' => 'form-horizontal', 'files' => true, 'route' => 'marks_register_store', 'method' => 'POST', 'enctype' => 'multipart/form-data', 'id' => 'marks_register_store']) }}
-
-
-                <input type="hidden" name="exam_id" value="{{@$exam_id}}">
-                <input type="hidden" name="class_id" value="{{@$class_id}}">
-                <input type="hidden" name="section_id" value="{{@$section_id}}">
-                <input type="hidden" name="subject_id" value="{{@$subject_id}}">
-
                 <div class="row">
                     <div class="col-lg-12">
                         <div class="white-box mt-20">
-                            <div class="row">
-                                <div class="col-lg-6 col-md-6">
-                                    <div class="main-title">
-                                        <h3 class="mb-15">@lang('exam.marks_register')</h3>
-                                    </div>
-                                </div>
+                            <div class="main-title">
+                                <h3 class="mb-15">
+                                    @lang('exam.marks_register') |
+                                    <small>@lang('exam.exam'): {{ $search_info['exam_name'] ?? '' }},
+                                        @lang('common.class'): {{ $search_info['class_name'] ?? '' }},
+                                        @lang('common.section'): {{ $search_info['section_name'] ?? '' }},
+                                        @lang('exam.subject'): {{ $search_info['subject_name'] ?? optional($subjectNames)->subject_name }}</small>
+                                </h3>
                             </div>
-                            <div class="table-responsive">
-                            <table id="default_table_searching" class="table" cellspacing="0" width="100%" >
-                                <thead>
-                                <tr>
-                                    <th rowspan="2" >@lang('student.admission_no').</th>
-                                    <th rowspan="2" >@lang('student.roll_no').</th>
-                                    <th rowspan="2" >@lang('common.student')</th>
-                                    <th rowspan="2" >@lang('common.class_Sec')</th>
-                                    <th colspan="{{@$number_of_exam_parts}}"> {{@$subjectNames->subject_name}}</th>
-                                    <th rowspan="2">@lang('exam.is_present')</th>
-                                </tr>
-                                <tr>
-                                    @foreach($marks_entry_form as $part)
-                                        <th>{{@$part->exam_title}} ( {{@$part->exam_mark}} ) </th>
-                                    @endforeach
-                                </tr>
-                                </thead>
-                                <tbody>
-                                @php $colspan = 3; $counter = 0;  @endphp
-                                @foreach($students as $student)
-                                    <tr>
-                                        <td>{{$student->studentDetail->admission_no}}
-                                            <input type="hidden" name="student_ids[]" value="{{@$student->id}}">
-                                            <input type="hidden" name="student_rolls[{{$student->id}}]" value="{{@$student->roll_no}}">
-                                            <input type="hidden" name="student_admissions[{{@$student->id}}]" value="{{@$student->admission_no}}">
-                                        </td>
-                                        <td>{{@$student->roll_no}}</td>
-                                        <td>{{@$student->studentDetail->full_name}}</td>
-                                        <td>{{$student->class->class_name.'('.$student->section->section_name .')' }}</td>
-                                        @php $entry_form_count=0; @endphp
-                                        @foreach($marks_entry_form as $part)
-                                            <?php
-
-                                            $search_mark = App\SmMarkStore::get_mark_by_part($student->student->id, $exam_type_id, $class_id, $student->section_id, $subject_id, $part->id, $student->id);
-                                            $is_absent = App\SmMarkStore::get_mark_by_part($student->student->id, $exam_type_id, $class_id, $section_id, $subject_id, $part->id, $student->id);
-
-                                            ?>
-                                            <td>
-                                                <div class="primary_input mt-10">
-                                                    <p>{{@$search_mark}}</p>
-                                                </div>
-                                            </td>
-                                        @endforeach
-                                        <?php
-
-                                        $is_absent_check = App\SmMarksRegister::is_absent_check($part->exam_term_id, $part->class_id, $part->section_id, $part->subject_id,$student->student_id, $student->id);
-                                        ?>
-                                        <td>
-                                            <div class="primary_input">
-                                                @if(@$is_absent_check->attendance_type == 'P')
-                                                    <button class="primary-btn small fix-gr-bg" type="button">@lang('exam.present')</button>
-                                                @else
-                                                    <button class="primary-btn small bg-danger text-white border-0" type="button">@lang('exam.absent')</button>
-                                                @endif
-                                            </div>
-
-                                        </td>
-
-                                    </tr>
-                                @endforeach
-                                </tbody>
-                            </table>
-                            </div>
-
+                            @include('backEnd.examination.partials.marks_register_result')
                         </div>
                     </div>
                 </div>
             </div>
         </section>
-
     @endif
 
 @endsection

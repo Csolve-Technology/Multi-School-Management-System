@@ -73,6 +73,9 @@
                                                     href="{{ route('online_exam_marking', [@$online_exam_question->id, @$student->student_id]) }}">
                                                     @lang('exam.view_answer_marking')
                                                 </a>
+                                                @if (in_array(@$student->student_id, @$locked_students ?? []))
+                                                    <span class="badge badge-danger ml-10">@lang('exam.exam_attempt_locked_short')</span>
+                                                @endif
                                             @else
                                                 <a class="primary-btn small bg-warning text-white border-0" href="#">
                                                     @lang('student.absent')

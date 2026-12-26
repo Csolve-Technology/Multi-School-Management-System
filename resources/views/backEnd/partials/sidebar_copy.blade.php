@@ -1444,7 +1444,7 @@
 
                                 @if (userPermission(388) && menuStatus(388))
                                     <li data-position="{{ menuPosition(388) }}">
-                                        <a href="{{ route('merit_list_report') }}">@lang('reports.merit_list_report')</a>
+                                        <a href="{{ route('merit_list_report') }}">@lang('reports.merit_list_roster')</a>
                                     </li>
                                 @endif
                                 {{-- @if (userPermission(583))
