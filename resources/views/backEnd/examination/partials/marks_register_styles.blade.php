@@ -33,6 +33,30 @@
         font-size: 11px;
         margin-top: 4px;
     }
+    .marks-bulk-box {
+        border: 1px solid #e4e8f3;
+        border-radius: 8px;
+        padding: 16px 18px;
+        margin-top: 18px;
+        background: #f8faff;
+    }
+    .marks-bulk-box h4 {
+        margin: 0 0 6px;
+        font-size: 16px;
+    }
+    .marks-bulk-box p {
+        margin: 0 0 12px;
+        color: #5d6580;
+    }
+    .marks-bulk-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+    }
+    .marks-bulk-actions input[type="file"] {
+        max-width: 280px;
+    }
     .marks-save-bar {
         position: sticky;
         bottom: 0;

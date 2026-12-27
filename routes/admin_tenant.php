@@ -825,6 +825,8 @@ Route::group(['middleware' => ['XSS', 'subscriptionAccessUrl']], function  (){
         Route::post('add-exam-routine-store', 'Admin\Examination\SmExamRoutineController@addExamRoutineStore')->name('add-exam-routine-store');
 
         Route::post('marks-register-create', ['as' => 'marks_register_create_search', 'uses' => 'Admin\Examination\SmExamMarkRegisterController@search']);
+        Route::post('marks-register-create/template', ['as' => 'marks_register_create_template', 'uses' => 'Admin\Examination\SmExamMarkRegisterController@downloadTemplate']);
+        Route::post('marks-register-create/upload', ['as' => 'marks_register_create_upload', 'uses' => 'Admin\Examination\SmExamMarkRegisterController@uploadTemplate']);
 
         Route::post('marks_register_store', ['as' => 'marks_register_store', 'uses' => 'Admin\Examination\SmExamMarkRegisterController@store']); 
 

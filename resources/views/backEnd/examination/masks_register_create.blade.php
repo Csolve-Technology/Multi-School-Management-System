@@ -160,6 +160,7 @@
                             </div>
                         </div>
                         {{ Form::close() }}
+                        @include('backEnd.examination.partials.marks_register_bulk')
 
                     </div>
                 </div>
@@ -345,6 +346,61 @@
                     input.value = Math.abs(input.value);
                 }
             }
+            function marksFilterValue(searchForm, name) {
+                var field = searchForm.querySelector('[name="' + name + '"]');
+                return field && field.value ? field.value : '';
+            }
+            function syncMarksBulkFilters() {
+                var searchForm = document.getElementById('search_student');
+                if (!searchForm) {
+                    return true;
+                }
+                var downloadForm = document.getElementById('marks_bulk_download_form');
+                var examValue = marksFilterValue(searchForm, 'exam');
+                var classValue = marksFilterValue(searchForm, 'class');
+                var sectionValue = marksFilterValue(searchForm, 'section');
+                var subjectValue = marksFilterValue(searchForm, 'subject');
+                var savedExam = downloadForm ? downloadForm.querySelector('[name="exam"]').value : '';
+                var savedClass = downloadForm ? downloadForm.querySelector('[name="class"]').value : '';
+                var savedSection = downloadForm ? downloadForm.querySelector('[name="section"]').value : '';
+                var savedSubject = downloadForm ? downloadForm.querySelector('[name="subject"]').value : '';
+                if (!examValue) {
+                    examValue = savedExam;
+                }
+                if (!classValue) {
+                    classValue = savedClass;
+                }
+                if (!subjectValue && examValue === savedExam && classValue === savedClass) {
+                    subjectValue = savedSubject;
+                }
+                if (!sectionValue && examValue === savedExam && classValue === savedClass && subjectValue === savedSubject) {
+                    sectionValue = savedSection;
+                }
+                if (!examValue || !classValue || !subjectValue) {
+                    if (window.toastr) {
+                        toastr.error('Select exam, class, and subject before using bulk upload.', 'Failed');
+                    }
+                    return false;
+                }
+                ['marks_bulk_download_form', 'marks_bulk_upload_form'].forEach(function (formId) {
+                    var form = document.getElementById(formId);
+                    if (!form) {
+                        return;
+                    }
+                    form.querySelector('[name="exam"]').value = examValue;
+                    form.querySelector('[name="class"]').value = classValue;
+                    form.querySelector('[name="section"]').value = sectionValue;
+                    form.querySelector('[name="subject"]').value = subjectValue;
+                });
+                return true;
+            }
+            document.addEventListener('submit', function (event) {
+                if (event.target && (event.target.id === 'marks_bulk_download_form' || event.target.id === 'marks_bulk_upload_form')) {
+                    if (!syncMarksBulkFilters()) {
+                        event.preventDefault();
+                    }
+                }
+            });
             function updateMarksRowTotal(input) {
                 preventNegative(input);
                 var row = input.closest('tr');

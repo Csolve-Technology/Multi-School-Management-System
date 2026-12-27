@@ -35,6 +35,7 @@ use Modules\University\Entities\UnSemesterLabel;
 use App\Http\Requests\Admin\Examination\AddMarkRequest;
 use Modules\University\Entities\UnSubjectAssignStudent;
 use App\Http\Controllers\Admin\StudentInfo\SmStudentReportController;
+use App\Services\MarksRegisterBulkService;
 use App\Services\MarksRegisterService;
 use Modules\University\Repositories\Interfaces\UnCommonRepositoryInterface;
 
@@ -187,6 +188,86 @@ class SmExamMarkRegisterController extends Controller
     }
 
     
+    public function downloadTemplate(Request $request)
+    {
+        try {
+            if (moduleStatusCheck('University')) {
+                Toastr::error('Bulk upload is not available for this exam setup.', 'Failed');
+                return redirect()->back();
+            }
+            if (!$request->exam || !$request->class || !$request->subject) {
+                Toastr::error('Select exam, class, and subject before downloading the template.', 'Failed');
+                return redirect()->back()->withInput();
+            }
+
+            $service = app(MarksRegisterService::class);
+            $result = app(MarksRegisterBulkService::class)->download(
+                (int) $request->exam,
+                (int) $request->class,
+                $service->sectionId($request->section),
+                (int) $request->subject
+            );
+
+            if (is_array($result) && !empty($result['error'])) {
+                Toastr::error($result['error'], 'Failed');
+                return redirect()->back()->withInput();
+            }
+
+            return $result;
+        } catch (\Exception $e) {
+            Toastr::error('The marks template could not be downloaded.', 'Failed');
+            return redirect()->back()->withInput();
+        }
+    }
+
+    public function uploadTemplate(Request $request)
+    {
+        try {
+            if (moduleStatusCheck('University')) {
+                Toastr::error('Bulk upload is not available for this exam setup.', 'Failed');
+                return redirect()->back();
+            }
+
+            $request->validate([
+                'exam' => 'required',
+                'class' => 'required',
+                'subject' => 'required',
+                'section' => 'nullable',
+                'marks_file' => 'required|file|max:5120',
+            ]);
+
+            $service = app(MarksRegisterService::class);
+            $result = app(MarksRegisterBulkService::class)->import(
+                $request->file('marks_file'),
+                (int) $request->exam,
+                (int) $request->class,
+                $service->sectionId($request->section),
+                (int) $request->subject
+            );
+
+            if (!empty($result['errors'])) {
+                Toastr::error('The uploaded marks file has invalid entries. No marks were saved.', 'Failed');
+                return redirect()->route('marks_register_create')
+                    ->withInput()
+                    ->with('marks_bulk_errors', $result['errors'])
+                    ->with('marks_register_reload', [
+                        'exam_id' => (int) $request->exam,
+                        'class_id' => (int) $request->class,
+                        'section_id' => $service->sectionId($request->section),
+                        'subject_id' => (int) $request->subject,
+                    ]);
+            }
+
+            Toastr::success($result['count'] . ' student mark records were saved.', 'Success');
+            return redirect()->route('marks_register_create')->with('marks_register_reload', $result['saved']);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            Toastr::error('The marks file could not be uploaded.', 'Failed');
+            return redirect()->back()->withInput();
+        }
+    }
+
     public function store(Request $request)
     {
         DB::beginTransaction();
