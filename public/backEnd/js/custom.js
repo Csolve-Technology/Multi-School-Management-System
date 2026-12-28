@@ -3737,8 +3737,12 @@
 
     // Update the count down every 1 second
     var currentTime = setInterval(function() {
+        var endInput = document.getElementById("count_end_time");
+        if (endInput && endInput.value) {
+            countEndTime = new Date(endInput.value).getTime();
+        }
         // Get todays date and time
-        var countStartTime = new Date().getTime();
+        var countStartTime = window.onlineExamServerNow ? window.onlineExamServerNow() : new Date().getTime();
 
         // Find the distance between now and the count down date
         var distance = countEndTime - countStartTime;

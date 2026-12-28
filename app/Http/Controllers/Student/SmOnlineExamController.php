@@ -796,11 +796,22 @@ class SmOnlineExamController extends Controller
             $time_zone_setup = SmGeneralSettings::join('sm_time_zones', 'sm_time_zones.id', '=', 'sm_general_settings.time_zone_id')
                 ->where('school_id', Auth::user()->school_id)->first();
 
-            $result_views = SmStudentTakeOnlineExam::where('active_status', 1)->where('status', 2)
+            $result_views = SmStudentTakeOnlineExam::with(['onlineExam.subject', 'onlineExam.assignQuestions.questionBank'])
+                ->where('active_status', 1)->where('status', 2)
                 ->where('academic_id', getAcademicId())
                 ->where('student_id', @Auth::user()->student->id)
                 ->where('school_id', Auth::user()->school_id)
-                ->get();
+                ->get()
+                ->sortByDesc(function ($result) {
+                    $exam = $result->onlineExam;
+                    if (!$exam) {
+                        return (string) $result->id;
+                    }
+                    $end = !empty($exam->end_date_time) ? $exam->end_date_time : trim($exam->date . ' ' . $exam->end_time);
+
+                    return $end . '-' . str_pad((string) $result->id, 10, '0', STR_PAD_LEFT);
+                })
+                ->values();
 
             return view('backEnd.studentPanel.student_view_result', compact('result_views', 'time_zone_setup'));
         } catch (\Exception $e) {
@@ -811,16 +822,12 @@ class SmOnlineExamController extends Controller
     public function viewOnlineExam($id)
     {
         try {
-            $online_exam = SmOnlineExam::with(['class', 'section', 'subject', 'examSections', 'assignQuestions.questionBank'])->find($id);
-            $assigned_questions = SmOnlineExamQuestionAssign::with('questionBank.questionMu')
-            ->where('online_exam_id', $online_exam->id)
-            ->where('academic_id', getAcademicId())->where('school_id', Auth::user()->school_id)
-            ->orderByDesc('id')
-            ->get()
-            ->unique('question_bank_id')
-            ->values();
+            $review = $this->studentExamReview((int) $id);
+            if (!$review) {
+                return redirect()->route('student_view_result');
+            }
 
-            return view('backEnd.studentPanel.view_online_question', compact('online_exam', 'assigned_questions'));
+            return view('backEnd.studentPanel.view_online_question', $review);
         } catch (\Exception $e) {
             Toastr::error('Operation Failed', 'Failed');
             return redirect()->back();
@@ -828,38 +835,62 @@ class SmOnlineExamController extends Controller
     }
 
     public function studentAnswerScript($exam_id, $s_id)
-    { 
+    {
         try {
-            
-            $assign_questions=SmOnlineExamQuestionAssign::where('online_exam_id', $exam_id)->get();
+            $student = Auth::user()->student;
+            if (!$student || (int) $s_id !== (int) $student->id) {
+                abort(403);
+            }
 
-            $take_online_exam = SmStudentTakeOnlineExam::where('online_exam_id', $exam_id)->where('student_id', $s_id)->where('school_id', Auth::user()->school_id)->first();
-           
-            $assigned_question_list=[];
-               $assigneds= SmOnlineExamQuestionAssign::where('online_exam_id', $exam_id)->select('question_bank_id')->get();
-               
-               foreach ($assigneds as $key => $value) {
-                    $assigned_question_list[]= $value->question_bank_id;
-               }
-            $answered_question_list=[];
-            $answereds=OnlineExamStudentAnswerMarking::where('online_exam_id', $exam_id)->where('student_id', $s_id)->select('question_id')->distinct()->get();
-               foreach ($answereds as $key => $value) {
-                $answered_question_list[]= $value->question_id;
-               }
-           $array_diff=array_diff($assigned_question_list,$answered_question_list);
+            $review = $this->studentExamReview((int) $exam_id);
+            if (!$review) {
+                return response(__('exam.exam_not_available'), 403);
+            }
 
-           $skipped_questions=[];
-           if ($array_diff!=null) {
-                $skipped_questions=SmOnlineExamQuestionAssign::whereIn('question_bank_id', array($array_diff))->get();
-           }
-        //    $skipped_questions=SmQuestionBank::whereIn('id', array($array_diff))->get();
-           
-    //  return $take_online_exam;
-            return view('backEnd.examination.online_answer_view_script_modal', compact('take_online_exam', 's_id','skipped_questions'));
+            return view('backEnd.examination.online_answer_view_script_modal', $review);
         } catch (\Exception $e) {
-            Toastr::error('Operation Failed', 'Failed');
-            return redirect()->back();
+            return response(__('exam.exam_not_available'), 403);
         }
+    }
+
+    private function studentExamReview(int $examId): ?array
+    {
+        $student = Auth::user()->student;
+        $attemptService = app(OnlineExamAttemptService::class);
+        $exam = SmOnlineExam::with(['class', 'section', 'subject', 'examSections'])
+            ->where('id', $examId)
+            ->where('school_id', Auth::user()->school_id)
+            ->first();
+
+        if (!$student || !$exam) {
+            Toastr::error(__('exam.exam_not_available'), 'Failed');
+            return null;
+        }
+
+        $attempt = $attemptService->findAttempt((int) $exam->id, (int) $student->id);
+        if (!$attempt) {
+            Toastr::error(__('exam.exam_not_available'), 'Failed');
+            return null;
+        }
+
+        if (!$attemptService->examHasEnded($exam)) {
+            Toastr::warning(__('exam.Wait_Till_Exam_Finish'), 'Failed');
+            return null;
+        }
+
+        $assigned_questions = $attemptService->reviewQuestions($exam, $attempt);
+        $student_answers = OnlineExamStudentAnswerMarking::where('online_exam_id', $exam->id)
+            ->where('student_id', $student->id)
+            ->get()
+            ->groupBy('question_id');
+
+        return [
+            'online_exam' => $exam,
+            'assigned_questions' => $assigned_questions,
+            'take_online_exam' => $attempt,
+            'student_answers' => $student_answers,
+            's_id' => $student->id,
+        ];
     }
 
     public function studentOnlineExamApi(Request $request, $id)
@@ -991,6 +1022,41 @@ class SmOnlineExamController extends Controller
         }
     }
 
+    public function onlineExamTimeSync(Request $request)
+    {
+        $request->validate([
+            'online_exam_id' => 'required|integer',
+            'attempt_token' => 'required|string|max:64',
+        ]);
+
+        $resolved = $this->resolveMonitoredAttempt($request);
+        if (!$resolved) {
+            return response()->json(['ok' => false], 403);
+        }
+
+        [$exam, $attempt] = $resolved;
+        $service = app(OnlineExamAttemptService::class);
+        if (!$service->tokenMatches($attempt, (string) $request->attempt_token) || !$service->attemptIsOpen($attempt)) {
+            return response()->json(['ok' => false], 403);
+        }
+        if ($service->submitIfExpired($exam, $attempt)) {
+            $attempt->refresh();
+            return response()->json([
+                'ok' => false,
+                'expired' => true,
+                'redirect' => $service->closeRedirect($exam, $attempt),
+            ]);
+        }
+
+        $exam->refresh();
+
+        return response()->json([
+            'ok' => true,
+            'ends_at' => $service->examEndsAt($exam)->format('Y-m-d H:i:s'),
+            'remaining_seconds' => app(\App\Services\OnlineExamTimeExtensionService::class)->remainingSeconds($exam),
+        ]);
+    }
+
     public function onlineExamExpire(Request $request)
     {
         $request->validate([
@@ -1008,7 +1074,12 @@ class SmOnlineExamController extends Controller
         $service = app(OnlineExamAttemptService::class);
         $attempt = $service->findAttempt((int) $exam->id, (int) $student->id);
         if (!$service->examHasEnded($exam)) {
-            return response()->json(['expired' => false]);
+            $exam->refresh();
+            return response()->json([
+                'expired' => false,
+                'ends_at' => $service->examEndsAt($exam)->format('Y-m-d H:i:s'),
+                'remaining_seconds' => app(\App\Services\OnlineExamTimeExtensionService::class)->remainingSeconds($exam),
+            ]);
         }
 
         if ($attempt && (int) $attempt->student_done !== 1) {

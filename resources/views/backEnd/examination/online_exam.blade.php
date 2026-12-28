@@ -431,6 +431,32 @@
 
     @include('backEnd.examination.partials.publish_exam_code_modal')
 
+    <div class="modal fade admin-query" id="onlineExamAddTimeModal">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h4 class="modal-title">@lang('exam.online_exam_add_time')</h4>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <form method="POST" id="onlineExamAddTimeForm">
+                    @csrf
+                    <div class="modal-body">
+                        <p id="onlineExamAddTimeTitle"></p>
+                        <p>@lang('exam.online_exam_add_time_hint')</p>
+                        <div class="primary_input">
+                            <label>@lang('exam.online_exam_add_minutes')</label>
+                            <input class="primary_input_field" type="number" name="minutes" min="1" max="120" value="15" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="primary-btn tr-bg" data-dismiss="modal">@lang('common.cancel')</button>
+                        <button type="submit" class="primary-btn fix-gr-bg">@lang('exam.online_exam_add_time')</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
 @endsection
 @include('backEnd.partials.data_table_js')
 @include('backEnd.partials.date_picker_css_js')
@@ -438,6 +464,12 @@
 @include('backEnd.partials.server_side_datatable')
 @push('script')
     <script>
+        $(document).on('click', '.online-exam-add-time-btn', function () {
+            var id = $(this).data('id');
+            $('#onlineExamAddTimeTitle').text($(this).data('title'));
+            $('#onlineExamAddTimeForm').attr('action', '{{ url('online-exam-add-time') }}/' + id);
+            $('#onlineExamAddTimeModal').modal('show');
+        });
         function examDelete(id) {
             var modal = $('#deleteOnlineExam');
             modal.find('input[name=online_exam_id]').val(id)

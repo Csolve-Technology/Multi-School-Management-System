@@ -88,7 +88,7 @@
                                                         <td>
                                                             @php
                                                                     $startTime = strtotime($online_exam->date . ' ' . $online_exam->start_time);
-                                                                    $endTime = strtotime($online_exam->date . ' ' . $online_exam->end_time);
+                                                                    $endTime = !empty($online_exam->end_date_time) ? strtotime($online_exam->end_date_time) : strtotime($online_exam->date . ' ' . $online_exam->end_time);
                                                                     $now = date('h:i:s');
                                                                     $now =  strtotime("now");
                                                                     // dump($submitted_answer);

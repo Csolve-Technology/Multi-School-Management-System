@@ -8,6 +8,7 @@
 @php
     $user = Auth::user()->student;
     date_default_timezone_set($time_zone_setup->time_zone);
+    $attemptService = app(\App\Services\OnlineExamAttemptService::class);
 @endphp
 <section class="sms-breadcrumb mb-20">
     <div class="container-fluid">
@@ -34,88 +35,74 @@
                             </div>
                         </div>
                     </div>
-    
+
                     <div class="row">
                         <div class="col-lg-12">
+                            @if ($result_views->isEmpty())
+                                <p class="mb-0">@lang('exam.no_online_exam_result')</p>
+                            @else
                             <x-table>
                             <table id="table_id" class="table" cellspacing="0" width="100%">
-    
-                                <thead> 
+
+                                <thead>
                                     <tr>
                                         <th>@lang('common.title')</th>
                                         <th>@lang('common.time')</th>
-                                        <th>@lang('exam.total_marks')</th>
-                                        <th>@lang('exam.obtained_marks') </th>
+                                        <th>@lang('exam.marks')</th>
                                         <th>@lang('reports.result')</th>
                                         <th>@lang('common.status')</th>
                                     </tr>
                                 </thead>
-    
+
                                 <tbody>
                                     @foreach($result_views as $result_view)
+                                        @php
+                                            $exam = $result_view->onlineExam;
+                                            $total_marks = 0;
+                                            if ($exam) {
+                                                foreach ($exam->assignQuestions as $assignQuestion) {
+                                                    $total_marks += (float) optional($assignQuestion->questionBank)->marks;
+                                                }
+                                            }
+                                            $obtained = $result_view->total_marks ?? 0;
+                                            $percent = $total_marks > 0 ? ($obtained * 100 / $total_marks) : 0;
+                                            $examEndsAt = $exam ? $attemptService->examEndsAt($exam) : null;
+                                            $sortStamp = $examEndsAt ? $examEndsAt->timestamp : 0;
+                                        @endphp
                                         <tr>
-                                            <td>{{$result_view->onlineExam !=""?@$result_view->onlineExam->title:""}}</td>
-                                            <td  data-sort="{{strtotime(@$result_view->onlineExam->date)}}" >
-                                                @if(!empty(@$result_view->onlineExam))
-                                               {{@$result_view->onlineExam->date != ""? dateConvert(@$result_view->onlineExam->date):''}}
-    
-    
-                                                 {{-- Time: {{@$result_view->onlineExam->start_time.' - '.@$result_view->onlineExam->end_time}} --}}
-                                                 <br> Time: {{date('h:i A', strtotime(@$result_view->onlineExam->start_time)).' - '.date('h:i A', strtotime(@$result_view->onlineExam->end_time))}}
+                                            <td>
+                                                {{ $exam ? $exam->title : '' }}
+                                                @if ($exam && $exam->subject)
+                                                    <br><small>{{ $exam->subject->subject_name }}</small>
                                                 @endif
                                             </td>
-                                            <td>
-                                                @php 
-                                                $total_marks = 0;
-                                                foreach($result_view->onlineExam->assignQuestions as $assignQuestion){
-                                                    @$total_marks = $total_marks + @$assignQuestion->questionBank->marks;
-                                                }
-                                                echo @$total_marks;
-                                                @endphp
+                                            <td data-order="{{ $sortStamp }}" data-sort="{{ $sortStamp }}">
+                                                @if ($exam)
+                                                    {{ $exam->date != '' ? dateConvert($exam->date) : '' }}
+                                                    <br>@lang('common.time'):
+                                                    {{ date('h:i A', strtotime($exam->start_time)) }}
+                                                    -
+                                                    {{ $examEndsAt ? $examEndsAt->format('h:i A') : date('h:i A', strtotime($exam->end_time)) }}
+                                                @endif
                                             </td>
-                                            <td>{{@$result_view->total_marks}}</td>
+                                            <td data-order="{{ $obtained }}" data-sort="{{ $obtained }}">{{ $obtained }}/{{ $total_marks }}</td>
+                                            <td>{{ $exam && $percent >= $exam->percentage ? __('exam.pass') : __('exam.fail') }}</td>
                                             <td>
-                                                @php
-                                                if($total_marks > 0){
-                                                    $result = @$result_view->total_marks * 100 / @$total_marks;
-                                                } else{
-                                                    $result = 0;
-                                                }
-                                                   
-                                                    if(@$result >= @$result_view->onlineExam->percentage){
-                                                        echo "Pass";  
-                                                    }else{
-                                                        echo "Fail";
-                                                    }
-                                                @endphp
-                                            </td>
-                                            <td>
-                                                 @php
-                                                    $startTime = strtotime($result_view->onlineExam->date . ' ' . $result_view->onlineExam->start_time);
-                                                    $endTime = strtotime($result_view->onlineExam->date . ' ' . $result_view->onlineExam->end_time);
-                                                    $now = date('h:i:s');
-                                                    $now =  strtotime("now");
-                                                @endphp
-    
                                                 <x-drop-down>
-    
-                                                        @if($now >= $endTime)
-                                                        <a class=" dropdown-item btn btn-success modalLink" data-modal-size="modal-lg" title="@lang('exam.answer_script')"  href="{{route('student_answer_script', [@$result_view->online_exam_id, @$result_view->student_id])}}" >@lang('exam.answer_script')</a>
-                                                        <a class="dropdown-item" href="{{route("student-online-exam-question-view", [$result_view->online_exam_id])}}">@lang('exam.view_question')</a>
-                                                        
-                                                        @else
-                                                            <span class=" dropdown-item">@lang('exam.Wait_Till_Exam_Finish')</span>
-                                                        @endif
-                                                       </div>
-                                                    </div>
+                                                    @if ($exam && $attemptService->examHasEnded($exam))
+                                                        <a class="dropdown-item modalLink" data-modal-size="modal-lg" title="@lang('exam.answer_script')" href="{{ route('student_answer_script', [$result_view->online_exam_id, $result_view->student_id]) }}">@lang('exam.answer_script')</a>
+                                                        <a class="dropdown-item" href="{{ route('student-online-exam-question-view', [$result_view->online_exam_id]) }}">@lang('exam.view_question')</a>
+                                                    @else
+                                                        <span class="dropdown-item">@lang('exam.Wait_Till_Exam_Finish')</span>
+                                                    @endif
                                                 </x-drop-down>
-                                                
                                             </td>
                                         </tr>
                                     @endforeach
                                 </tbody>
                             </table>
                         </x-table>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -124,6 +111,14 @@
     </div>
 </section>
 
-
 @endsection
 @include('backEnd.partials.data_table_js')
+@push('script')
+<script>
+    $(function () {
+        if (window.table) {
+            window.table.order([1, 'desc']).draw();
+        }
+    });
+</script>
+@endpush

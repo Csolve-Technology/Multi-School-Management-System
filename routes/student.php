@@ -35,6 +35,7 @@ Route::group(['middleware' => ['XSS', 'subdomain']], function () {
         Route::post('student-online-exam-violation', ['as' => 'student_online_exam_violation', 'uses' => 'Student\SmOnlineExamController@onlineExamViolation']);
         Route::post('student-online-exam-monitor-ready', ['as' => 'student_online_exam_monitor_ready', 'uses' => 'Student\SmOnlineExamController@onlineExamMonitorReady']);
         Route::post('student-online-exam-expire', ['as' => 'student_online_exam_expire', 'uses' => 'Student\SmOnlineExamController@onlineExamExpire']);
+        Route::post('student-online-exam-time-sync', ['as' => 'student_online_exam_time_sync', 'uses' => 'Student\SmOnlineExamController@onlineExamTimeSync']);
         Route::post('student-online-exam-submit', ['as' => 'student_online_exam_submit', 'uses' => 'Student\SmOnlineExamController@studentOnlineExamSubmit']);
         Route::post('student_done_online_exam', ['as' => 'student_done_online_exam', 'uses' => 'Student\SmOnlineExamController@student_online_exam']);
         Route::GET('ajax-student-online-exam-submit', ['as' => 'ajax_student_online_exam_submit', 'uses' => 'Student\SmOnlineExamController@AjaxStudentOnlineExamSubmit']);

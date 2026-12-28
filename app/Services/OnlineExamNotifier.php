@@ -356,8 +356,63 @@ class OnlineExamNotifier
         ]);
 
         dispatch(function () use ($file) {
-            \Artisan::call('online-exam:notify-outbound', ['payload' => $file]);
+            app(self::class)->sendQueuedOutbound($file);
         })->afterResponse();
+    }
+
+    public function sendQueuedOutbound(string $payloadPath): void
+    {
+        if (!is_file($payloadPath)) {
+            return;
+        }
+
+        $payload = json_decode((string) file_get_contents($payloadPath), true);
+        @unlink($payloadPath);
+
+        if (!is_array($payload) || empty($payload['school_id']) || empty($payload['event'])) {
+            Log::error('Online exam outbound notification payload is invalid.');
+            return;
+        }
+
+        $actor = null;
+        if (!empty($payload['actor_id'])) {
+            $actor = \App\Models\User::withoutGlobalScopes()->find($payload['actor_id']);
+        }
+        if (!$actor) {
+            $actor = \App\Models\User::withoutGlobalScopes()
+                ->where('school_id', $payload['school_id'])
+                ->where('role_id', 1)
+                ->orderBy('id')
+                ->first();
+        }
+        if (!$actor) {
+            Log::error('Online exam outbound notification skipped: school user not found', [
+                'school_id' => $payload['school_id'],
+            ]);
+            return;
+        }
+
+        // setUser keeps the current browser session intact. Auth::login() regenerates
+        // the session id after the response is sent, which logs the admin out.
+        Auth::setUser($actor);
+        if (!empty($payload['academic_id']) && app()->runningInConsole()) {
+            session(['sessionId' => (int) $payload['academic_id']]);
+        }
+
+        try {
+            $this->sendOutbound(
+                $payload['event'],
+                $payload['user_ids'] ?? [],
+                $payload['data'] ?? [],
+                $payload['roles'] ?? ['Student', 'Parent'],
+                $payload['channels'] ?? []
+            );
+        } catch (\Throwable $e) {
+            Log::error('Online exam outbound notification failed', [
+                'event' => $payload['event'],
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     private function spawnOutbound(string $file): bool
@@ -372,7 +427,7 @@ class OnlineExamNotifier
 
         try {
             if (strncasecmp(PHP_OS, 'WIN', 3) === 0) {
-                $handle = popen('start /B "" ' . $command, 'r');
+                $handle = popen('cmd /C start /B "" ' . $command . ' > NUL 2>&1', 'r');
                 if ($handle === false) {
                     return false;
                 }

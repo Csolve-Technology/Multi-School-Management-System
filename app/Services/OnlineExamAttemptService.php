@@ -8,9 +8,11 @@ use App\SmOnlineExam;
 use App\SmOnlineExamViolation;
 use App\SmStudent;
 use App\OnlineExamStudentAnswerMarking;
+use App\SmOnlineExamQuestionAssign;
 use App\SmStudentTakeOnlineExam;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -177,6 +179,19 @@ class OnlineExamAttemptService
         $this->rememberQuestionOrder($exam, $attempt->fresh());
 
         return $attempt->fresh();
+    }
+
+    public function reviewQuestions(SmOnlineExam $exam, ?SmStudentTakeOnlineExam $attempt)
+    {
+        $questions = SmOnlineExamQuestionAssign::with('questionBank.questionMu')
+            ->where('online_exam_id', $exam->id)
+            ->where('school_id', $exam->school_id)
+            ->orderByDesc('id')
+            ->get()
+            ->unique('question_bank_id')
+            ->values();
+
+        return $this->orderAssignedQuestions($exam, $attempt, $questions);
     }
 
     public function orderAssignedQuestions(SmOnlineExam $exam, ?SmStudentTakeOnlineExam $attempt, $questions)
@@ -365,29 +380,48 @@ class OnlineExamAttemptService
         if (!$attempt || (int) $attempt->student_done === 1) {
             return false;
         }
-        if (!$this->examHasEnded($exam)) {
-            return false;
-        }
 
-        $this->submitFromSavedAnswers($exam, $attempt);
-        $attempt->refresh();
+        return (bool) DB::transaction(function () use ($exam, $attempt) {
+            $lockedExam = SmOnlineExam::withoutGlobalScopes()
+                ->where('id', $exam->id)
+                ->lockForUpdate()
+                ->first();
+            if (!$lockedExam || !$this->examHasEnded($lockedExam)) {
+                return false;
+            }
 
-        return true;
+            $lockedAttempt = SmStudentTakeOnlineExam::where('id', $attempt->id)->lockForUpdate()->first();
+            if (!$lockedAttempt || (int) $lockedAttempt->student_done === 1) {
+                return false;
+            }
+
+            $this->submitFromSavedAnswers($lockedExam, $lockedAttempt);
+            $attempt->refresh();
+
+            return true;
+        });
     }
 
     public function submitExpiredAttempts(SmOnlineExam $exam): void
     {
-        if (!$this->examHasEnded($exam)) {
-            return;
-        }
+        DB::transaction(function () use ($exam) {
+            $lockedExam = SmOnlineExam::withoutGlobalScopes()
+                ->where('id', $exam->id)
+                ->lockForUpdate()
+                ->first();
+            if (!$lockedExam || !$this->examHasEnded($lockedExam)) {
+                return;
+            }
 
-        SmStudentTakeOnlineExam::where('online_exam_id', $exam->id)
-            ->where('school_id', $exam->school_id)
-            ->where('student_done', 0)
-            ->get()
-            ->each(function (SmStudentTakeOnlineExam $attempt) use ($exam) {
-                $this->submitFromSavedAnswers($exam, $attempt);
-            });
+            SmStudentTakeOnlineExam::where('online_exam_id', $lockedExam->id)
+                ->where('school_id', $lockedExam->school_id)
+                ->where('student_done', 0)
+                ->lockForUpdate()
+                ->get()
+                ->each(function (SmStudentTakeOnlineExam $attempt) use ($lockedExam) {
+                    $this->submitFromSavedAnswers($lockedExam, $attempt);
+                });
+        });
     }
 
     public function unlockAttempt(SmOnlineExam $exam, SmStudentTakeOnlineExam $attempt): bool

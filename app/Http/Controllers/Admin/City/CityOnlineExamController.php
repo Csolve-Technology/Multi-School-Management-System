@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin\City;
 use App\CityOnlineExam;
 use App\Http\Controllers\Controller;
 use App\Services\CityOnlineExamService;
+use App\Services\OnlineExamTimeExtensionService;
 use App\Services\OnlineExamQuestionImporter;
 use Brian2694\Toastr\Facades\Toastr;
 use Illuminate\Http\Request;
@@ -58,11 +59,21 @@ class CityOnlineExamController extends Controller
         $exam = CityOnlineExam::with('targets.school')->findOrFail($id);
         $targets = $exam->targets->map(function ($target) use ($service) {
             $target->school_exam = $service->schoolExam($target);
+            $target->class_name = optional(\App\SmClass::withoutGlobalScopes()->find($target->class_id))->class_name;
+            $target->subject_name = optional(\App\SmSubject::withoutGlobalScopes()->find($target->subject_id))->subject_name;
+            $sectionIds = json_decode((string) $target->section_ids, true) ?: [];
+            $target->section_names = \App\SmSection::withoutGlobalScopes()
+                ->whereIn('id', $sectionIds ?: [0])
+                ->orderBy('section_name')
+                ->pluck('section_name')
+                ->implode(', ');
 
             return $target;
         });
 
-        return view('backEnd.city.online_exam.show', compact('exam', 'targets'));
+        $canAddTime = app(OnlineExamTimeExtensionService::class)->canAddCityTime($exam);
+
+        return view('backEnd.city.online_exam.show', compact('exam', 'targets', 'canAddTime'));
     }
 
     public function classes($schoolId, CityOnlineExamService $service)
@@ -75,9 +86,11 @@ class CityOnlineExamController extends Controller
         return response()->json($service->subjectsForClass((int) $schoolId, (int) $classId));
     }
 
-    public function sections($schoolId, $classId, CityOnlineExamService $service)
+    public function sections(Request $request, $schoolId, $classId, CityOnlineExamService $service)
     {
-        return response()->json($service->sectionsForClass((int) $schoolId, (int) $classId));
+        $subjectId = (int) $request->query('subject_id');
+
+        return response()->json($service->sectionsForClass((int) $schoolId, (int) $classId, $subjectId ?: null));
     }
 
     public function import(Request $request, $id, CityOnlineExamService $service, OnlineExamQuestionImporter $importer)
@@ -102,6 +115,24 @@ class CityOnlineExamController extends Controller
         $exam = CityOnlineExam::with('targets')->findOrFail($id);
         $service->publish($exam);
         Toastr::success('Operation successful', 'Success');
+
+        return redirect()->route('city.online-exam.show', $exam->id);
+    }
+
+    public function addTime(Request $request, $id, OnlineExamTimeExtensionService $service)
+    {
+        $request->validate([
+            'minutes' => 'required|integer|min:1|max:120',
+        ]);
+
+        $exam = CityOnlineExam::findOrFail($id);
+        $result = $service->addCityTime($exam, (int) $request->minutes);
+        if (!empty($result['error'])) {
+            Toastr::error($result['error'], 'Failed');
+            return redirect()->back();
+        }
+
+        Toastr::success(__('exam.online_exam_time_added', ['minutes' => $result['minutes'], 'end' => $result['ends_at']]), 'Success');
 
         return redirect()->route('city.online-exam.show', $exam->id);
     }

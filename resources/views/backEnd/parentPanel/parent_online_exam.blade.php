@@ -92,7 +92,7 @@
 
                                                     <td>
                                                     @if( !empty( $submitted_answer))
-                                                        @if(@$submitted_answer->status == 1)
+                                                        @if(@$submitted_answer->student_done == 1)
                                                             <span class="btn primary-btn small  fix-gr-bg"
                                                                 style="background:green">@lang('exam.already_submitted')</span>
                                                             {{-- <span class="btn btn-success">Already Submitted</span> --}}
@@ -105,7 +105,7 @@
                                                     @php
                                                     // date_default_timezone_set("Asia/Dhaka");
                                                         $startTime = strtotime($online_exam->date . ' ' . $online_exam->start_time);
-                                                        $endTime = strtotime($online_exam->date . ' ' . $online_exam->end_time);
+                                                        $endTime = !empty($online_exam->end_date_time) ? strtotime($online_exam->end_date_time) : strtotime($online_exam->date . ' ' . $online_exam->end_time);
                                                         $now = date('h:i:s');
                                                         $now =  strtotime("now");
                                                     @endphp

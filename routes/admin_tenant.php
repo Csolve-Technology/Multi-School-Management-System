@@ -148,6 +148,7 @@ Route::group(['middleware' => ['XSS', 'subscriptionAccessUrl']], function  (){
             Route::get('online-exam/{id}', 'Admin\City\CityOnlineExamController@show')->name('city.online-exam.show')->where('id', '[0-9]+');
             Route::post('online-exam/{id}/import', 'Admin\City\CityOnlineExamController@import')->name('city.online-exam.import')->where('id', '[0-9]+');
             Route::post('online-exam/{id}/publish', 'Admin\City\CityOnlineExamController@publish')->name('city.online-exam.publish')->where('id', '[0-9]+');
+            Route::post('online-exam/{id}/add-time', 'Admin\City\CityOnlineExamController@addTime')->name('city.online-exam.add-time')->where('id', '[0-9]+');
         });
 
 
@@ -915,6 +916,7 @@ Route::group(['middleware' => ['XSS', 'subscriptionAccessUrl']], function  (){
         Route::post('online-exam-marks-store', ['as' => 'online_exam_marks_store', 'uses' => 'Admin\OnlineExam\SmOnlineExamController@onlineExamMarkingStore']);
 
         Route::get('online-exam-datatable', ['as' => 'online_exam_datatable', 'uses' => 'Admin\OnlineExam\SmOnlineExamController@onlineExamDatatable']);
+        Route::post('online-exam-add-time/{id}', ['as' => 'online_exam_add_time', 'uses' => 'Admin\OnlineExam\SmOnlineExamController@addOnlineExamTime'])->middleware('userRolePermission:online-exam-add-time');
 
         // Staff Hourly rate
         // Route::get('hourly-rate', 'SmHourlyRateController@index')->name('hourly-rate');

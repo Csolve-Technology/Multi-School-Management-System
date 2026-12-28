@@ -25,6 +25,15 @@
                         @lang('exam.shuffle_off')
                     @endif
                 </p>
+                @if (!empty($canAddTime))
+                    <form method="POST" action="{{ route('city.online-exam.add-time', $exam->id) }}" class="mb-20">
+                        @csrf
+                        <label>@lang('exam.online_exam_add_minutes')</label>
+                        <input class="primary_input_field" type="number" name="minutes" min="1" max="120" value="15" required>
+                        <button type="submit" class="primary-btn fix-gr-bg mt-10">@lang('exam.online_exam_add_time')</button>
+                        <p class="mt-10">@lang('exam.online_exam_add_time_hint')</p>
+                    </form>
+                @endif
                 @if ((int) $exam->status !== 1)
                     <form method="POST" action="{{ route('city.online-exam.publish', $exam->id) }}" class="mb-20">
                         @csrf
@@ -52,6 +61,8 @@
                         <tr>
                             <th>@lang('common.school')</th>
                             <th>@lang('common.class')</th>
+                            <th>@lang('common.subject')</th>
+                            <th>@lang('common.section')</th>
                             <th>@lang('exam.exam_code')</th>
                             <th>@lang('exam.exam_share_link')</th>
                             <th>@lang('common.status')</th>
@@ -61,7 +72,9 @@
                         @foreach ($targets as $target)
                             <tr>
                                 <td>{{ optional($target->school)->school_name }}</td>
-                                <td>{{ $target->class_id }}</td>
+                                <td>{{ $target->class_name ?: $target->class_id }}</td>
+                                <td>{{ $target->subject_name ?: $target->subject_id }}</td>
+                                <td>{{ $target->section_names ?: '-' }}</td>
                                 <td>{{ optional($target->school_exam)->exam_code ?: '-' }}</td>
                                 <td>
                                     @if (optional($target->school_exam)->share_token || optional($target->school_exam))

@@ -76,12 +76,15 @@ class CityOnlineExamService
             ->get(['id', 'subject_name']);
     }
 
-    public function sectionsForClass(int $schoolId, int $classId)
+    public function sectionsForClass(int $schoolId, int $classId, ?int $subjectId = null)
     {
         $academicId = $this->schoolAcademicId($schoolId);
         $sectionIds = SmAssignSubject::withoutGlobalScopes()
             ->where('school_id', $schoolId)
             ->where('class_id', $classId)
+            ->when($subjectId, function ($query) use ($subjectId) {
+                $query->where('subject_id', $subjectId);
+            })
             ->when($academicId, function ($query) use ($academicId) {
                 $query->where('academic_id', $academicId);
             })
@@ -211,7 +214,7 @@ class CityOnlineExamService
     private function validatedTargets(Request $request): array
     {
         $schoolIds = array_values(array_unique(array_filter(array_map('intval', (array) $request->input('school_ids', [])))));
-        $allowed = $this->citySchools()->pluck('id')->all();
+        $allowed = $this->citySchools()->pluck('id')->map(fn ($id) => (int) $id)->all();
         $targets = [];
 
         foreach ($schoolIds as $schoolId) {
@@ -226,7 +229,7 @@ class CityOnlineExamService
                 throw new \InvalidArgumentException('Choose a class and subject for each selected school.');
             }
 
-            $availableSections = $this->sectionsForClass($schoolId, $classId)->pluck('id')->map(fn ($id) => (int) $id)->all();
+            $availableSections = $this->sectionsForClass($schoolId, $classId, $subjectId)->pluck('id')->map(fn ($id) => (int) $id)->all();
             $sectionIds = array_values(array_intersect(
                 array_map('intval', (array) $request->input('section_ids.' . $schoolId, [])),
                 $availableSections

@@ -82,13 +82,14 @@
                                                     <p><strong>@lang('exam.instruction') : </strong>{{@$online_exam->instruction}}</p>
                                                 </div>
                                                 <div class="col-md-6">
-                                                    <p class="mb-2"><strong>@lang('exam.exam_has_to_be_submitted_within'): </strong>{{ $exam_ends_at ?? ((@$online_exam->date).' '.@$online_exam->end_time) }}</p>
+                                                    <p class="mb-2"><strong>@lang('exam.exam_has_to_be_submitted_within'): </strong><span class="online-exam-end-label">{{ $exam_ends_at ?? ((@$online_exam->date).' '.@$online_exam->end_time) }}</span></p>
                                                 <p id="countDownTimer"></p>
                                                 </div>
                                             </div>
                                             <input type="hidden" id="count_date" value="{{@$online_exam->date}}">
                                             <input type="hidden" id="count_start_time" value="{{date('Y-m-d H:i:s', strtotime(@$online_exam->start_time))}}">
                                             <input type="hidden" id="count_end_time" value="{{ $exam_ends_at ?? date('Y-m-d H:i:s', strtotime(@$online_exam->end_time)) }}">
+                                            <input type="hidden" id="online_exam_attempt_token" value="{{ $exam_attempt->attempt_token ?? '' }}">
                                         </td>
                                     </tr>
                                     @php $j=0; @endphp
@@ -314,6 +315,9 @@
                     window.location.href = result.redirect;
                     return;
                 }
+                if (result && result.ends_at && window.onlineExamApplyTime) {
+                    window.onlineExamApplyTime(result);
+                }
                 window.clearTimeout(retryTimer);
                 retryTimer = window.setTimeout(function () {
                     expiryPending = false;
@@ -335,12 +339,72 @@
             return;
         }
         var endAt = new Date(endInput.value).getTime();
+        var syncedAt = Date.now();
+        var remainingMs = null;
+        window.onlineExamServerNow = function () {
+            if (remainingMs === null) {
+                return Date.now();
+            }
+            return endAt - Math.max(0, remainingMs - (Date.now() - syncedAt));
+        };
+        window.onlineExamApplyTime = function (result) {
+            if (!result || !result.ends_at) {
+                return;
+            }
+            var previousEnd = endInput.value;
+            endInput.value = result.ends_at;
+            endAt = new Date(result.ends_at).getTime();
+            if (typeof result.remaining_seconds !== 'undefined') {
+                remainingMs = Math.max(0, parseInt(result.remaining_seconds, 10) || 0) * 1000;
+                syncedAt = Date.now();
+            }
+            var label = document.querySelector('.online-exam-end-label');
+            if (label) {
+                label.textContent = result.ends_at;
+            }
+            if (previousEnd && previousEnd !== result.ends_at && window.toastr) {
+                toastr.info(@json(__('exam.online_exam_time_extended', ['end' => ':end'])).replace(':end', result.ends_at));
+            }
+        };
         function watchDisplayTimer() {
-            if (!endAt || Date.now() < endAt) {
+            endAt = new Date(endInput.value).getTime();
+            var nowMs = window.onlineExamServerNow();
+            if (!endAt || nowMs < endAt) {
                 return;
             }
             askExpire();
         }
+        function syncExamTime() {
+            var tokenField = document.getElementById('online_exam_attempt_token');
+            var tokenInput = tokenField ? tokenField.value : '';
+            if (!tokenInput) {
+                return;
+            }
+            var body = new URLSearchParams();
+            body.append('online_exam_id', window.onlineExamExpiry.examId);
+            body.append('attempt_token', tokenInput);
+            body.append('_token', csrfToken());
+            fetch(@json(route('student_online_exam_time_sync')), {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': csrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                },
+                body: body,
+                credentials: 'same-origin'
+            }).then(function (response) {
+                return response.json();
+            }).then(function (result) {
+                if (result && result.expired && result.redirect) {
+                    window.location.href = result.redirect;
+                    return;
+                }
+                window.onlineExamApplyTime(result);
+            }).catch(function () {});
+        }
+        window.setInterval(syncExamTime, 10000);
+        syncExamTime();
         window.setInterval(watchDisplayTimer, 1000);
         watchDisplayTimer();
     })();

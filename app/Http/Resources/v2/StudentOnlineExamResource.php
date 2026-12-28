@@ -19,7 +19,7 @@ class StudentOnlineExamResource extends JsonResource
     {
         $totalDuration = $this->end_time != 'NULL' ? Carbon::parse($this->end_time)->diffinminutes(Carbon::parse($this->start_time)) : 0;
         $startTime = strtotime($this->date . ' ' . $this->start_time);
-        $endTime = strtotime($this->date . ' ' . $this->end_time);
+        $endTime = !empty($this->end_date_time) ? strtotime($this->end_date_time) : strtotime($this->date . ' ' . $this->end_time);
         $now = date('h:i:s');
         $now =  strtotime("now");
         $student = User::findOrFail($this->student_id)->student;

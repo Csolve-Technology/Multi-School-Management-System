@@ -3,6 +3,12 @@
     @lang('exam.city_online_exam')
 @endsection
 @section('mainContent')
+    <style>
+        .city-exam-school .ms-options-wrap,
+        .city-exam-school .ms-options-wrap > button {
+            width: 100%;
+        }
+    </style>
     <section class="sms-breadcrumb mb-20">
         <div class="container-fluid">
             <div class="row justify-content-between">
@@ -44,13 +50,13 @@
                         <div class="col-lg-3">
                             <div class="primary_input mb-20">
                                 <label class="primary_input_label" for="start_time">@lang('exam.start_time')</label>
-                                <input class="primary_input_field" type="time" name="start_time" id="start_time" value="{{ old('start_time') }}" required>
+                                <input class="primary_input_field" type="time" name="start_time" id="start_time" value="{{ old('start_time', date('H:i')) }}" required>
                             </div>
                         </div>
                         <div class="col-lg-3">
                             <div class="primary_input mb-20">
                                 <label class="primary_input_label" for="end_time">@lang('exam.end_time')</label>
-                                <input class="primary_input_field" type="time" name="end_time" id="end_time" value="{{ old('end_time') }}" required>
+                                <input class="primary_input_field" type="time" name="end_time" id="end_time" value="{{ old('end_time', date('H:i')) }}" required>
                             </div>
                         </div>
                         <div class="col-lg-3">
@@ -83,15 +89,22 @@
                             <div class="row city-exam-school-fields" hidden>
                                 <div class="col-lg-4">
                                     <label>@lang('common.class')</label>
-                                    <select class="primary_select form-control city-exam-class" name="class_id[{{ $school->id }}]"></select>
+                                    <select class="primary_select form-control city-exam-class" name="class_id[{{ $school->id }}]">
+                                        <option value="">@lang('common.select_class')</option>
+                                    </select>
                                 </div>
                                 <div class="col-lg-4">
                                     <label>@lang('common.subject')</label>
-                                    <select class="primary_select form-control city-exam-subject" name="subject_id[{{ $school->id }}]"></select>
+                                    <select class="primary_select form-control city-exam-subject" name="subject_id[{{ $school->id }}]">
+                                        <option value="">@lang('common.select_subjects')</option>
+                                    </select>
                                 </div>
                                 <div class="col-lg-4">
                                     <label>@lang('common.section')</label>
-                                    <select class="primary_select form-control city-exam-section" name="section_ids[{{ $school->id }}][]" multiple></select>
+                                    <select multiple class="multypol_check_select active position-relative city-exam-section" name="section_ids[{{ $school->id }}][]" data-placeholder="@lang('common.select_section')"></select>
+                                </div>
+                                <div class="col-lg-12">
+                                    <small class="text-danger city-exam-school-error" hidden></small>
                                 </div>
                             </div>
                         </div>
@@ -105,28 +118,154 @@
         </div>
     </section>
 @endsection
+@include('backEnd.partials.multi_select_js')
 @push('script')
 <script>
     (function () {
-        function fillSelect(select, rows, labelKey, selectedAll) {
+        var schoolsBase = @json(url('city/online-exam/schools'));
+
+        function refreshSelect(select) {
+            if (window.jQuery && jQuery.fn.niceSelect) {
+                jQuery(select).niceSelect('update');
+            }
+        }
+
+        function fillSelect(select, rows, labelKey, selectedAll, placeholder) {
             select.innerHTML = '';
-            rows.forEach(function (row) {
+            if (placeholder) {
+                var empty = document.createElement('option');
+                empty.value = '';
+                empty.textContent = placeholder;
+                select.appendChild(empty);
+            }
+            (rows || []).forEach(function (row) {
                 var option = document.createElement('option');
                 option.value = row.id;
                 option.textContent = row[labelKey];
                 option.selected = !!selectedAll;
                 select.appendChild(option);
             });
+            refreshSelect(select);
+        }
+
+        function setError(card, message) {
+            var error = card.querySelector('.city-exam-school-error');
+            if (!error) {
+                return;
+            }
+            error.hidden = !message;
+            error.textContent = message || '';
+        }
+
+        function loadJson(url) {
+            return fetch(url, {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin'
+            }).then(function (response) {
+                if (!response.ok) {
+                    throw new Error('Unable to load school options.');
+                }
+                return response.json();
+            }).then(function (rows) {
+                return Array.isArray(rows) ? rows : [];
+            });
+        }
+
+        function refreshSections(select) {
+            if (!window.jQuery || !jQuery.fn.multiselect) {
+                return;
+            }
+            var $select = jQuery(select);
+            if ($select.hasClass('jqmsLoaded')) {
+                $select.multiselect('reload');
+                return;
+            }
+            $select.multiselect({
+                columns: 1,
+                placeholder: @json(__('common.select_section')),
+                search: true,
+                searchOptions: { default: @json(__('common.select_section')) },
+                selectAll: true
+            });
+        }
+
+        function fillSections(select, rows) {
+            select.innerHTML = '';
+            (rows || []).forEach(function (row) {
+                var option = document.createElement('option');
+                option.value = row.id;
+                option.textContent = row.section_name;
+                select.appendChild(option);
+            });
+            refreshSections(select);
+        }
+
+        function loadClassOptions(card) {
+            var schoolId = card.getAttribute('data-school');
+            var classId = card.querySelector('.city-exam-class').value;
+            var subjectSelect = card.querySelector('.city-exam-subject');
+            var sectionSelect = card.querySelector('.city-exam-section');
+            fillSelect(subjectSelect, [], 'subject_name', false, @json(__('common.select_subjects')));
+            fillSections(sectionSelect, []);
+            if (!classId) {
+                return;
+            }
+            loadJson(schoolsBase + '/' + schoolId + '/classes/' + classId + '/subjects')
+                .then(function (rows) {
+                    fillSelect(subjectSelect, rows, 'subject_name', false, @json(__('common.select_subjects')));
+                    if (!rows.length) {
+                        setError(card, 'This class has no assigned subjects.');
+                    } else {
+                        setError(card, '');
+                    }
+                })
+                .catch(function () {
+                    setError(card, 'Unable to load subjects for this school.');
+                });
+        }
+
+        function loadSectionOptions(card) {
+            var schoolId = card.getAttribute('data-school');
+            var classId = card.querySelector('.city-exam-class').value;
+            var subjectId = card.querySelector('.city-exam-subject').value;
+            var sectionSelect = card.querySelector('.city-exam-section');
+            fillSections(sectionSelect, []);
+            if (!classId || !subjectId) {
+                return;
+            }
+            loadJson(schoolsBase + '/' + schoolId + '/classes/' + classId + '/sections?subject_id=' + encodeURIComponent(subjectId))
+                .then(function (rows) {
+                    fillSections(sectionSelect, rows);
+                    if (!rows.length) {
+                        setError(card, 'This subject has no assigned sections.');
+                    } else {
+                        setError(card, '');
+                    }
+                })
+                .catch(function () {
+                    setError(card, 'Unable to load sections for this school.');
+                });
         }
 
         function loadSchool(card) {
             var schoolId = card.getAttribute('data-school');
             var classSelect = card.querySelector('.city-exam-class');
-            fetch("{{ url('city/online-exam/schools') }}/" + schoolId + "/classes", { headers: { 'Accept': 'application/json' } })
-                .then(function (response) { return response.json(); })
+            setError(card, '');
+            loadJson(schoolsBase + '/' + schoolId + '/classes')
                 .then(function (rows) {
-                    fillSelect(classSelect, rows, 'class_name', false);
-                    classSelect.dispatchEvent(new Event('change'));
+                    fillSelect(classSelect, rows, 'class_name', false, @json(__('common.select_class')));
+                    if (!rows.length) {
+                        setError(card, 'This school has no active classes.');
+                        fillSelect(card.querySelector('.city-exam-subject'), [], 'subject_name', false, @json(__('common.select_subjects')));
+                        fillSections(card.querySelector('.city-exam-section'), []);
+                        return;
+                    }
+                    classSelect.value = String(rows[0].id);
+                    refreshSelect(classSelect);
+                    loadClassOptions(card);
+                })
+                .catch(function () {
+                    setError(card, 'Unable to load classes for this school.');
                 });
         }
 
@@ -137,26 +276,30 @@
                 fields.hidden = !toggle.checked;
                 if (toggle.checked) {
                     loadSchool(card);
+                    refreshSections(card.querySelector('.city-exam-section'));
                 }
             });
         });
 
-        document.querySelectorAll('.city-exam-class').forEach(function (classSelect) {
-            classSelect.addEventListener('change', function () {
-                var card = classSelect.closest('.city-exam-school');
-                var schoolId = card.getAttribute('data-school');
-                var classId = classSelect.value;
-                if (!classId) {
-                    return;
-                }
-                fetch("{{ url('city/online-exam/schools') }}/" + schoolId + "/classes/" + classId + "/subjects", { headers: { 'Accept': 'application/json' } })
-                    .then(function (response) { return response.json(); })
-                    .then(function (rows) { fillSelect(card.querySelector('.city-exam-subject'), rows, 'subject_name', false); });
-                fetch("{{ url('city/online-exam/schools') }}/" + schoolId + "/classes/" + classId + "/sections", { headers: { 'Accept': 'application/json' } })
-                    .then(function (response) { return response.json(); })
-                    .then(function (rows) { fillSelect(card.querySelector('.city-exam-section'), rows, 'section_name', true); });
+        if (window.jQuery) {
+            jQuery(document).on('change', '.city-exam-class', function () {
+                loadClassOptions(this.closest('.city-exam-school'));
             });
-        });
+            jQuery(document).on('change', '.city-exam-subject', function () {
+                loadSectionOptions(this.closest('.city-exam-school'));
+            });
+        } else {
+            document.querySelectorAll('.city-exam-class').forEach(function (classSelect) {
+                classSelect.addEventListener('change', function () {
+                    loadClassOptions(classSelect.closest('.city-exam-school'));
+                });
+            });
+            document.querySelectorAll('.city-exam-subject').forEach(function (subjectSelect) {
+                subjectSelect.addEventListener('change', function () {
+                    loadSectionOptions(subjectSelect.closest('.city-exam-school'));
+                });
+            });
+        }
     })();
 </script>
 @endpush

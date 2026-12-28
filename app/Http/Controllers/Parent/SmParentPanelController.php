@@ -786,11 +786,43 @@ class SmParentPanelController extends Controller
         try {
             if (moduleStatusCheck('OnlineExam') == true) {
                 $take_online_exam = InfixStudentTakeOnlineExam::where('online_exam_id', $exam_id)->where('student_id', $s_id)->where('school_id', Auth::user()->school_id)->first();
-            } else {
-                $take_online_exam = SmStudentTakeOnlineExam::where('online_exam_id', $exam_id)->where('student_id', $s_id)->where('school_id', Auth::user()->school_id)->first();
+                return view('backEnd.examination.online_answer_view_script_modal', compact('take_online_exam', 's_id'));
             }
 
-            return view('backEnd.examination.online_answer_view_script_modal', compact('take_online_exam', 's_id'));
+            $parent = Auth::user()->parent;
+            $student = SmStudent::where('id', $s_id)
+                ->where('school_id', Auth::user()->school_id)
+                ->when($parent, function ($query) use ($parent) {
+                    $query->where('parent_id', $parent->id);
+                })
+                ->first();
+            $online_exam = SmOnlineExam::with(['class', 'section', 'subject', 'examSections'])
+                ->where('id', $exam_id)
+                ->where('school_id', Auth::user()->school_id)
+                ->first();
+            $take_online_exam = SmStudentTakeOnlineExam::where('online_exam_id', $exam_id)
+                ->where('student_id', $s_id)
+                ->where('school_id', Auth::user()->school_id)
+                ->first();
+
+            if (!$student || !$online_exam || !$take_online_exam) {
+                return response(__('exam.exam_not_available'), 403);
+            }
+
+            $attemptService = app(\App\Services\OnlineExamAttemptService::class);
+            $assigned_questions = $attemptService->reviewQuestions($online_exam, $take_online_exam);
+            $student_answers = \App\OnlineExamStudentAnswerMarking::where('online_exam_id', $online_exam->id)
+                ->where('student_id', $student->id)
+                ->get()
+                ->groupBy('question_id');
+
+            return view('backEnd.examination.online_answer_view_script_modal', compact(
+                'take_online_exam',
+                's_id',
+                'online_exam',
+                'assigned_questions',
+                'student_answers'
+            ));
         } catch (\Exception $e) {
             Toastr::error('Operation Failed', 'Failed');
             return redirect()->back();
