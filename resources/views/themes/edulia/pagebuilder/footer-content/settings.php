@@ -20,16 +20,17 @@ return [
             'type'          => 'file',
             'field_desc' => __('edulia.only_allowed_and_max_size_is_3MB') . ' ' . __('Leave empty to reuse the Header Content logo.'),
             'max_size' => 3, // size in MB
-            'ext' => ['jpg', 'png',],
+            'ext' => ['jpg', 'png', 'jpeg', 'webp'],
             'label_title'   => __('edulia.footer_menu_upload_image')
         ],
         [
             'id'            => 'footer-right-content-text',
-            'type'          => 'editor',
+            'type'          => 'textarea',
             'value'         => '',
             'class'         => '',
-            'label_title'   => __('edulia.footer_content'),
+            'label_title'   => __('Footer content'),
             'placeholder'   => __('edulia.enter_text'),
+            'field_desc'    => __('This text appears under the footer logo and brand name.'),
         ],
         [
             'id'            => 'footer-content-bg-color',

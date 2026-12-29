@@ -196,8 +196,8 @@ class SmOnlineExamController extends Controller
         date_default_timezone_set(@$time_zone_setup->timeZone->time_zone);
         try {
             $online_exam = SmOnlineExam::with('examSections')->find($id);
-            if ($this->cityExamManagedElsewhere($online_exam)) {
-                return redirect()->route('online-exam');
+            if ($redirect = $this->redirectIfCityManagedExam($online_exam)) {
+                return $redirect;
             }
             if (teacherAccess()) {
                 $teacher_info = SmStaff::where('user_id', Auth::user()->id)->first();
@@ -224,6 +224,9 @@ class SmOnlineExamController extends Controller
     function universityUpdate($request,$id){
         try {
             $online_exam = SmOnlineExam::find($id);
+            if ($redirect = $this->redirectIfCityManagedExam($online_exam)) {
+                return $redirect;
+            }
             $online_exam->title = $request->title;
             $online_exam->un_session_id = $request->un_session_id;
             $online_exam->un_faculty_id = $request->un_faculty_id;
@@ -253,15 +256,14 @@ class SmOnlineExamController extends Controller
     }
     public function update(SmOnlineExamRequest $request, $id)
     {
-        $online_exam = SmOnlineExam::find($id);
-        if ($this->cityExamManagedElsewhere($online_exam)) {
-            return redirect()->route('online-exam');
-        }
         if (moduleStatusCheck('University')) {
             return $this->universityUpdate($request,$id);
         } else {
         try {
             $online_exam = SmOnlineExam::find($id);
+            if ($redirect = $this->redirectIfCityManagedExam($online_exam)) {
+                return $redirect;
+            }
             $online_exam->title = $request->title;
             $online_exam->class_id = $request->class;
             $online_exam->subject_id = $request->subject;
@@ -304,8 +306,8 @@ class SmOnlineExamController extends Controller
     {
         try {
             $exam = SmOnlineExam::findOrFail($request->online_exam_id);
-            if ($this->cityExamManagedElsewhere($exam)) {
-                return redirect()->route('online-exam');
+            if ($redirect = $this->redirectIfCityManagedExam($exam)) {
+                return $redirect;
             }
             $blockers = $this->onlineExamDeleteBlockers((int) $exam->id);
             if ($blockers !== []) {
@@ -361,8 +363,8 @@ class SmOnlineExamController extends Controller
     {
         try {
             $online_exam = SmOnlineExam::with('examSections')->find($id);
-            if ($this->cityExamManagedElsewhere($online_exam)) {
-                return redirect()->route('online-exam');
+            if ($redirect = $this->redirectIfCityManagedExam($online_exam)) {
+                return $redirect;
             }
             $sectionIds = $online_exam->sectionIds();
             $assignedIds = SmOnlineExamQuestionAssign::where('online_exam_id', $id)->pluck('question_bank_id');
@@ -427,8 +429,8 @@ class SmOnlineExamController extends Controller
                 Toastr::error('Exam not found', 'Failed');
                 return redirect()->route('online-exam');
             }
-            if ($this->cityExamManagedElsewhere($exam)) {
-                return redirect()->route('online-exam');
+            if ($redirect = $this->redirectIfCityManagedExam($exam)) {
+                return $redirect;
             }
             if ((int) $exam->status === 1) {
                 Toastr::error('Questions cannot be imported after the exam is published.', 'Failed');
@@ -451,11 +453,11 @@ class SmOnlineExamController extends Controller
 
     public function manageOnlineExamQuestionStore(Request $request)
     {
-        $exam = SmOnlineExam::where('school_id', Auth::user()->school_id)->find($request->online_exam_id);
-        if ($this->cityExamManagedElsewhere($exam)) {
-            return redirect()->route('online-exam');
-        }
         try {
+            $exam = SmOnlineExam::where('school_id', Auth::user()->school_id)->find($request->online_exam_id);
+            if ($redirect = $this->redirectIfCityManagedExam($exam)) {
+                return $redirect;
+            }
             if ($request->question_type != 'M') {
                 $online_question = new SmOnlineExamQuestion();
                 $online_question->online_exam_id = $request->online_exam_id;
@@ -533,19 +535,20 @@ class SmOnlineExamController extends Controller
             $present_date_time = date("Y-m-d H:i:s");
             $publish = SmOnlineExam::find($id);
 
-            if ($publish && $this->cityExamManagedElsewhere($publish, false)) {
-                if ($request->ajax() || $request->wantsJson()) {
-                    return response()->json(['success' => false, 'message' => __('exam.city_exam_managed_by_city')], 403);
-                }
-                return redirect()->route('online-exam');
-            }
-
             if (!$publish) {
                 if ($request->ajax() || $request->wantsJson()) {
                     return response()->json(['success' => false, 'message' => 'Exam not found'], 404);
                 }
                 Toastr::error('Exam not found', 'Failed');
                 return redirect()->back();
+            }
+            if ($publish->isCityExam()) {
+                $message = __('exam.city_exam_managed_by_city');
+                if ($request->ajax() || $request->wantsJson()) {
+                    return response()->json(['success' => false, 'message' => $message], 403);
+                }
+                Toastr::error($message, 'Failed');
+                return redirect()->route('online-exam');
             }
 
             $class_id = $publish->class_id;
@@ -617,8 +620,8 @@ class SmOnlineExamController extends Controller
     {
         try {
             $publish = SmOnlineExam::find($id);
-            if ($this->cityExamManagedElsewhere($publish)) {
-                return redirect()->route('online-exam');
+            if ($redirect = $this->redirectIfCityManagedExam($publish)) {
+                return $redirect;
             }
             $publish->status = 3;
             $publish->save();
@@ -633,6 +636,10 @@ class SmOnlineExamController extends Controller
     public function onlineQuestionEdit($id, $type, $examId)
     {
         try {
+            $exam = SmOnlineExam::where('school_id', Auth::user()->school_id)->find($examId);
+            if ($redirect = $this->redirectIfCityManagedExam($exam)) {
+                return $redirect;
+            }
             $online_exam_question = SmOnlineExamQuestion::find($id);
             return view('backEnd.examination.online_exam_question_edit', compact('id', 'type', 'examId', 'online_exam_question'));
         } catch (\Exception $e) {
@@ -643,11 +650,11 @@ class SmOnlineExamController extends Controller
 
     public function onlineExamQuestionEdit(Request $request)
     {
-        $exam = SmOnlineExam::where('school_id', Auth::user()->school_id)->find($request->online_exam_id);
-        if ($this->cityExamManagedElsewhere($exam)) {
-            return redirect()->route('online-exam');
-        }
         try {
+            $exam = SmOnlineExam::where('school_id', Auth::user()->school_id)->find($request->online_exam_id);
+            if ($redirect = $this->redirectIfCityManagedExam($exam)) {
+                return $redirect;
+            }
             if ($request->question_type != 'M') {
                 if (checkAdmin()) {
                     $online_question = SmOnlineExam::find($request->id);
@@ -731,8 +738,8 @@ class SmOnlineExamController extends Controller
             $exam = $online_exam_question
                 ? SmOnlineExam::where('school_id', Auth::user()->school_id)->find($online_exam_question->online_exam_id)
                 : null;
-            if ($this->cityExamManagedElsewhere($exam)) {
-                return redirect()->route('online-exam');
+            if ($redirect = $this->redirectIfCityManagedExam($exam)) {
+                return $redirect;
             }
             if ($online_exam_question->type == "M") {
                 SmOnlineExamQuestionMuOption::where('online_exam_question_id', $online_exam_question->id)->delete();
@@ -847,11 +854,11 @@ class SmOnlineExamController extends Controller
 
     public function onlineExamQuestionAssign(Request $request)
     {
-        $exam = SmOnlineExam::where('school_id', Auth::user()->school_id)->find($request->online_exam_id);
-        if ($exam && $exam->isCityExam()) {
-            return response()->json(['success' => false, 'message' => __('exam.city_exam_managed_by_city')], 403);
-        }
         try {
+            $exam = SmOnlineExam::where('school_id', Auth::user()->school_id)->find($request->online_exam_id);
+            if ($exam && $exam->isCityExam()) {
+                return response()->json(['success' => false, 'message' => __('exam.city_exam_managed_by_city')], 403);
+            }
             if ($request->checkbox) {
                 $alreadyAssigned = SmOnlineExamQuestionAssign::where('online_exam_id', $request->online_exam_id)
                     ->where('question_bank_id', $request->questions)
@@ -1166,7 +1173,8 @@ class SmOnlineExamController extends Controller
 
         try {
             $exam = SmOnlineExam::where('id', $id)->where('school_id', Auth::user()->school_id)->first();
-            if ($exam && $this->cityExamManagedElsewhere($exam)) {
+            if ($exam && $exam->isCityExam()) {
+                Toastr::error(__('exam.city_exam_managed_by_city'), 'Failed');
                 return redirect()->route('online-exam');
             }
             if (!$exam || !$this->staffCanManageOnlineExam($exam)) {
@@ -1188,17 +1196,15 @@ class SmOnlineExamController extends Controller
         }
     }
 
-    private function cityExamManagedElsewhere(?SmOnlineExam $exam, bool $notify = true): bool
+    private function redirectIfCityManagedExam(?SmOnlineExam $exam)
     {
-        if (!$exam || !$exam->isCityExam()) {
-            return false;
-        }
-
-        if ($notify) {
+        if ($exam && $exam->isCityExam()) {
             Toastr::error(__('exam.city_exam_managed_by_city'), 'Failed');
+
+            return redirect()->route('online-exam');
         }
 
-        return true;
+        return null;
     }
 
     private function staffCanManageOnlineExam(SmOnlineExam $exam): bool
@@ -1327,8 +1333,9 @@ class SmOnlineExamController extends Controller
                 ->editColumn('title', function ($row) {
                     $title = e($row->title);
                     if ($row->isCityExam()) {
-                        $title .= ' <span class="badge badge-info">' . e(__('exam.exam_scope_city')) . '</span>';
+                        $title .= '<br><small>' . e(__('exam.exam_scope_city')) . '</small>';
                     }
+
                     return $title;
                 })
                 ->addColumn('class_section', function ($row) {

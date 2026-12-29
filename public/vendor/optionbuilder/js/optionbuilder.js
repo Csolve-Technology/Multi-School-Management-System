@@ -238,9 +238,27 @@ function initializeTextEditor(){
 		}
 	});
 
-	$('.op-editor').on('summernote.change', function(we, contents, $editable) {
+	$('.op-editor').off('summernote.change.pb').on('summernote.change.pb', function(we, contents, $editable) {
 		let _this = $(this);
 		_this.val(contents);
+	});
+}
+
+function syncOptionbuilderEditors(){
+	if (typeof jQuery === 'undefined' || !jQuery.fn || !jQuery.fn.summernote) {
+		return;
+	}
+	jQuery('.op-editor').each(function(index, item) {
+		let _this = jQuery(item);
+		if (!_this.next('.note-editor').length && !_this.siblings('.note-editor').length) {
+			return;
+		}
+		try {
+			let code = _this.summernote('code');
+			if (typeof code === 'string') {
+				_this.val(code);
+			}
+		} catch (e) {}
 	});
 }
 

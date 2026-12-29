@@ -11,14 +11,21 @@ $name = "$repeater_id".'['.$index.']['.$id.']';
 }else{
 $name = $id;
 }
+$isEditor = ($type ?? '') === 'editor';
 @endphp
 @if( !empty($repeater_type) && $repeater_type == 'single' )
 <div class="op-tooltip">
-    <input type="{{ $type == 'editor' ? 'text' : $type }}" @if(!empty($parent_rep)) data-parent_rep="{{$parent_rep}}"
+    @if($isEditor)
+    <textarea @if(!empty($parent_rep)) data-parent_rep="{{$parent_rep}}" @endif data-id="{{ $id ?? '' }}" name="{{ $name }}"
+        class="d-none op-input-field form-control {{ $class ?? '' }} op-editor"
+        placeholder="{{ $placeholder ?? '' }}">{{ $value ?? '' }}</textarea>
+    @else
+    <input type="{{ $type }}" @if(!empty($parent_rep)) data-parent_rep="{{$parent_rep}}"
         @endif data-id="{{ $id ?? '' }}" name="{{ $name }}" value="{{ $value ?? '' }}"
-        class="{{ $type == 'editor' ? 'd-none' : ''}} op-input-field form-control {{ $class ?? '' }} {{ $type == 'editor' ? 'op-editor' : ''}}"
+        class="op-input-field form-control {{ $class ?? '' }}"
         placeholder="{{ $placeholder ?? '' }}">
-    @if( !empty($hint['content']) && $type != 'editor' )
+    @endif
+    @if( !empty($hint['content']) && !$isEditor )
     <a class="op-infotips icon-alert-circle" href="javascript:void(0);" data-tippy-content="{{ $hint['content'] }}"
         data-tippy-interactive="true" data-tippy-placement="top-start"></a>
     @endif
@@ -43,16 +50,23 @@ $name = $id;
     <div class="form-group-half">
         <div class="op-textcontent">
             <div class="op-tooltip">
-                @if( !empty($hint['content']) && $type != 'editor' )
+                @if( !empty($hint['content']) && !$isEditor )
                 <a class="op-infotips icon-alert-circle" href="javascript:void(0);"
                     data-tippy-content="{{ $hint['content'] }}" data-tippy-interactive="true"
                     data-tippy-placement="top-start"></a>
                 @endif
-                <input type="{{ $type == 'editor' ? 'text' : $type  }}" @if(!empty($parent_rep))
+                @if($isEditor)
+                <textarea @if(!empty($parent_rep)) data-parent_rep="{{$parent_rep}}" @endif
+                    data-id="{{ $id ?? '' }}" name="{{ $name }}"
+                    class="op-input-field form-control {{ $class ?? '' }} op-editor {{ !empty($put_env) ? 'put-to-env' : '' }}"
+                    placeholder="{{ $placeholder ?? '' }}">{{ $value ?? '' }}</textarea>
+                @else
+                <input type="{{ $type }}" @if(!empty($parent_rep))
                     data-parent_rep="{{$parent_rep}}" @endif data-id="{{ $id ?? '' }}" name="{{ $name }}"
                     value="{{ $value ?? '' }}"
-                    class="op-input-field form-control {{ $class ?? '' }} {{ $type == 'editor' ? 'op-editor' : ''}} {{ !empty($put_env) ? 'put-to-env' : '' }}"
+                    class="op-input-field form-control {{ $class ?? '' }} {{ !empty($put_env) ? 'put-to-env' : '' }}"
                     placeholder="{{ $placeholder ?? '' }}">
+                @endif
             </div>
             @if( !empty($field_desc) )<span>{!! $field_desc !!}</span> @endif
         </div>

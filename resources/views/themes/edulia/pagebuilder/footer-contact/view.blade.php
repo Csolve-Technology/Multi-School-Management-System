@@ -7,21 +7,24 @@
         'address' => null,
     ];
 
-    $heading = pagesetting('footer_contact_heading') ?: __('site.contact_address');
-    $officeName = pagesetting('footer_contact_office_name')
+    $footerText = static function ($value): string {
+        return is_string($value) ? trim($value) : '';
+    };
+    $heading = $footerText(pagesetting('footer_contact_heading')) ?: __('site.contact_address');
+    $officeName = $footerText(pagesetting('footer_contact_office_name'))
         ?: ($headerBrand['name'] ?? null)
         ?: ($generalSetting->school_name ?? cityBrand('name', 'Mechara-Micheta City Education Office'));
-    $address = pagesetting('footer_contact_address')
+    $address = $footerText(pagesetting('footer_contact_address'))
         ?: ($headerBrand['address'] ?? null)
         ?: ($generalSetting->address ?? '');
-    $phonePrimary = pagesetting('footer_contact_phone_primary')
+    $phonePrimary = $footerText(pagesetting('footer_contact_phone_primary'))
         ?: ($headerBrand['phone'] ?? null)
         ?: ($generalSetting->phone ?? '');
-    $phoneSecondary = pagesetting('footer_contact_phone_secondary') ?: '';
-    $email = pagesetting('footer_contact_email')
+    $phoneSecondary = $footerText(pagesetting('footer_contact_phone_secondary'));
+    $email = $footerText(pagesetting('footer_contact_email'))
         ?: ($headerBrand['email'] ?? null)
         ?: ($generalSetting->email ?? '');
-    $hours = pagesetting('footer_contact_hours') ?: '';
+    $hours = $footerText(pagesetting('footer_contact_hours'));
 @endphp
 <div class="footer-item aio-footer-contact">
     <h5 class="aio-footer-heading">{{ $heading }}</h5>

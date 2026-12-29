@@ -1,16 +1,17 @@
 @php
     $generalSetting = generalSetting();
     $headerBrand = function_exists('headerCmsBrand') ? headerCmsBrand() : null;
-    $brandTitle = pagesetting('footer_brand_name')
-        ?: ($headerBrand['name'] ?? cityBrand('name', 'Mechara-Micheta City Education Office'));
+    $savedBrand = pagesetting('footer_brand_name');
+    $brandTitle = (is_string($savedBrand) && trim($savedBrand) !== '')
+        ? trim($savedBrand)
+        : ($headerBrand['name'] ?? cityBrand('name', 'Mechara-Micheta City Education Office'));
 
     $aboutText = pagesetting('footer-right-content-text');
-    if (is_string($aboutText)) {
-        $aboutText = trim(strip_tags($aboutText));
-    } else {
+    if (is_array($aboutText)) {
         $aboutText = '';
     }
-    if ($aboutText === '' || str_contains(strtolower($aboutText), 'infixedu') || str_contains(strtolower($aboutText), 'school management software')) {
+    $aboutText = trim(html_entity_decode(strip_tags((string) $aboutText), ENT_QUOTES, 'UTF-8'));
+    if ($aboutText === '') {
         $aboutText = __('Official City Education Office portal for school oversight, academic services, and public information across Mechara-Mechata.');
     }
 
@@ -33,5 +34,5 @@
             <strong>{{ $brandTitle }}</strong>
         </span>
     </a>
-    <p class="aio-footer-about__text">{{ $aboutText }}</p>
+    <p class="aio-footer-about__text">{!! nl2br(e($aboutText)) !!}</p>
 </div>

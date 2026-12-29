@@ -18,16 +18,17 @@
             'result' => userPermission('online_exam_result'),
             'add_time' => userPermission('online-exam-add-time'),
         ];
-        $canAddTime = !empty($actionPermissions['add_time'])
+        $cityManaged = method_exists($row, 'isCityExam') && $row->isCityExam();
+        $canAddTime = !$cityManaged
+            && !empty($actionPermissions['add_time'])
             && app(\App\Services\OnlineExamTimeExtensionService::class)->canAddTime($row);
-        $isCityExam = method_exists($row, 'isCityExam') && $row->isCityExam();
     @endphp
-    @if ($isCityExam)
-        <span class="dropdown-item disabled">@lang('exam.city_exam_managed_by_city')</span>
+    @if ($cityManaged)
+        <span class="dropdown-item text-muted">@lang('exam.city_exam_managed_by_city')</span>
     @endif
-    @if ($startTime < $now && $row->status == 1)
+    @if (!$cityManaged && $startTime < $now && $row->status == 1)
     @else
-        @if (!$isCityExam && !empty($is_set_online_exam_questions))
+        @if (!$cityManaged && !empty($is_set_online_exam_questions))
             @if (!empty($actionPermissions['manage_question']))
                 <a class="dropdown-item"
                     href="{{ route('manage_online_exam_question', [$row->id]) }}">@lang('exam.manage_question')</a>
@@ -42,13 +43,12 @@
         @endif
     @endif
 
-    @if ($startTime < $now && $row->status == 1)
-    @else
-        @if (!$isCityExam && !empty($actionPermissions['edit']))
+    @if (!$cityManaged && !($startTime < $now && $row->status == 1))
+        @if (!empty($actionPermissions['edit']))
             <a class="dropdown-item"
                 href="{{ route('online-exam-edit', $row->id) }}">@lang('common.edit')</a>
         @endif
-        @if (!$isCityExam && !empty($actionPermissions['delete']))
+        @if (!empty($actionPermissions['delete']))
             <a onclick="examDelete({{ $row->id }})"
                 href="javascript:void(0)"
                 class="dropdown-item ">@lang('common.delete')</a>
@@ -67,14 +67,14 @@
         @endif
     @endif
     <!-- </div> -->
-    @if (!$isCityExam && empty($is_set_online_exam_questions))
+    @if (!$cityManaged && empty($is_set_online_exam_questions))
         @if (!empty($actionPermissions['manage_question']))
             <a href="{{ route('manage_online_exam_question', [$row->id]) }}" class="dropdown-item">
                 @lang('exam.set_question')
             </a>
         @endif
-    @else
-        @if (!$isCityExam && $row->status == 0)
+    @elseif (!empty($is_set_online_exam_questions))
+        @if (!$cityManaged && $row->status == 0)
             <a href="javascript:void(0)" class="dropdown-item publish-online-exam-btn"
                data-id="{{ $row->id }}"
                data-url="{{ route('online_exam_publish', [$row->id]) }}">
@@ -92,7 +92,7 @@
        data-link="{{ $row->shareUrl() }}">
         @lang('exam.exam_share_link_copy')
     </a>
-    @if (!$isCityExam && !empty($canAddTime))
+    @if (!empty($canAddTime))
         <a href="javascript:void(0)" class="dropdown-item online-exam-add-time-btn"
            data-id="{{ $row->id }}"
            data-title="{{ $row->title }}">

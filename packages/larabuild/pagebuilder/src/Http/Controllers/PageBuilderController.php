@@ -25,6 +25,7 @@ class PageBuilderController extends Controller
         'footer-content',
         'footer-widget',
         'footer-copyright',
+        'footer-contact',
         'login-content',
     ];
 
@@ -169,6 +170,10 @@ class PageBuilderController extends Controller
             parse_str($request->get('current_advanced_settings'), $advanced_form_data);
             $sectionId = $form_data['section_id'] ?? null;
             unset($form_data['_method'], $form_data['_token'], $form_data['section_id']);
+            $previousSectionSettings = [];
+            if (!empty($sectionId) && !empty($settings['section_data'][$sectionId]['settings']) && is_array($settings['section_data'][$sectionId]['settings'])) {
+                $previousSectionSettings = $settings['section_data'][$sectionId]['settings'];
+            }
             $settings['section_data'][$sectionId]['settings'] = [];
             $singleMediaKeys = [
                 'header_menu_image',
@@ -180,6 +185,9 @@ class PageBuilderController extends Controller
                 'background_image',
             ];
             foreach ($form_data as $key => $value) {
+                if (is_string($key) && str_ends_with($key, '_pb_present')) {
+                    continue;
+                }
                 if (is_array($value) && function_exists('pbNormalizeStoredMediaValue')) {
                     $looksLikeMedia = false;
                     foreach ($value as $item) {
@@ -200,6 +208,18 @@ class PageBuilderController extends Controller
                 $isArray = is_array($value) ? 1 : 0;
                 $settings['section_data'][$sectionId]['settings'][$key]['value'] = $value;
                 $settings['section_data'][$sectionId]['settings'][$key]['is_array'] = $isArray;
+            }
+
+            foreach ($previousSectionSettings as $key => $previousField) {
+                if (isset($settings['section_data'][$sectionId]['settings'][$key])) {
+                    continue;
+                }
+                if (!empty($form_data[$key . '_pb_present'])) {
+                    continue;
+                }
+                if ($this->storedSettingLooksLikeMedia($previousField)) {
+                    $settings['section_data'][$sectionId]['settings'][$key] = $previousField;
+                }
             }
 
             $grid_id = $advanced_form_data['grid_id'] ?? null;
@@ -403,7 +423,7 @@ class PageBuilderController extends Controller
         }
 
         $catalog = $this->loadBuilderCatalog(
-            ['footer-content', 'footer-copyright', 'footer-widget'],
+            ['footer-content', 'footer-copyright', 'footer-widget', 'footer-contact'],
             [],
             false
         );
@@ -518,6 +538,31 @@ class PageBuilderController extends Controller
         }
 
         return compact('components', 'componentTabs');
+    }
+
+    private function storedSettingLooksLikeMedia($field): bool
+    {
+        $value = is_array($field) ? ($field['value'] ?? null) : $field;
+        if (is_string($value)) {
+            $decoded = json_decode($value, true);
+            $value = is_array($decoded) ? $decoded : null;
+        }
+        if (!is_array($value) || $value === []) {
+            return false;
+        }
+        if (!empty($value['path'])) {
+            return true;
+        }
+        foreach ($value as $item) {
+            if (is_string($item)) {
+                $item = json_decode($item, true);
+            }
+            if (is_array($item) && !empty($item['path'])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function loadComponentSettings(string $directory, string $settingsFile): array

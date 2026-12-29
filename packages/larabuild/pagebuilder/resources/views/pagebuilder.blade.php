@@ -236,7 +236,27 @@
         }
     }
 
+    function syncPagebuilderEditors(){
+        if (typeof jQuery === 'undefined' || !jQuery.fn || !jQuery.fn.summernote) {
+            return;
+        }
+        jQuery('.op-editor').each(function(){
+            var $editor = jQuery(this);
+            var ready = $editor.next('.note-editor').length || $editor.siblings('.note-editor').length || $editor.parent().children('.note-editor').length;
+            if (!ready) {
+                return;
+            }
+            try {
+                var code = $editor.summernote('code');
+                if (typeof code === 'string') {
+                    $editor.val(code);
+                }
+            } catch (e) {}
+        });
+    }
+
     function setPageSettings(){
+    syncPagebuilderEditors();
     var mainArray = {
         'grids': [],
         'section_data': [],
@@ -454,9 +474,14 @@
 
             // summernote.change
             $(document).on('summernote.keyup','.op-editor', debounce(function(we, contents, $editable) {
-                we.target.innerHTML = contents;
+                syncPagebuilderEditors();
                 setPageSettings();
                 },100)
+            );
+            $(document).on('summernote.change','.op-editor', debounce(function() {
+                syncPagebuilderEditors();
+                setPageSettings();
+                },150)
             );
 
             $(document).on('click','.more-mul-rep,.more-single-rep',function(){

@@ -349,11 +349,6 @@ class SmOnlineExam extends Model
         return !static::shuffleColumnsReady() || (int) ($this->shuffle_enabled ?? 1) === 1;
     }
 
-    public function isCityExam(): bool
-    {
-        return $this->exam_scope === 'city' || !empty($this->city_online_exam_id);
-    }
-
     public function shuffleTimes(): int
     {
         $times = (int) ($this->shuffle_times ?? 4);
@@ -372,6 +367,11 @@ class SmOnlineExam extends Model
         if (\Illuminate\Support\Facades\Schema::hasColumn('sm_online_exams', 'exam_scope') && empty($this->exam_scope)) {
             $this->exam_scope = 'school';
         }
+    }
+
+    public function isCityExam(): bool
+    {
+        return ($this->exam_scope ?? '') === 'city' || !empty($this->city_online_exam_id);
     }
 
     public function questionCount(): int

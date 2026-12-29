@@ -290,6 +290,8 @@ return array (
   'save_online_exam' => 'Save Online Exam',
   'add_online_exam' => 'Add Online Exam',
   'online_exam_list' => 'Online Exam List',
+  'exam_scope_city' => 'City exam',
+  'city_exam_managed_by_city' => 'This city exam is managed from the city dashboard.',
   'edit_online_exam' => 'Edit Online Exam',
   'update_online_exam' => 'Update Online Exam',
   'set_question' => 'Set Question',

@@ -1,5 +1,9 @@
 <div class="footer-item aio-footer-links">
-    <h5 class="aio-footer-heading">{{ pagesetting('footer-widget-heading') ?: __('site.quick_links') }}</h5>
+    @php
+        $widgetHeading = pagesetting('footer-widget-heading');
+        $widgetHeading = is_string($widgetHeading) ? trim($widgetHeading) : '';
+    @endphp
+    <h5 class="aio-footer-heading">{{ $widgetHeading !== '' ? $widgetHeading : __('site.quick_links') }}</h5>
     <ul class="footer-item-links aio-footer-links__list">
         @if (!empty(pagesetting('footer-widget-links')))
             @foreach (pagesetting('footer-widget-links') as $link)

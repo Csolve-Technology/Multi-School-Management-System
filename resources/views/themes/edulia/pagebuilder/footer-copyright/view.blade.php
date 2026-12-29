@@ -1,11 +1,22 @@
 @php
     $copy = pagesetting('footer-copy-right-text');
-    if (!$copy) {
+    if (is_array($copy)) {
+        $copy = '';
+    }
+    $copy = trim((string) $copy);
+    if ($copy === '') {
         $year = date('Y');
         $brandName = function_exists('headerCmsBrand')
             ? headerCmsBrand()['name']
             : cityBrand('name', 'Mechara-Micheta City Education Office');
         $copy = '© ' . $year . ' ' . $brandName . '. All rights reserved.';
+    }
+
+    $poweredLabel = trim((string) (pagesetting('footer_powered_by_label') ?: 'Powered by'));
+    $poweredName = trim((string) (pagesetting('footer_powered_by_name') ?: 'Csolve Technology'));
+    $poweredUrl = trim((string) (pagesetting('footer_powered_by_url') ?: 'https://csolvetechnology.com/'));
+    if ($poweredUrl !== '' && !preg_match('#^https?://#i', $poweredUrl)) {
+        $poweredUrl = 'https://' . ltrim($poweredUrl, '/');
     }
 @endphp
 <div class="footer_copyright aio-footer-copy">
@@ -40,3 +51,13 @@
         </div>
     </div>
 </div>
+@if ($poweredName !== '')
+    <div class="aio-footer-powered-bar">
+        <div class="container">
+            <p class="aio-footer-powered">
+                <span class="aio-footer-powered__label">{{ $poweredLabel }}</span>
+                <a href="{{ $poweredUrl }}" target="_blank" rel="noopener noreferrer">{{ $poweredName }}</a>
+            </p>
+        </div>
+    </div>
+@endif

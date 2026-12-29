@@ -13,7 +13,29 @@
 
         $name = !empty($id) ? $id.'[]' : '';
     }
-   
+
+    $mediaItems = [];
+    $rawMedia = $value ?? null;
+    if (is_string($rawMedia) && $rawMedia !== '') {
+        $decodedMedia = json_decode($rawMedia, true);
+        $rawMedia = is_array($decodedMedia) ? $decodedMedia : null;
+    }
+    if (is_array($rawMedia)) {
+        if (!empty($rawMedia['path']) || !empty($rawMedia['thumbnail'])) {
+            $mediaItems[] = $rawMedia;
+        } else {
+            foreach ($rawMedia as $singleMedia) {
+                if (is_string($singleMedia)) {
+                    $decodedMedia = json_decode($singleMedia, true);
+                    $singleMedia = is_array($decodedMedia) ? $decodedMedia : null;
+                }
+                if (is_array($singleMedia) && (!empty($singleMedia['path']) || !empty($singleMedia['thumbnail']))) {
+                    $mediaItems[] = $singleMedia;
+                }
+            }
+        }
+    }
+    $presentName = !empty($repeater_id) ? null : (($id ?: 'file') . '_pb_present');
 @endphp
 @if( !empty($repeater_type) && $repeater_type == 'single' )
     <ul class="op-upload-img">
@@ -33,9 +55,8 @@
                 <input type="hidden" />
             </div>
         </li>
-        @if( !empty($value) )
-            @if( is_array($value) )
-                @foreach($value as $single )
+        @if( !empty($mediaItems) )
+                @foreach($mediaItems as $single )
                     <li class="op-upload-img-info op-img-thumbnail">
                         <div class="op-upload-data">
                             <figure>
@@ -58,7 +79,6 @@
                         </div>
                     </li>
                 @endforeach
-            @endif
         @endif
     </ul>
 @else
@@ -97,9 +117,11 @@
                             <input type="hidden" />
                         </div>
                     </li>
-                    @if( !empty($value) )
-                        @if( is_array($value) )
-                            @foreach($value as $single )
+                    @if(!empty($presentName))
+                        <input type="hidden" name="{{ $presentName }}" value="1">
+                    @endif
+                    @if( !empty($mediaItems) )
+                            @foreach($mediaItems as $single )
                                 <li class="op-upload-img-info op-img-thumbnail">
                                     <div class="op-upload-data">
                                         <figure>
@@ -118,7 +140,6 @@
                                     </div>
                                 </li>
                             @endforeach
-                        @endif
                     @endif
                 </ul>
                 @if( !empty($field_desc) )<span>{!! $field_desc !!}</span> @endif           

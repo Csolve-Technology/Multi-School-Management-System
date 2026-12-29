@@ -30,7 +30,7 @@
         <link rel="stylesheet" href="{{ asset('public/theme/'.activeTheme().'/css/dataTables.jqueryui.min.css') }}">
         <link rel="stylesheet" href="{{ asset('public/theme/'.activeTheme().'/css/responsive.jqueryui.min.css') }}">
         <link rel="stylesheet" href="{{asset('public/theme/'.activeTheme().'/css/style.css')}}">
-        <link rel="stylesheet" href="{{ asset('public/theme/edulia/css/city_education_site.css') }}">
+        <link rel="stylesheet" href="{{ asset('public/theme/edulia/css/city_education_site.css') }}?v={{ @filemtime(public_path('theme/edulia/css/city_education_site.css')) ?: time() }}">
         @include('partials.city-brand-theme')
         <link rel="stylesheet" href="{{ asset('public/whatsapp-support/style.css') }}">
         <link rel="preconnect" href="https://fonts.googleapis.com">

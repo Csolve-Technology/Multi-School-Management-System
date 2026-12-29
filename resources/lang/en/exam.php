@@ -424,7 +424,7 @@ return [
     'online_exam_time_extended' => 'Exam time was extended. The exam now ends at :end.',
     'exam_scope_city' => 'City exam',
     'exam_scope_school' => 'School exam',
-    'city_exam_managed_by_city' => 'This city exam is managed by the city admin.',
+    'city_exam_managed_by_city' => 'This city exam is managed from the city dashboard.',
     'exam_result_pending' => 'Your exam was submitted. The result will appear after marking.',
     'save_online_exam' => 'Save Online Exam',
     'add_online_exam' => 'Add Online Exam',
