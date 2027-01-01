@@ -12,6 +12,43 @@ final class Connections
 {
     public function __construct(private Connection $db, private Reporting $reports, private bool $demo) {}
 
+    public function demoMode(): bool
+    {
+        return $this->demo;
+    }
+
+    public function queueOnlineExam(
+        string $code,
+        string $school,
+        int $examId,
+        int $version,
+        string $title,
+        string $year,
+        string $body,
+        string $now
+    ): void {
+        if ($this->demo) {
+            return;
+        }
+        $enabled = $this->db->table('installations')->where('code', $code)->whereNotNull('digest')->exists();
+        if (!$enabled) {
+            throw new InvalidArgumentException('Connect ' . $code . ' before synchronizing exams.');
+        }
+        $pending = $this->db->table('deliveries')->where([
+            'code' => $code, 'school' => $school, 'kind' => 'exam.online',
+            'record_id' => $examId, 'version' => $version, 'pending' => 1,
+        ])->exists();
+        if ($pending) {
+            return;
+        }
+        $this->db->table('deliveries')->insert([
+            'code' => $code, 'school' => $school, 'kind' => 'exam.online',
+            'record_id' => $examId, 'version' => $version, 'title' => $title,
+            'body' => $body, 'year' => $year, 'pending' => 1, 'status' => 'Queued',
+            'created_at' => $now, 'updated_at' => $now,
+        ]);
+    }
+
     public function migrate(): void
     {
         if (Database::driver($this->db) === 'sqlite') {
@@ -54,7 +91,7 @@ final class Connections
             CREATE TABLE IF NOT EXISTS deliveries (
                 id INT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(32) NOT NULL,
                 kind VARCHAR(40) NOT NULL, record_id INT NOT NULL, version INT NOT NULL,
-                school VARCHAR(80), title VARCHAR(200) NOT NULL, body TEXT NOT NULL, year VARCHAR(16) NOT NULL,
+                school VARCHAR(80), title VARCHAR(200) NOT NULL, body MEDIUMTEXT NOT NULL, year VARCHAR(16) NOT NULL,
                 pending TINYINT NOT NULL DEFAULT 1, status VARCHAR(32) NOT NULL DEFAULT 'Queued', note TEXT,
                 sequence INT NOT NULL DEFAULT 0, created_at VARCHAR(40) NOT NULL, updated_at VARCHAR(40) NOT NULL,
                 CONSTRAINT deliveries_city FOREIGN KEY (code) REFERENCES installations(code),
@@ -78,6 +115,10 @@ final class Connections
                 CONSTRAINT limits_city FOREIGN KEY (code) REFERENCES installations(code)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
             SQL);
+        $body = $this->db->select("SHOW COLUMNS FROM deliveries LIKE 'body'");
+        if ($body && stripos((string) ($body[0]->Type ?? ''), 'mediumtext') === false) {
+            $this->db->statement('ALTER TABLE deliveries MODIFY body MEDIUMTEXT NOT NULL');
+        }
     }
 
     private static function check(bool $ok, string $message): void
@@ -245,9 +286,27 @@ final class Connections
                 return null;
             }
             self::check(($input['version'] ?? null) === 1 && ($input['code'] ?? '') === $code
-                && !array_diff_key($input, array_flip(['version', 'uuid', 'code', 'events', 'report', 'verify', 'kinds'])),
+                && !array_diff_key($input, array_flip(['version', 'uuid', 'code', 'events', 'report', 'verify', 'kinds', 'catalog', 'exam_results', 'exam_sync'])),
                 'Check connector version and registration.');
             $result = ['version' => 1, 'uuid' => $key['uuid'], 'code' => $code];
+            if (isset($input['catalog']) || isset($input['exam_results']) || isset($input['exam_sync'])) {
+                self::check(!isset($input['report']) && !isset($input['verify']) && !isset($input['events']),
+                    'Use a separate exam or catalog exchange.');
+                $exams = new OnlineExams($this->db, $this);
+                if (isset($input['catalog'])) {
+                    self::check(is_array($input['catalog']), 'Invalid school catalog.');
+                    $exams->receiveCatalog($code, $input['catalog'], $at);
+                }
+                if (isset($input['exam_sync'])) {
+                    self::check(is_array($input['exam_sync']), 'Invalid exam sync status.');
+                    $exams->receiveSyncStatus($code, $input['exam_sync'], $at);
+                }
+                if (isset($input['exam_results'])) {
+                    self::check(is_array($input['exam_results']), 'Invalid exam results.');
+                    $exams->receiveResults($code, $input['exam_results'], $at);
+                }
+                return $result + ['accepted' => true];
+            }
             if (isset($input['report'])) {
                 self::check(is_array($input['report']) && !isset($input['events']) && !isset($input['verify']),
                     'Use a separate report exchange.');

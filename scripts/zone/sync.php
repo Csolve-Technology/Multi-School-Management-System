@@ -39,6 +39,7 @@ try {
     require __DIR__ . '/connector/CityReports.php';
     require __DIR__ . '/connector/Inbox.php';
     require __DIR__ . '/connector/Synchronizer.php';
+    require __DIR__ . '/connector/OnlineExams.php';
     $mode = $argv[1] ?? 'status';
     if (!in_array($mode, ['init', 'status', 'check', 'run', 'hourly', 'correct', 'repair'], true)
         || (in_array($mode, ['correct', 'repair'], true) && empty($argv[2]))) {
@@ -102,12 +103,34 @@ try {
     }
     $credential = trim(file_get_contents($directory . '/credential'));
     $sync = new Synchronizer($inbox, $config, Synchronizer::https($config['origin'], $credential));
+    $cityDb = (new ConnectionFactory($app))->make(
+        $settings->get('database.connections.' . $settings->get('database.default')),
+        $settings->get('database.default')
+    );
+    $onlineExams = new \EducationBridge\OnlineExams($cityDb, $inbox, $config);
     if ($mode === 'correct') {
         $sync->daily($reader, $argv[2]);
         echo "Correction reconciled.\n";
         exit(0);
     }
-    $jobs = $mode === 'hourly' ? [] : ['poll' => $sync->poll(...)];
+    $jobs = $mode === 'hourly' ? [] : ['poll' => function () use ($sync, $onlineExams) {
+        $sync->poll();
+        $sync->sendCatalog($onlineExams->catalog());
+        $updates = $onlineExams->applyPending();
+        $status = [];
+        foreach ($onlineExams->syncStatus() as $row) {
+            $status[$row['exam_id'] . ':' . $row['school']] = $row;
+        }
+        foreach ($updates as $row) {
+            if (($row['status'] ?? '') === 'Failed' || !isset($status[$row['exam_id'] . ':' . $row['school']])) {
+                $status[$row['exam_id'] . ':' . $row['school']] = $row;
+            }
+        }
+        if ($status !== []) {
+            $sync->sendExamSync(array_values($status));
+        }
+        $sync->sendExamResults($onlineExams->results());
+    }];
     if (($config['approved_daily_reporting'] ?? false) === true) {
         $jobs['report'] = fn () => $sync->hourly($reader);
     }

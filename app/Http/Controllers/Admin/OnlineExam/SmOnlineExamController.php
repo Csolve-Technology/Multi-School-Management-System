@@ -542,8 +542,8 @@ class SmOnlineExamController extends Controller
                 Toastr::error('Exam not found', 'Failed');
                 return redirect()->back();
             }
-            if ($publish->isCityExam()) {
-                $message = __('exam.city_exam_managed_by_city');
+            if ($publish->isExternallyManaged()) {
+                $message = $publish->isZoneExam() ? __('exam.zone_exam_managed_by_zone') : __('exam.city_exam_managed_by_city');
                 if ($request->ajax() || $request->wantsJson()) {
                     return response()->json(['success' => false, 'message' => $message], 403);
                 }
@@ -856,8 +856,8 @@ class SmOnlineExamController extends Controller
     {
         try {
             $exam = SmOnlineExam::where('school_id', Auth::user()->school_id)->find($request->online_exam_id);
-            if ($exam && $exam->isCityExam()) {
-                return response()->json(['success' => false, 'message' => __('exam.city_exam_managed_by_city')], 403);
+            if ($exam && $exam->isExternallyManaged()) {
+                return response()->json(['success' => false, 'message' => $exam->isZoneExam() ? __('exam.zone_exam_managed_by_zone') : __('exam.city_exam_managed_by_city')], 403);
             }
             if ($request->checkbox) {
                 $alreadyAssigned = SmOnlineExamQuestionAssign::where('online_exam_id', $request->online_exam_id)
@@ -1173,8 +1173,8 @@ class SmOnlineExamController extends Controller
 
         try {
             $exam = SmOnlineExam::where('id', $id)->where('school_id', Auth::user()->school_id)->first();
-            if ($exam && $exam->isCityExam()) {
-                Toastr::error(__('exam.city_exam_managed_by_city'), 'Failed');
+            if ($exam && $exam->isExternallyManaged()) {
+                Toastr::error($exam->isZoneExam() ? __('exam.zone_exam_managed_by_zone') : __('exam.city_exam_managed_by_city'), 'Failed');
                 return redirect()->route('online-exam');
             }
             if (!$exam || !$this->staffCanManageOnlineExam($exam)) {
@@ -1198,8 +1198,8 @@ class SmOnlineExamController extends Controller
 
     private function redirectIfCityManagedExam(?SmOnlineExam $exam)
     {
-        if ($exam && $exam->isCityExam()) {
-            Toastr::error(__('exam.city_exam_managed_by_city'), 'Failed');
+        if ($exam && $exam->isExternallyManaged()) {
+            Toastr::error($exam->isZoneExam() ? __('exam.zone_exam_managed_by_zone') : __('exam.city_exam_managed_by_city'), 'Failed');
 
             return redirect()->route('online-exam');
         }
@@ -1332,7 +1332,9 @@ class SmOnlineExamController extends Controller
                 })
                 ->editColumn('title', function ($row) {
                     $title = e($row->title);
-                    if ($row->isCityExam()) {
+                    if ($row->isZoneExam()) {
+                        $title .= '<br><small>' . e(__('exam.exam_scope_zone')) . '</small>';
+                    } elseif ($row->isCityExam()) {
                         $title .= '<br><small>' . e(__('exam.exam_scope_city')) . '</small>';
                     }
 

@@ -15,8 +15,16 @@ class CityOnlineExamController extends Controller
     public function index()
     {
         $exams = CityOnlineExam::with('targets.school')->orderByDesc('id')->get();
+        $zoneExams = \Illuminate\Support\Facades\Schema::hasTable('zone_online_exams')
+            ? \Illuminate\Support\Facades\DB::table('zone_online_exams as z')
+                ->leftJoin('zone_online_exam_targets as t', 't.zone_online_exam_id', '=', 'z.id')
+                ->select('z.id', 'z.title', 'z.status', 'z.zone_exam_id', \Illuminate\Support\Facades\DB::raw('COUNT(t.id) as schools'))
+                ->groupBy('z.id', 'z.title', 'z.status', 'z.zone_exam_id')
+                ->orderByDesc('z.id')
+                ->get()
+            : collect();
 
-        return view('backEnd.city.online_exam.index', compact('exams'));
+        return view('backEnd.city.online_exam.index', compact('exams', 'zoneExams'));
     }
 
     public function create(CityOnlineExamService $service)

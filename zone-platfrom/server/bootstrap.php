@@ -17,4 +17,5 @@ require_once __DIR__ . '/src/Database.php';
 require_once __DIR__ . '/src/Reporting.php';
 require_once __DIR__ . '/src/Connections.php';
 require_once __DIR__ . '/src/Workflows.php';
+require_once __DIR__ . '/src/OnlineExams.php';
 require_once __DIR__ . '/src/Office.php';

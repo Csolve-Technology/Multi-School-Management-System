@@ -374,6 +374,16 @@ class SmOnlineExam extends Model
         return ($this->exam_scope ?? '') === 'city' || !empty($this->city_online_exam_id);
     }
 
+    public function isZoneExam(): bool
+    {
+        return ($this->exam_scope ?? '') === 'zone' || !empty($this->zone_online_exam_id);
+    }
+
+    public function isExternallyManaged(): bool
+    {
+        return $this->isCityExam() || $this->isZoneExam();
+    }
+
     public function questionCount(): int
     {
         return (int) $this->assignQuestions()->count();

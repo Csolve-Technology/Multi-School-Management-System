@@ -5,7 +5,8 @@ declare(strict_types=1);
 use Zone\Office;
 
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-if ($path === '/') {
+$spa = $path === '/' || (!str_starts_with((string) $path, '/api/') && !preg_match('/\.[A-Za-z0-9]+$/', (string) $path));
+if ($spa) {
     if (!is_file(__DIR__ . '/index.html')) {
         http_response_code(503);
         exit('Build the Zone dashboard first.');
@@ -13,7 +14,7 @@ if ($path === '/') {
     readfile(__DIR__ . '/index.html');
     exit;
 }
-if (!str_starts_with($path, '/api/')) {
+if (!str_starts_with((string) $path, '/api/')) {
     if (PHP_SAPI === 'cli-server') {
         return false;
     }
@@ -145,6 +146,13 @@ try {
             respond($office->workflows->read($user));
         case 'GET /api/workflows':
             respond($office->workflows->read($user));
+        case 'GET /api/online-exams':
+            respond($office->onlineExams->read($user, $_GET));
+        case 'POST /api/online-exams':
+            if ($user['role'] === 'viewer') {
+                respond(['message' => 'This account is read-only.'], 403);
+            }
+            respond($office->onlineExams->save($input, $user));
         case 'POST /api/preferences':
             $office->savePreferences($user['id'], $input);
             respond($office->user($user['id']));

@@ -13,6 +13,7 @@ final class Office
     public readonly Reporting $reports;
     public readonly Workflows $workflows;
     public readonly Connections $connections;
+    public readonly OnlineExams $onlineExams;
 
     public function __construct(private Connection $db, public readonly bool $demo = false)
     {
@@ -25,6 +26,7 @@ final class Office
         $this->reports = new Reporting($db);
         $this->connections = new Connections($db, $this->reports, $demo);
         $this->workflows = new Workflows($db, $this->connections);
+        $this->onlineExams = new OnlineExams($db, $this->connections);
     }
 
     public static function open(bool $create = false): self
@@ -83,6 +85,7 @@ final class Office
             $this->reports->migrate();
             $this->workflows->migrate();
             $this->connections->migrate();
+            $this->onlineExams->migrate();
         };
         if (Database::driver($this->db) === 'sqlite') {
             $this->db->transaction($migrate);

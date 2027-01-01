@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   Badge,
   Panel,
@@ -25,6 +25,7 @@ import { api, errorText, SessionGate, type Account } from "./Session";
 import Analytics from "./Analytics";
 import Connections from "./Connections";
 import Workflows, { type WorkflowData } from "./Workflows";
+import OnlineExams, { type OnlineExamData } from "./OnlineExams";
 import { Metrics, Exports, DirectoryTable } from "./Reports";
 
 const navigation = [
@@ -95,6 +96,56 @@ const workflowViews = [
 ];
 const settings = "Administration & Settings";
 const overview = "Executive Dashboard";
+const pagePaths: Record<string, string> = {
+  [overview]: "/",
+  "City Education Offices": "/cities",
+  "School Directory": "/schools",
+  "Student Analytics": "/students",
+  "Teachers & Staff": "/staff",
+  "Attendance Monitoring": "/attendance",
+  "Academic Performance": "/performance",
+  "Zone Examinations": "/examinations",
+  "Textbook Distribution": "/textbooks",
+  "Infrastructure & Resources": "/infrastructure",
+  "Annual Education Plans": "/plans",
+  "Rankings & Comparisons": "/rankings",
+  "Alerts & Interventions": "/alerts",
+  Announcements: "/announcements",
+  "Reports & Exports": "/reports",
+  [settings]: "/settings",
+  "City profile": "/city-profile",
+  "School profile": "/school-profile",
+};
+const viewsByPath = Object.fromEntries(
+  Object.entries(pagePaths).map(([name, path]) => [path, name]),
+) as Record<string, string>;
+
+function currentPath() {
+  return window.location.pathname.replace(/\/+$/, "") || "/";
+}
+
+function readPageRoute() {
+  const params = new URLSearchParams(window.location.search);
+  return {
+    view: viewsByPath[currentPath()] ?? overview,
+    city: params.get("city") || "",
+    school: params.get("school") || "",
+  };
+}
+
+function pageUrl(view: string, filters: Filters) {
+  const path = pagePaths[view] ?? "/";
+  const params = new URLSearchParams();
+  if ((view === "City profile" || view === "School profile") && filters.city !== "All cities") {
+    params.set("city", filters.city);
+  }
+  if (view === "School profile" && filters.school !== "All schools") {
+    params.set("school", filters.school);
+  }
+  const query = params.toString();
+  return query ? `${path}?${query}` : path;
+}
+
 const defaults: Bounds = { pass: 90, attendance: 95, amber: 5 };
 const labels = {
   year: "Academic year",
@@ -112,18 +163,25 @@ export default function App() {
 }
 
 function Office({ demo, user, logout, updateUser }: Account) {
-  const [view, setView] = useState(overview);
+  const startRoute = readPageRoute();
+  const [view, setView] = useState(startRoute.view);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
   const [popup, setPopup] = useState("");
   const [query, setQuery] = useState("");
-  const [selection, setSelection] = useState(initialFilters);
+  const [selection, setSelection] = useState(() => ({
+    ...initialFilters,
+    ...(startRoute.city ? { city: startRoute.city } : {}),
+    ...(startRoute.school ? { school: startRoute.school } : {}),
+  }));
+  const shownView = useRef(startRoute.view);
   const [data, setData] = useState<Dashboard>();
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState("");
   const [message, setMessage] = useState("");
   const [revision, reload] = useState(0);
   const [records, setRecords] = useState<WorkflowData | null>(null);
+  const [onlineExams, setOnlineExams] = useState<OnlineExamData | null>(null);
   const [workflowError, setWorkflowError] = useState("");
   const [compareId, setCompare] = useState("");
   const workflow = workflowViews.includes(view);
@@ -158,6 +216,18 @@ function Office({ demo, user, logout, updateUser }: Account) {
     return () => controller.abort();
   }, [workflow, view, revision]);
   useEffect(() => {
+    if (view !== "Zone Examinations") return;
+    const controller = new AbortController();
+    api<OnlineExamData>("online-exams", undefined, controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setOnlineExams(result);
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) setWorkflowError(errorText(e));
+      });
+    return () => controller.abort();
+  }, [view, revision]);
+  useEffect(() => {
     const shortcut = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -172,6 +242,39 @@ function Office({ demo, user, logout, updateUser }: Account) {
     const id = setTimeout(() => setMessage(""), 6000);
     return () => clearTimeout(id);
   }, [message]);
+  useEffect(() => {
+    const restore = () => {
+      const route = readPageRoute();
+      shownView.current = route.view;
+      setView(route.view);
+      setSelection((current) => ({
+        ...current,
+        ...(route.city ? { city: route.city } : {}),
+        ...(route.school ? { school: route.school } : {}),
+      }));
+    };
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
+  useEffect(() => {
+    const next = pageUrl(view, selection);
+    const current = currentPath() + window.location.search;
+    document.title =
+      view === overview
+        ? "East Oromia Zone · Education Office"
+        : `${view} · East Oromia Zone`;
+    if (current === next) {
+      shownView.current = view;
+      return;
+    }
+    const known = viewsByPath[currentPath()] !== undefined;
+    if (!known || shownView.current === view) {
+      window.history.replaceState({ view }, "", next);
+    } else {
+      window.history.pushState({ view }, "", next);
+    }
+    shownView.current = view;
+  }, [view, selection]);
   function navigate(next: string) {
     setView(next);
     setMobileNav(false);
@@ -754,16 +857,31 @@ function Office({ demo, user, logout, updateUser }: Account) {
                       </button>
                     </p>
                   ) : (
-                    <Workflows
-                      view={view}
-                      data={records}
-                      user={user}
-                      directory={directory}
-                      filters={filters}
-                      save={async (input) =>
-                        setRecords(await api<WorkflowData>("workflows", input))
-                      }
-                    />
+                    <>
+                      {view === "Zone Examinations" && onlineExams && (
+                        <OnlineExams
+                          data={onlineExams}
+                          directory={directory}
+                          year={filters.year}
+                          city={filters.city}
+                          school={filters.school}
+                          write={user.role !== "viewer"}
+                          save={async (input) =>
+                            setOnlineExams(await api<OnlineExamData>("online-exams", input))
+                          }
+                        />
+                      )}
+                      <Workflows
+                        view={view}
+                        data={records}
+                        user={user}
+                        directory={directory}
+                        filters={filters}
+                        save={async (input) =>
+                          setRecords(await api<WorkflowData>("workflows", input))
+                        }
+                      />
+                    </>
                   )}
                 </>
               )}

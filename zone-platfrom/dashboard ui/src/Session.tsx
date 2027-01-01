@@ -28,11 +28,51 @@ export type Account = {
   updateUser: (user: User) => void;
   logout: () => Promise<void>;
 };
+
+type PasswordLogin = Credential & { id: string; password?: string };
+type PasswordLoginConstructor = new (form: HTMLFormElement) => PasswordLogin;
+
+function passwordLoginApi() {
+  return (
+    window as Window & { PasswordCredential?: PasswordLoginConstructor }
+  ).PasswordCredential;
+}
+
+async function rememberLogin(form: HTMLFormElement) {
+  const PasswordLogin = passwordLoginApi();
+  if (!PasswordLogin || !navigator.credentials?.store) return;
+  try {
+    await navigator.credentials.store(new PasswordLogin(form));
+  } catch {
+    // Sign-in already succeeded. Edge can still keep working if the save prompt is dismissed.
+  }
+}
+
+async function offerSavedLogin(form: HTMLFormElement) {
+  if (!passwordLoginApi() || !navigator.credentials?.get) return;
+  try {
+    const saved = (await navigator.credentials.get({
+      password: true,
+      mediation: "optional",
+    } as CredentialRequestOptions)) as PasswordLogin | null;
+    if (!saved?.id || !saved.password) return;
+    const email = form.elements.namedItem("email");
+    const password = form.elements.namedItem("password");
+    if (email instanceof HTMLInputElement && !email.value) email.value = saved.id;
+    if (password instanceof HTMLInputElement && !password.value) {
+      password.value = saved.password;
+    }
+  } catch {
+    // The user can still type the office details.
+  }
+}
 export function SessionGate({ children }: { children: (account: Account) => ReactNode }) {
   const [session, setSession] = useState<Session>();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const startup = useRef<Promise<Session> | null>(null);
+  const loginForm = useRef<HTMLFormElement>(null);
+  const offeredLogin = useRef(false);
   useEffect(() => {
     let active = true;
     // React's development double mount must not create competing session cookies.
@@ -48,12 +88,29 @@ export function SessionGate({ children }: { children: (account: Account) => Reac
       active = false;
     };
   }, []);
+  useEffect(() => {
+    if (!session || session.user || session.demo) {
+      offeredLogin.current = false;
+      return;
+    }
+    if (offeredLogin.current || !loginForm.current) return;
+    offeredLogin.current = true;
+    void offerSavedLogin(loginForm.current);
+  }, [session]);
   if (session?.user)
     return children({
       demo: session.demo,
       user: session.user,
       updateUser: (user) => setSession({ ...session, user }),
-      logout: async () => setSession(await api<Session>("logout", {})),
+      logout: async () => {
+        const next = await api<Session>("logout", {});
+        try {
+          await navigator.credentials?.preventSilentAccess?.();
+        } catch {
+          // Signing out of the office still completed.
+        }
+        setSession(next);
+      },
     });
   return (
     <main className="grid min-h-dvh place-items-center bg-[#102a43] p-5">
@@ -82,14 +139,22 @@ export function SessionGate({ children }: { children: (account: Account) => Reac
         ) : (
           <form
             className="space-y-4"
+            method="post"
+            action="/"
+            autoComplete="on"
+            ref={loginForm}
             onSubmit={async (e) => {
               e.preventDefault();
+              const form = e.currentTarget;
               setPending(true);
               setError("");
               try {
-                setSession(
-                  await api<Session>("login", Object.fromEntries(new FormData(e.currentTarget))),
+                const next = await api<Session>(
+                  "login",
+                  Object.fromEntries(new FormData(form)),
                 );
+                if (!session.demo) await rememberLogin(form);
+                setSession(next);
               } catch (error) {
                 setError(errorText(error));
               } finally {
@@ -110,6 +175,7 @@ export function SessionGate({ children }: { children: (account: Account) => Reac
                 <label className="block text-sm font-semibold">
                   Zone email
                   <input
+                    id="zone-email"
                     type="email"
                     required
                     name="email"
@@ -120,6 +186,7 @@ export function SessionGate({ children }: { children: (account: Account) => Reac
                 <label className="block text-sm font-semibold">
                   Password
                   <input
+                    id="zone-password"
                     type="password"
                     required
                     name="password"

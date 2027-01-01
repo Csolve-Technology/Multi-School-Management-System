@@ -54,6 +54,30 @@
                     </tbody>
                 </table>
             </div>
+            @if (!empty($zoneExams) && count($zoneExams))
+                <div class="white-box mt-20">
+                    <h3 class="mb-15">@lang('exam.exam_scope_zone')</h3>
+                    <p>@lang('exam.zone_exam_managed_by_zone')</p>
+                    <table class="table school-table-style" cellspacing="0" width="100%">
+                        <thead>
+                            <tr>
+                                <th>@lang('exam.title')</th>
+                                <th>@lang('exam.city_online_exam_schools')</th>
+                                <th>@lang('common.status')</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($zoneExams as $exam)
+                                <tr>
+                                    <td>{{ $exam->title }}</td>
+                                    <td>{{ $exam->schools }}</td>
+                                    <td>{{ (int) $exam->status === 1 ? __('exam.published') : __('common.pending') }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
         </div>
     </section>
 @endsection

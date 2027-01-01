@@ -17,7 +17,7 @@ final class Synchronizer
         'planning' => ['plan.add', 'plan.review'],
         'resources' => ['book.allocate', 'book.dispatch'],
         'interventions' => ['intervention.assign'],
-        'exams' => ['exam.schedule'],
+        'exams' => ['exam.schedule', 'exam.online'],
     ];
     private array $kinds = [];
     private array $identity;
@@ -103,6 +103,34 @@ final class Synchronizer
             $this->inbox->commitPage($pending, $commands, $this->config['levels'], $this->kinds);
             if (!$commands && count($pending) < 50) {
                 break;
+            }
+        }
+    }
+
+    public function sendCatalog(array $catalog): void
+    {
+        $reply = $this->request(['catalog' => $catalog]);
+        if (($reply['accepted'] ?? null) !== true) {
+            throw new RuntimeException('Zone did not accept the school catalog.');
+        }
+    }
+
+    public function sendExamSync(array $rows): void
+    {
+        foreach (array_chunk($rows, 50) as $chunk) {
+            $reply = $this->request(['exam_sync' => $chunk]);
+            if (($reply['accepted'] ?? null) !== true) {
+                throw new RuntimeException('Zone did not accept the exam sync status.');
+            }
+        }
+    }
+
+    public function sendExamResults(array $rows): void
+    {
+        foreach (array_chunk($rows, 50) as $chunk) {
+            $reply = $this->request(['exam_results' => $chunk]);
+            if (($reply['accepted'] ?? null) !== true) {
+                throw new RuntimeException('Zone did not accept the exam results.');
             }
         }
     }

@@ -18,13 +18,13 @@
             'result' => userPermission('online_exam_result'),
             'add_time' => userPermission('online-exam-add-time'),
         ];
-        $cityManaged = method_exists($row, 'isCityExam') && $row->isCityExam();
+        $cityManaged = method_exists($row, 'isExternallyManaged') && $row->isExternallyManaged();
         $canAddTime = !$cityManaged
             && !empty($actionPermissions['add_time'])
             && app(\App\Services\OnlineExamTimeExtensionService::class)->canAddTime($row);
     @endphp
     @if ($cityManaged)
-        <span class="dropdown-item text-muted">@lang('exam.city_exam_managed_by_city')</span>
+        <span class="dropdown-item text-muted">@lang(method_exists($row, 'isZoneExam') && $row->isZoneExam() ? 'exam.zone_exam_managed_by_zone' : 'exam.city_exam_managed_by_city')</span>
     @endif
     @if (!$cityManaged && $startTime < $now && $row->status == 1)
     @else

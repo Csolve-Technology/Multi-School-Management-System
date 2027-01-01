@@ -143,7 +143,8 @@ final class Inbox
                     || !array_key_exists('school', $item)
                     || ($item['school'] !== null && (!is_string($item['school']) || !isset($levels[$item['school']])))
                     || !is_string($item['title'] ?? null) || !is_string($item['year'] ?? null)
-                    || !is_string($item['body'] ?? null) || mb_strlen($item['body']) > 6000) {
+                    || !is_string($item['body'] ?? null)
+                    || mb_strlen($item['body']) > (($item['kind'] ?? '') === 'exam.online' ? 200000 : 6000)) {
                     throw new RuntimeException('Invalid command or unmapped school. Reconcile the roster.');
                 }
                 $id = $item['id'];
@@ -160,6 +161,19 @@ final class Inbox
                     ON CONFLICT(message,seq) DO UPDATE SET sent_at=NULL", [$id, $now]);
             }
         });
+    }
+
+    public function onlineExamMessages(): array
+    {
+        return $this->run("SELECT id,school,kind,title,body,version FROM messages
+            WHERE kind='exam.online' AND id NOT IN (
+                SELECT CAST(substr(key, 14) AS INTEGER) FROM settings WHERE key LIKE 'exam.applied.%'
+            ) ORDER BY id")->fetchAll();
+    }
+
+    public function markExamApplied(int $id): void
+    {
+        $this->run("INSERT OR REPLACE INTO settings VALUES (?, '1')", ['exam.applied.' . $id]);
     }
 
     public function log(string $channel, string $level, string $message): void
